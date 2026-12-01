@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>The Nameless Flame</title>
+<style>
+/* VOICE: grim, elegiac dark fantasy; a burned kingdom mourning
+   IDEA: a 2D soulslike cartridge; the page is only the game, framed in black
+   PICTURE: the canvas itself, pixel art drawn in code
+   COLOUR and TYPE: ember orange on ash black; built-in 5x7 pixel font
+   LAYOUT: one centred canvas, 16:9 to 32:9, letterboxed */
+html,body{margin:0;height:100%;background:#050306;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;background:#000;outline:none}
+</style></head><body><canvas id="c" tabindex="0"></canvas>
+<script>
+(()=>{'use strict';

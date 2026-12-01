@@ -1,0 +1,41 @@
+name: Build desktop apps
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            cmd: npm run dist:linux
+          - os: windows-latest
+            cmd: npm run dist:win
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the game file
+        shell: bash
+        run: ./build.sh
+      - name: Install Electron
+        working-directory: desktop
+        run: npm install
+      - name: Package
+        working-directory: desktop
+        run: ${{ matrix.cmd }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nameless-flame-${{ matrix.os }}
+          path: |
+            desktop/release/*.exe
+            desktop/release/*.zip
+            desktop/release/*.AppImage
+            desktop/release/*.tar.gz
