@@ -398,7 +398,7 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
   let spA=-.3,armF=[.6,1.1],armB=[1.3,.5],lean=.05;
   if(wind){armF=[.3,1.6];spA=-.25;lean=-.12}else if(st==='attack'){armF=[1.6,0];spA=0;lean=.3}
   else if(sweepW){armF=[3,.4];spA=-2.2;lean=-.2}else if(sweep){armF=[lerp(3,1.1,q),lerp(.4,.1,q)];spA=lerp(-2.2,.7,q);lean=lerp(-.2,.35,q)}
-  else if(bashW){armB=[.6,.9];lean=-.15}else if(bash){armB=[1.7,.2];lean=.4}else if(chg){armF=[1.5,0];spA=0;lean=st==='charge'?.35:.1}
+  else if(bashW){armB=[-.5,1.5];lean=-.28}else if(bash){armB=[1.7,.2];lean=.4}else if(chg){armF=[1.5,0];spA=0;lean=st==='charge'?.35:.1}
   if(stg){armB=[.2,.3];lean=-.25}
   const crest=run?.5:0,P={k,bob:run?-Math.abs(Math.sin(ph))*1:0,lean,legF:run?[Math.sin(ph)*.6,.4+Math.max(0,-Math.cos(ph))*.5]:sweep||bash?[.6,.3]:[.35,.3],legB:run?[Math.sin(ph+3)*.6,.4]:[-.4,.3],armF,armB,shieldFront:!stg,
    head:()=>{for(let i=0;i<5;i++)strand(-1.2-i*.4,-8.4+i*.6,-1.95-i*.12+Math.sin(T0*4+i+e.x)*.1-crest,8.4-i*.7,2,i%2?'#6a1420':'#2c0a10',.75,5);

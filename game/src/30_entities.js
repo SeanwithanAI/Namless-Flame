@@ -201,42 +201,74 @@ class Enemy{
   if(this.y>b.y+b.h+40)this.dead=true}
  strike(hb,dmg){if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this))this.hitDone=true}}
  walk(dir,spd){if(groundAhead(this,dir)&&!wallAhead(this,dir)){this.vx=dir*spd;return true}this.vx=0;return false}
+ // Moves commit with a clear tell (pose + glow) and end in a recovery the player can punish.
+ strikeO(hb,dmg,o){if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this,o))this.hitDone=true}}
+ go(s,t=0){this.state=s;this.t=t;this.hitDone=false}
+ safeDash(dir,spd){this.vx=groundAhead(this,dir)&&!wallAhead(this,dir)?dir*spd:0}
  ai_husk(dt,dx,adx,face,p){const s=this.state;
   if(s==='idle'){if(this.aggro){this.state='chase';return}this.vx=0;if(this.t>2){this.t=0;this.face*=-1}if(this.t>1.2&&!this.walk(this.face,14))this.face*=-1}
-  else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}if(adx<28&&this.cd<=0){this.state='windup';this.t=0;this.vx=0;return}if(adx>14)this.walk(this.face,this.D.spd);else this.vx=0}
-  else if(s==='windup'){this.vx=0;if(this.t>0.5){this.state='attack';this.t=0;this.hitDone=false;this.vx=this.face*110;SFX.swing()}}
-  else if(s==='attack'){this.vx=approach(this.vx,0,500*dt);this.strike({x:this.face>0?this.cx:this.cx-24,y:this.y+2,w:24,h:16},this.D.dmg);if(this.t>0.18){this.state='recover';this.t=0}}
-  else if(s==='recover'){this.vx=0;if(this.t>0.55){this.state='chase';this.cd=rand(.3,.9)}}
-  else if(s==='stagger'){this.vx=approach(this.vx,0,600*dt);if(this.t>0.3)this.state='chase'}}
+  else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
+   if(adx<28&&this.cd<=0){this.go('windup');this.vx=0;this.step=0;this.combo=Math.random()<.45;return}
+   if(adx>44&&adx<90&&this.cd<=0&&this.onGround&&Math.random()<dt*.8){this.go('lungeW');this.vx=0;return}
+   if(adx>14)this.walk(this.face,this.D.spd);else this.vx=0}
+  else if(s==='windup'){this.vx=0;if(this.t>(this.step?0.34:0.5)){this.go('attack');this.safeDash(this.face,this.step?60:110);SFX.swing()}}
+  else if(s==='attack'){this.vx=approach(this.vx,0,500*dt);
+   if(this.step===0)this.strike({x:this.face>0?this.cx:this.cx-24,y:this.y+2,w:24,h:16},this.D.dmg);
+   else{if(this.t<dt*1.5){G.addShake(3);SFX.heavy();Parts.burst(this.cx+this.face*16,this.by,10,{c:['#8a7a6a','#ff8a2a'],sp0:20,sp1:70,a0:Math.PI,a1:Math.PI*2,g:200})}this.strike({x:this.face>0?this.cx:this.cx-28,y:this.y-4,w:28,h:26},Math.round(this.D.dmg*1.3))}
+   if(this.t>0.18){if(this.step===0&&this.combo){face();this.step=1;this.go('windup')}else{this.go('recover')}}}
+  else if(s==='lungeW'){this.vx=0;face();if(this.t>0.55){this.go('lunge');if(groundAhead(this,this.face)){this.vx=this.face*175;this.vy=-130;this.onGround=false}SFX.swing()}}
+  else if(s==='lunge'){this.strike({x:this.face>0?this.cx:this.cx-22,y:this.y,w:22,h:20},this.D.dmg);if(this.onGround&&this.t>0.12){this.vx=0;this.go('recover');this.t=-.25}}
+  else if(s==='recover'){this.vx=0;if(this.t>0.55){this.state='chase';this.step=0;this.cd=rand(.3,.9)}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,600*dt);if(this.t>0.3){this.state='chase';this.step=0}}}
  ai_hound(dt,dx,adx,face,p){const s=this.state;
   if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
-  else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}if(adx<80&&adx>20&&this.cd<=0&&this.onGround){this.state='windup';this.t=0;this.vx=0;return}if(adx>18)this.walk(this.face,this.D.spd);else this.vx=0}
-  else if(s==='windup'){this.vx=0;face();if(this.t>0.36){this.state='leap';this.t=0;this.hitDone=false;this.vx=this.face*225;this.vy=-215;this.onGround=false}}
-  else if(s==='leap'){this.strike(this,this.D.dmg);if(this.onGround&&this.t>0.1){this.state='recover';this.t=0}}
-  else if(s==='recover'){this.vx=approach(this.vx,0,900*dt);if(this.t>0.5){this.state='chase';this.cd=rand(.6,1.4)}}
+  else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
+   if(adx<=24&&this.cd<=0&&this.onGround){this.go('snapW');this.vx=0;this.bites=Math.random()<.45?2:1;return}
+   if(adx<80&&adx>20&&this.cd<=0&&this.onGround){this.go('windup');this.vx=0;return}if(adx>18)this.walk(this.face,this.D.spd);else this.vx=0}
+  else if(s==='windup'){this.vx=0;face();if(this.t>0.36){this.go('leap');this.vx=this.face*225;this.vy=-215;this.onGround=false}}
+  else if(s==='leap'){this.strike(this,this.D.dmg);if(this.onGround&&this.t>0.1){this.go('recover');this.after=Math.random()<.5}}
+  else if(s==='snapW'){this.vx=0;face();if(this.t>0.22){this.go('snap');this.safeDash(this.face,90);SFX.swing()}}
+  else if(s==='snap'){this.vx=approach(this.vx,0,600*dt);this.strike({x:this.face>0?this.cx:this.cx-20,y:this.y-2,w:20,h:14},Math.round(this.D.dmg*.7));
+   if(this.t>0.16){if(--this.bites>0)this.go('snapW',0.1);else{this.go('retreat');if(groundAhead(this,-this.face)){this.vx=-this.face*150;this.vy=-140;this.onGround=false}}}}
+  else if(s==='retreat'){if(this.onGround&&this.t>0.1){this.vx=0;this.state='chase';this.cd=rand(1,1.7)}}
+  else if(s==='recover'){this.vx=approach(this.vx,0,900*dt);if(this.t>0.5){if(this.after&&groundAhead(this,-this.face)){this.go('retreat');this.vx=-this.face*150;this.vy=-140;this.onGround=false;this.after=false}else{this.state='chase';this.cd=rand(.6,1.4)}}}
   else if(s==='stagger'){this.vx=approach(this.vx,0,600*dt);if(this.t>0.3)this.state='chase'}}
- ai_archer(dt,dx,adx,face,p){const s=this.state;
+ ai_archer(dt,dx,adx,face,p){const s=this.state;if(this.hopCd>0)this.hopCd-=dt;
+  const shoot=(vyOff)=>{const tt=Math.max(.2,adx/220);const vy=clamp((p.cy-(this.y+7))/tt-0.5*80*tt,-160,120)+vyOff;
+   G.proj.push({x:this.cx+this.face*6,y:this.y+7,w:8,h:2,vx:this.face*220,vy,g:80,dmg:this.D.dmg,life:2,friendly:false,kind:'arrow'})};
   if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
   else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
+   if(adx<46&&this.onGround&&!(this.hopCd>0)&&groundAhead(this,-this.face)){this.go('hop');this.vx=-this.face*125;this.vy=-210;this.onGround=false;this.hopCd=2.4;SFX.jump();return}
    if(adx<60){if(!this.walk(-this.face,this.D.spd))this.vx=0}else this.vx=0;
-   if(this.cd<=0&&adx<230){this.state='windup';this.t=0;this.vx=0}}
-  else if(s==='windup'){face();this.vx=0;if(this.t>0.65){const tt=Math.max(.2,adx/220);const vy=clamp((p.cy-(this.y+7))/tt-0.5*80*tt,-160,120);
-    G.proj.push({x:this.cx+this.face*6,y:this.y+7,w:8,h:2,vx:this.face*220,vy,g:80,dmg:this.D.dmg,life:2,friendly:false,kind:'arrow'});SFX.bow();this.state='recover';this.t=0}}
+   if(this.cd<=0&&adx<230){this.vx=0;this.go(adx>110&&Math.random()<.35?'volleyW':'windup')}}
+  else if(s==='hop'){if(this.onGround&&this.t>0.1){this.vx=0;face();this.go('windup',0.25)}}
+  else if(s==='windup'){face();this.vx=0;if(this.t>0.65){shoot(0);SFX.bow();this.go('recover')}}
+  else if(s==='volleyW'){face();this.vx=0;if(this.t>0.95){for(const o of[-55,0,55])shoot(o);SFX.bow();this.go('recover',-.3)}}
   else if(s==='recover'){if(this.t>0.4){this.state='chase';this.cd=rand(1.4,2.2)}}
   else if(s==='stagger'){this.vx=approach(this.vx,0,600*dt);if(this.t>0.3)this.state='chase'}}
  ai_crow(dt,dx,adx,face,p){const s=this.state;
-  if(s==='idle'){this.vx=approach(this.vx,0,200*dt);this.vy=Math.sin(this.anim*3)*12+(this.homeY-this.y)*1.5;if(this.aggro&&this.cd<=0){this.state='windup';this.t=0}}
-  else if(s==='windup'){face();this.vx=0;this.vy=-20;if(this.t>0.4){const a=Math.atan2(p.cy-this.cy,p.cx-this.cx);this.vx=Math.cos(a)*this.D.spd;this.vy=Math.sin(a)*this.D.spd;this.state='swoop';this.t=0;this.hitDone=false}}
-  else if(s==='swoop'){this.strike(this,this.D.dmg);this.face=this.vx<0?-1:1;if(this.t>0.9||this.hitWall||this.onGround){this.state='rise';this.t=0}}
+  if(s==='idle'){this.vx=approach(this.vx,0,200*dt);this.vy=Math.sin(this.anim*3)*12+(this.homeY-this.y)*1.5;if(this.aggro&&this.cd<=0){this.go('windup');this.again=Math.random()<.4}}
+  else if(s==='windup'){face();this.vx=0;this.vy=-20;if(this.t>(this.again===2?0.25:0.4)){const a=Math.atan2(p.cy-this.cy,p.cx-this.cx);this.vx=Math.cos(a)*this.D.spd;this.vy=Math.sin(a)*this.D.spd;this.go('swoop')}}
+  else if(s==='swoop'){this.strike(this,this.D.dmg);this.face=this.vx<0?-1:1;if(this.t>0.9||this.hitWall||this.onGround){
+    if(this.again===true&&!this.hitDone){this.again=2;this.vy=-60;this.go('windup')}else{this.go('rise');this.again=false}}}
   else if(s==='rise'){this.vx=approach(this.vx,0,300*dt);this.vy=-70;if(this.t>0.6||this.y<this.homeY){this.state='idle';this.cd=rand(.8,1.8);this.homeY=clamp(p.y-50,roomBounds(G.room).y+20,p.y-30)}}
-  else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,0,300*dt);if(this.t>0.35){this.state='rise';this.t=0}}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,0,300*dt);if(this.t>0.35){this.go('rise')}}}
  ai_knight(dt,dx,adx,face,p){const s=this.state;if(this.guard<40&&s!=='windup')this.guard=Math.min(40,this.guard+8*dt);
   if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
-  else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}if(adx<38&&this.cd<=0){this.state='windup';this.t=0;this.vx=0;this.combo=Math.random()<.4?2:1;return}if(adx>26)this.walk(this.face,this.D.spd);else this.vx=0}
-  else if(s==='windup'){this.vx=0;if(this.t>0.6){this.state='attack';this.t=0;this.hitDone=false;this.vx=this.face*140;SFX.thrust()}}
+  else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
+   if(adx<38&&this.cd<=0){this.vx=0;const r=Math.random();if(r<.45){this.go('windup');this.combo=Math.random()<.4?2:1}else if(r<.7)this.go('bashW');else this.go('sweepW');return}
+   if(adx>70&&adx<150&&this.cd<=0&&this.onGround&&Math.random()<dt*.9){this.vx=0;this.go('chargeW');return}
+   if(adx>26)this.walk(this.face,this.D.spd);else this.vx=0}
+  else if(s==='windup'){this.vx=0;if(this.t>0.6){this.go('attack');this.safeDash(this.face,140);SFX.thrust()}}
   else if(s==='attack'){this.vx=approach(this.vx,0,500*dt);this.strike({x:this.face>0?this.cx:this.cx-34,y:this.y+8,w:34,h:10},this.D.dmg);
-   if(this.t>0.16){if(--this.combo>0){face();this.state='windup';this.t=0.3}else{this.state='recover';this.t=0}}}
-  else if(s==='recover'){this.vx=0;if(this.t>0.7){this.state='chase';this.cd=rand(.4,1)}}
+   if(this.t>0.16){if(--this.combo>0){face();this.go('windup',0.3)}else this.go('recover')}}
+  else if(s==='bashW'){this.vx=0;face();if(this.t>0.45){this.go('bash');this.safeDash(this.face,170);SFX.heavy()}}
+  else if(s==='bash'){this.vx=approach(this.vx,0,700*dt);this.strikeO({x:this.face>0?this.cx+2:this.cx-22,y:this.y,w:20,h:26},12,{unblock:true});if(this.t>0.22)this.go('recover',.15)}
+  else if(s==='sweepW'){this.vx=0;face();if(this.t>0.75){this.go('sweep');SFX.heavy()}}
+  else if(s==='sweep'){this.vx=0;if(this.t<0.2)this.strike({x:this.face>0?this.cx-6:this.cx-40,y:this.y-14,w:46,h:40},24);if(this.t>0.26){G.addShake(2);this.go('recover',-.15)}}
+  else if(s==='chargeW'){this.vx=0;face();if(this.t>0.6){this.go('charge');SFX.thrust()}}
+  else if(s==='charge'){this.safeDash(this.face,175);this.strike({x:this.face>0?this.cx:this.cx-34,y:this.y+8,w:34,h:10},this.D.dmg);if(this.t>0.7||this.vx===0||this.hitDone){this.vx=0;this.go('recover',-.2)}}
+  else if(s==='recover'){this.vx=approach(this.vx,0,800*dt);if(this.t>0.7){this.state='chase';this.cd=rand(.4,1)}}
   else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);if(this.t>0.4)this.state='chase'}}
 }
 
