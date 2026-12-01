@@ -1,0 +1,57 @@
+// Character gallery: renders the player, every enemy, boss and NPC in key poses, enlarged,
+// so art changes can be reviewed side by side. Needs Node's playwright.
+// Usage:  ./build.sh && node tools/gallery.js [out.png] [scale] [rows, e.g. Player,Husk]
+const path = require('path'), fs = require('fs');
+const { chromium } = require('playwright');
+const URL = 'file://' + path.resolve(__dirname, '../desktop/app/index.html');
+const OUT = process.argv[2] || path.resolve(__dirname, '../shots/gallery.png');
+const SCALE = +(process.argv[3] || 4), ONLY = process.argv[4] ? process.argv[4].split(',') : null;
+(async () => {
+  const b = await chromium.launch(); const pg = await b.newPage();
+  const errs = []; pg.on('pageerror', e => errs.push(String(e)));
+  await pg.goto(URL); await pg.waitForTimeout(300);
+  const data = await pg.evaluate(([S, ONLY]) => {
+    const A = __api, G = __G, X = A.art; A.SET.tips = false;
+    G.slot = 1; G.save = A.newSave(); G.save.hasDash = true; const r0 = A.ROOMS.village; A.startPlay('village', r0.shrine.x + 30, r0.shrine.y); G.ui = null;
+    const CW = 64, CH = 70;                         // cell size in world px
+    const P = (setup) => ({ kind: 'player', setup }), E = (type, setup) => ({ kind: 'enemy', type, setup }),
+      B = (id, setup, w) => ({ kind: 'boss', id, setup, w }), N = (id) => ({ kind: 'npc', id });
+    const atk = (arc, q) => p => { p.state = 'attack'; p.atk = { w: .06, a: .1, r: .2, arc }; p.t = .06 + .1 * q; };
+    const rows = [
+      ['Player', [P(p => {}), P(p => { p.vx = 128; p.runPh = 1.2 }), P(p => { p.vx = 128; p.runPh = 2.8 }), P(p => { p.onGround = false; p.vy = -200 }), P(p => { p.onGround = false; p.vy = 150 }),
+        P(atk('h', 0)), P(atk('h', .6)), P(atk('h2', .6)), P(atk('t', .7)), P(p => { p.state = 'block' }), P(p => { p.state = 'roll'; p.t = .1 }), P(p => { p.state = 'heal'; p.t = .3 }), P(p => { p.state = 'hurt' }), P(p => { p.state = 'bow' })]],
+      ['Husk', [E('husk', e => {}), E('husk', e => { e.vx = 30; e.anim = .3 }), E('husk', e => { e.state = 'windup' }), E('husk', e => { e.state = 'attack' })]],
+      ['Hound', [E('hound', e => {}), E('hound', e => { e.state = 'chase'; e.anim = .2 }), E('hound', e => { e.state = 'windup' }), E('hound', e => { e.state = 'leap'; e.vy = -100 })]],
+      ['Archer', [E('archer', e => {}), E('archer', e => { e.state = 'windup' })]],
+      ['Crow', [E('crow', e => {}), E('crow', e => { e.anim = .1 }), E('crow', e => { e.state = 'swoop' })]],
+      ['Loyalist', [E('knight', e => {}), E('knight', e => { e.state = 'chase'; e.anim = .4 }), E('knight', e => { e.state = 'windup' }), E('knight', e => { e.state = 'attack' }), E('knight', e => { e.state = 'stagger' })]],
+      ['Brann', [B('brann', b => {}, 3), B('brann', b => { b.state = 'sweep'; b.t = .5 }, 3), B('brann', b => { b.state = 'slam'; b.t = .8 }, 3)]],
+      ['Sallow', [B('sallow', b => {}, 2), B('sallow', b => { b.state = 'volley'; b.t = .3 }, 2), B('sallow', b => { b.state = 'roots'; b.t = .3 }, 2)]],
+      ['Ossian', [B('ossian', b => {}, 2), B('ossian', b => { b.state = 'combo'; b.t = .3 }, 2), B('ossian', b => { b.state = 'heavy'; b.t = .5 }, 2), B('ossian', b => { b.state = 'stance'; b.t = .2 }, 2)]],
+      ['Gnasher', [B('gnasher', b => {}, 2), B('gnasher', b => { b.state = 'prowl'; b.t = .3 }, 2), B('gnasher', b => { b.state = 'pounce'; b.t = .2 }, 2), B('gnasher', b => { b.state = 'howl'; b.t = .4 }, 2)]],
+      ['NPCs', ['halvard', 'maren', 'tobin', 'dace', 'pell', 'wynn'].map(N)]].filter(r => !ONLY || ONLY.includes(r[0]));
+    const LW = 70, cols = Math.max(...rows.map(r => r[1].reduce((n, c) => n + (c.w || 1), 0)));
+    const c = document.createElement('canvas'); c.width = (LW + cols * CW) * S; c.height = rows.length * CH * S; const x = c.getContext('2d');
+    x.fillStyle = '#5a5866'; x.fillRect(0, 0, c.width, c.height);
+    const prev = X.setCtx(x);
+    rows.forEach(([label, cells], ri) => {
+      x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = ri % 2 ? '#625f6e' : '#57545f'; x.fillRect(0, ri * CH * S, c.width, CH * S);
+      x.fillStyle = '#f0e6d8'; x.font = `${6 * S}px monospace`; x.fillText(label, 4 * S, (ri * CH + 12) * S);
+      let col = 0;
+      for (const cell of cells) {
+        const w = cell.w || 1, wx = LW + (col + w / 2) * CW, wy = ri * CH + CH - 8; col += w;
+        x.setTransform(S, 0, 0, S, 0, 0); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(wx - CW * w / 2 + 2, wy, CW * w - 4, 1);
+        x.imageSmoothingEnabled = false;
+        if (cell.kind === 'player') { const p = new A.Player(wx, wy); G.player = p; p.onGround = true; p.anim = .4; cell.setup(p); for (let i = 0; i < 40; i++) { G.time += 1 / 60; X.updateCape(p, 1 / 60) } X.drawPlayer(p) }
+        else if (cell.kind === 'enemy') { const e = new A.Enemy(cell.type, wx, wy, 'g'); e.anim = e.anim || 0; e.t = 0; cell.setup(e); e.hp = e.maxHp; e.flash = 0; X.drawEnemy(e) }
+        else if (cell.kind === 'boss') { const bo = A.makeBoss(cell.id, wx, wy); bo.active = true; bo.anim = .5; cell.setup(bo); bo.flash = 0; G.player = new A.Player(wx - 200, wy); bo.draw(.5) }
+        else X.drawNPC({ id: cell.id, x: wx, y: wy }, .5);
+      }
+    });
+    X.setCtx(prev); return c.toDataURL('image/png');
+  }, [SCALE, ONLY]);
+  fs.mkdirSync(path.dirname(OUT), { recursive: true });
+  fs.writeFileSync(OUT, Buffer.from(data.split(',')[1], 'base64'));
+  console.log('wrote', OUT, errs.length ? errs : '');
+  await b.close();
+})();

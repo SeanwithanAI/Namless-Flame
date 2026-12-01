@@ -289,8 +289,13 @@ let TART=null;
 function buildTitleArt(){const W=VW,H=VH;const mk=()=>{const c=mkCanvas(W,H);return[c,c.getContext('2d')]};
  const [sky,g]=mk();let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#07040a');gr.addColorStop(.45,'#2a0b12');gr.addColorStop(.75,'#7a2416');gr.addColorStop(1,'#c4562a');g.fillStyle=gr;g.fillRect(0,0,W,H);
  for(let i=0;i<120;i++){g.fillStyle=`rgba(230,220,255,${.2+hash2(i,9)*.6})`;g.fillRect(hash2(i,1)*W|0,hash2(i,2)*H*.45|0,1,1)}
- const mx=W*.7,my=H*.2,mr=H*.1;const mg=g.createRadialGradient(mx,my,mr*.5,mx,my,mr*4);mg.addColorStop(0,'rgba(255,220,200,.35)');mg.addColorStop(1,'rgba(255,120,80,0)');g.fillStyle=mg;g.fillRect(0,0,W,H);
- g.fillStyle='#f0dcc8';g.beginPath();g.arc(mx,my,mr,0,7);g.fill();g.fillStyle='rgba(180,120,110,.35)';for(let i=0;i<6;i++){g.beginPath();g.arc(mx+(hash2(i,3)-.5)*mr*1.2,my+(hash2(i,4)-.5)*mr*1.2,mr*(.1+hash2(i,5)*.15),0,7);g.fill()}
+ // The moon: a crisp pixel disc with three-tone shading and soft maria. Its glow is drawn at full resolution in Title.draw.
+ const mr=Math.round(H*.1),mx=Math.round(W*.7),my=Math.round(H*.2),moon=mkCanvas(mr*2+2,mr*2+2),mc=moon.getContext('2d'),mi=mc.createImageData(mr*2+2,mr*2+2);
+ const MT=[[250,236,218],[232,206,186],[206,168,152],[168,122,116]].map(c=>c);
+ for(let y=0;y<mr*2+2;y++)for(let x=0;x<mr*2+2;x++){const dx=(x+.5-mr-1)/mr,dy=(y+.5-mr-1)/mr,r2=dx*dx+dy*dy;if(r2>1)continue;const nz=Math.sqrt(1-r2);
+  let l=dx*.42-dy*.34+nz*.84;const mare=vnoise(x*.13+3,y*.13+7,5)*.75+vnoise(x*.32,y*.32,9)*.25;if(mare>.6)l-=.2;
+  const tone=l>.82?0:l>.58?1:l>.3?2:3,c=MT[Math.min(3,tone+(r2>.86&&tone<3?1:0))],i=(y*(mr*2+2)+x)*4;mi.data[i]=c[0];mi.data[i+1]=c[1];mi.data[i+2]=c[2];mi.data[i+3]=255}
+ mc.putImageData(mi,0,0);
  const [far,f]=mk();ridge(f,W,H*.78,H*.22,W*.18,'#3a1116',11);ridge(f,W,H*.86,H*.12,W*.1,'#2a0c10',12);
  // the castle on its cliff
  const [cas,c]=mk();const cx0=W*.6,base=H*.66,k=H/215;const col='#16070b',rim='#8a3a34';
@@ -307,7 +312,9 @@ function buildTitleArt(){const W=VW,H=VH;const mk=()=>{const c=mkCanvas(W,H);ret
  const [mid,m]=mk();for(let i=0;i<7;i++){if(i===3||i===4)continue;bigTree(m,W*(i*.16)+hash2(i,7)*20,H*1.04,H*(.34+hash2(i,8)*.12),'#14050a','#240a0e',['#1c0508','#30080e','#4e1018'],i+40)}
  const [fg,q]=mk();q.fillStyle='#050203';q.beginPath();q.moveTo(0,H*.88);q.quadraticCurveTo(W*.1,H*.82,W*.2,H*.865);q.lineTo(W*.28,H*.92);q.quadraticCurveTo(W*.33,H*.95,W*.38,H);q.lineTo(0,H);q.fill();
  q.strokeStyle='#050203';q.lineWidth=2;branch(q,W*.05,H*.82,.25,H*.16,3,4,99,'#050203',null);
- TART={W,H,sky,far,cas,mid,fg,wins,knight:[W*.14,H*.85]}}
+ // a soft smoke puff, so rising smoke never draws hard rings over the moon
+ const puff=mkCanvas(64,64),pc=puff.getContext('2d'),pg=pc.createRadialGradient(32,32,0,32,32,32);pg.addColorStop(0,'rgba(30,12,14,1)');pg.addColorStop(.55,'rgba(30,12,14,.55)');pg.addColorStop(1,'rgba(30,12,14,0)');pc.fillStyle=pg;pc.fillRect(0,0,64,64);
+ TART={W,H,sky,far,cas,mid,fg,wins,knight:[W*.14,H*.85],moon,mx,my,mr,puff}}
 const Title={sel:0,started:false,t:0,pre:0,
  items(){const m=readMeta(),last=m.last&&loadSlot(m.last)?m.last:([1,2,3].find(k=>loadSlot(k))||0);const any=[1,2,3].some(k=>loadSlot(k));const o=[];
   if(last)o.push({l:'Continue',a:()=>{Input.flush();continueGame(last)}});if(any)o.push({l:'Load Game',a:()=>openUI(SlotsUI('load'))});
@@ -320,11 +327,13 @@ const Title={sel:0,started:false,t:0,pre:0,
   if(Input.menu.ok||(Input.mouse.click&&h===this.sel)){SFX.ok();its[this.sel].a()}},
  draw(){const t=this.t;if(!TART||TART.W!==VW||TART.H!==VH)buildTitleArt();const A=TART;vT();
   ctx.drawImage(A.sky,0,0);
+  {const gl=ctx.createRadialGradient(A.mx,A.my,A.mr*.8,A.mx,A.my,A.mr*4.4);gl.addColorStop(0,'rgba(255,222,200,.38)');gl.addColorStop(.12,'rgba(255,196,165,.22)');gl.addColorStop(.35,'rgba(255,150,110,.09)');gl.addColorStop(.7,'rgba(255,120,80,.025)');gl.addColorStop(1,'rgba(255,110,70,0)');
+   ctx.fillStyle=gl;ctx.fillRect(A.mx-A.mr*4.4,A.my-A.mr*4.4,A.mr*8.8,A.mr*8.8);ctx.drawImage(A.moon,A.mx-A.mr-1,A.my-A.mr-1)}
   for(let i=0;i<5;i++){const y=A.H*(.12+i*.07),x=((t*(3+i)*1.5+hash2(i,1)*A.W*2)%(A.W*1.6))-A.W*.3;ctx.fillStyle=`rgba(20,6,10,${.35+i*.05})`;ctx.beginPath();ctx.ellipse(x,y,A.W*.22,A.H*.018,0,0,7);ctx.fill()}
   ctx.drawImage(A.far,0,0);ctx.drawImage(A.cas,0,0);
   ctx.globalCompositeOperation='lighter';for(const [wx,wy,h] of A.wins){const f=.6+.4*Math.sin(t*(2+h*5)+h*20);ctx.fillStyle=`rgba(255,${150+h*60|0},70,${f})`;ctx.fillRect(wx,wy,Math.max(1.2,A.H/160),Math.max(2,A.H/100))}
   ctx.globalCompositeOperation='source-over';
-  for(let i=0;i<3;i++){const sx=A.W*(.6+i*.05),sy=A.H*(.3+i*.04);for(let j=0;j<14;j++){const k=((t*.08+j/14+i*.3)%1);ctx.fillStyle=`rgba(30,12,14,${.13*(1-k)})`;ctx.beginPath();ctx.arc(sx+Math.sin(k*6+i)*8+k*30,sy-k*A.H*.35,3+k*14,0,7);ctx.fill()}}
+  for(let i=0;i<3;i++){const sx=A.W*(.6+i*.05),sy=A.H*(.3+i*.04);ctx.imageSmoothingEnabled=true;for(let j=0;j<14;j++){const k=((t*.08+j/14+i*.3)%1),r=4+k*18;ctx.globalAlpha=.2*(1-k)*Math.min(1,k*6);ctx.drawImage(A.puff,sx+Math.sin(k*6+i)*8+k*30-r,sy-k*A.H*.35-r,r*2,r*2)}ctx.globalAlpha=1;ctx.imageSmoothingEnabled=false}
   ctx.drawImage(A.mid,0,0);
   const fogY=A.H*.88;const fgr=ctx.createLinearGradient(0,fogY-30,0,A.H);fgr.addColorStop(0,'rgba(120,40,30,0)');fgr.addColorStop(1,'rgba(120,40,30,.45)');ctx.fillStyle=fgr;ctx.fillRect(0,fogY-30,A.W,A.H);
   ctx.drawImage(A.fg,0,0);
@@ -443,10 +452,9 @@ function drawHUD(){const s=G.save,p=G.player,t=G.time;
   if(s.lockedHeal){txt('+1',72,by+44,{c:'#c86a5a'})}
   slot(88,by,'skill',()=>{const W=s.weapon;ctx.save();ctx.scale(2,2);weaponShape(W,-.8,W==='spear'?12:W==='greatsword'?11:9);ctx.restore()},`${cost}`,p.soul<cost);
   if(s.hasBow)slot(156,by,'bow',()=>{ctx.save();ctx.scale(2,2);weaponShape('bow',0,0);ctx.restore()});
-  txt(WEAPONS[s.weapon].name,20,by-30,{c:'#cfc2b0'});
+  if(G.weaponPop>0){const a=Math.min(1,G.weaponPop*2,(1.6-G.weaponPop)*6),nx=s.hasBow?214:146;txt(WEAPONS[s.weapon].name,nx+(1-a)*-8,by+30,{size:18,c:'#ffcf8a',a})}
   ctx.save();uiT();ctx.translate(UW-150,UH-38);ctx.fillStyle='#ffd080';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,0);ctx.lineTo(0,10);ctx.lineTo(-7,0);ctx.fill();ctx.fillStyle='#fff0c0';ctx.fillRect(-2,-5,3,4);ctx.restore();
   txt(`${s.shards}`,UW-132,UH-26,{size:24,c:'#ffe0b0'});if(G.shardPop)txt(`+${G.shardPop.n}`,UW-24,UH-60,{align:'right',c:'#ffb45e',a:Math.max(0,1-G.shardPop.t/2)})}
- if(G.weaponPop>0)txt(WEAPONS[s.weapon].name,UW/2,440,{size:24,align:'center',c:'#ffcf8a',a:Math.min(1,G.weaponPop)});
  const b=G.boss;if(b&&b.active&&!b.kneel&&!b.dead){const bw=Math.min(620,UW-420),bx=UW/2-bw/2,by=UH-40;txt(b.D.name+(b.D.title?'  ·  '+b.D.title:''),bx,by-12,{c:'#e8d0b0'});ornateBar(bx,by,bw,10,b.hp/b.maxHp,'#a8202a','#d84a4a',b.hpGhost/b.maxHp)}
  if(G.banner){const k=G.banner.t,a=k<.6?k/.6:k>2.4?Math.max(0,1-(k-2.4)/.8):1;txt(G.banner.text,UW/2,130,{size:34,align:'center',w:700,c:'#f0d8b0',a});uiRect(UW/2-150,144,300,1,`rgba(200,144,90,${a*.7})`)}
  if(G.card){const k=G.card.t,a=k<.4?k/.4:k>2.8?Math.max(0,1-(k-2.8)/.8):1;
@@ -466,4 +474,6 @@ function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let
  fT+=dt;if(fT>=1){G.fps=fc;fc=0;fT=0}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__G=G;window.__api={Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings};
+window.__G=G;window.__api={Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
+ // drawing hooks for tools/gallery.js
+ art:{setCtx(c){const p=ctx;ctx=c;return p},drawEnemy,drawPlayer,drawNPC,updateCape}};
