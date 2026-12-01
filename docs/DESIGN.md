@@ -68,6 +68,15 @@ After each boss: **Take** their flame (full power) or **Spare** them (half the A
 - **Traversal abilities, in order:** double jump → air dash → grapple → dive → wall climb/jump → ember shield.
 
 ## Enemies (built, v0.5 movesets)
+Every foe's Journal entry has a second paragraph on how it came to be what it is, backed by lore in the world:
+- **Husk:** the trapped spark smoulders through cracks in the skin and rises with the arms on a wind-up.
+- **Hound / Gnasher:** fed live coals from the Prince's iron glove (Kennelmaster's Ledger); Gnasher was the runt he raised himself.
+- **Archer:** wardens who took the Prince's masks so the March would not know them (Warden's Mask, Mill Road).
+- **Loyalist:** each swore holding a live coal until it died; most fell at Corran, the oath did not (Loyalist's Oath-Book, Blackwheat Fields).
+- **Brann:** wears the skull of Big Rowan, his lead ram, so the flock will know him in the dark.
+- **Sallow:** no one remembers her young; no feet beneath her skirts, only smoke (Children's Drawings).
+- **Ossian:** the coronation bell's clapper is beaten into his helm, so the bell cannot ring while he lives (The Coronation Bell).
+
 Every attack has a readable tell (pose, glowing eyes or visor) and ends in a recovery the player can punish.
 - **Ashen Husk:** a swipe that can chain into a ground-shaking overhead slam, and a crouching lunge from mid-range.
 - **Cinder Hound:** a leap, a quick bite or two up close, then a hop back to reset spacing.
@@ -125,7 +134,7 @@ Every attack has a readable tell (pose, glowing eyes or visor) and ends in a rec
 - Mother Sallow, Witch of the Mill → air dash
 - ★ Ser Ossian, the Bell-Knight → greatsword
 - ★ Gnasher, the Prince's Hound → spear
-- **Lore:** 31 readable lore objects across the 15 rooms. Every NPC has stage-based dialogue with rotating repeat lines.
+- **Lore:** 33 readable lore objects across the 15 rooms. Every NPC has stage-based dialogue with rotating repeat lines.
 - **Journal:** Lore, People, Foes and Arms.
 - **v0.5 expansion (planned, to reach ~3 h):**
   - **New areas:** Edmar's Bridge (the king's half-collapsed bridge over a gorge; vertical climbing, Loyalist ambushes), the Dawnguard camp (the abandoned vanguard camp; orders signed "A."), and the Hearth chapel beneath Wenhollow (ossuaries, a priest NPC, quiet twist hints). The Bloodleaf orchard was considered and left out.

@@ -4,7 +4,7 @@ A 2D soulslike metroidvania in the spirit of Death's Gambit. You wake in a namel
 believing you are the fallen hero returning to finish the war. The March remembers otherwise.
 
 **Status:** Chapter I, *The Cinder March* (about a quarter of the planned 10–15 hour game).
-Four bosses (two optional), mercy choices, a talent tree, 31 pieces of lore, three save slots.
+Four bosses (two optional), mercy choices, a talent tree, 33 pieces of lore, three save slots.
 
 ## Play
 

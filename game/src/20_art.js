@@ -448,6 +448,8 @@ function drawLore(o,t){const k=(LORE_META[o.id]||['','sign'])[1];sprite(o.x,o.y,
  case 'chair':R(-4,-12,2,12,'#5a3a24');R(-4,-12,8,2,'#5a3a24');R(-4,-6,8,2,'#6a4a2a');R(3,-6,1.5,6,'#5a3a24');R(6,-4,6,1.5,'#3a2a1c');R(6,-6,6,2,'#8a7a6a');if(Math.sin(t*2)>0)R(8,-9,1,2,'rgba(220,220,220,.4)');break;
  case 'memorial':ctx.fillStyle='#4a4552';ctx.beginPath();ctx.roundRect(-5,-30,10,30,[4,4,0,0]);ctx.fill();for(let i=0;i<9;i++)R(-3.5,-26+i*3,7*(.6+hash2(i,4)*.4),.8,'#2a2630');R(-7,-2,14,2,'#3a3540');break;
  case 'sign':R(-1,-20,2,20,'#3a2a1c');ctx.fillStyle='#c8b890';ctx.beginPath();ctx.roundRect(-6,-20,12,10,1);ctx.fill();R(-4,-17,8,.8,'#6a5a40');R(-4,-15,6,.8,'#6a5a40');R(-4,-13,7,.8,'#6a5a40');break;
+ case 'mask':ctx.save();ctx.translate(0,-3);ctx.rotate(-.35);blob([-4,-1,-3.6,-4.2,0,-5.4,3.6,-4.2,4,-1,2.4,2.2,0,3,-2.4,2.2],'#e4dccb');blob([-4,-1,-3.6,-4.2,-1.2,-5.2,-1.6,2.6],'#bfb6a4');
+  R(-2.6,-2.2,1.8,1.2,'#1a1010');R(.8,-2.2,1.8,1.2,'#1a1010');R(-2.2,-1.2,1,.5,'#4a2010');R(1.2,-1.2,1,.5,'#4a2010');ctx.restore();R(-7,-1,4,1,'#4a3220');R(4,-1.2,3,1,'#4a3220');break;
  case 'note':R(-4,-2,8,2,'#d8ccb0');R(-3,-3,6,1,'#e8dcc0');R(-2,-2,4,.6,'#6a5a40');break;
  case 'scarecrow':R(-.8,-30,1.6,30,'#4a3424');R(-10,-24,20,1.6,'#4a3424');poly([-6,-24,6,-24,5,-10,-5,-10],'#2c3a5a');R(-1.5,-20,3,3,'#d9b45a');circ(0,-27,3.5,'#a89060');for(let i=0;i<6;i++)R(-8+hash2(i,9)*14,-22+hash2(i,8)*10,2,2.5,'#e8dcc0');break;
  case 'cart':ctx.save();ctx.rotate(-.12);R(-12,-8,20,6,'#4a3424');R(-12,-8,20,1,'#6a4a30');ctx.restore();ctx.strokeStyle='#3a2a1c';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(9,-7,6,0,7);ctx.stroke();R(8.5,-13,1,12,'#3a2a1c');R(3,-7.5,12,1,'#3a2a1c');R(-6,-3,5,3,'#8a7a5a');break;
