@@ -1,0 +1,50 @@
+# The Nameless Flame — notes for Claude Code
+
+A 2D soulslike metroidvania written in plain JavaScript on a single `<canvas>`. No framework,
+no bundler, no runtime dependencies. `build.sh` concatenates `game/src/*` in a fixed order into
+`desktop/app/index.html`, which is both the browser build and the page Electron loads.
+
+Read `docs/DESIGN.md` before changing story, bosses or progression. The twist (the player is
+Prince Varek, not the hero) must stay hidden until the castle; hints escalate slowly by region.
+
+## Build and check
+
+    ./build.sh                                   # always rebuild after editing game/src
+    node tools/validate.js                       # map rows and room edges line up
+    node tools/reach.js                          # what is reachable with no abilities / double jump / dash
+    node tools/lorepos.js                        # every lore object lands on a floor
+    python3 tools/playtest.py                    # headless: renders rooms, fights all bosses (needs playwright)
+
+`window.__api` and `window.__G` expose internals for the playtest; keep them.
+
+## Source files (concatenated in this order, all share one scope)
+
+| File | Responsibility |
+|---|---|
+| `shell_top.html` | Page shell and CSS; opens an IIFE. |
+| `00a_core.js` | Constants, view sizing (`VW`/`VH`/`UW`/`UH`/`RS`), transforms (`wT` world, `vT` virtual screen, `uiT` UI), settings (`SET`), input with rebinding and pad-type detection, mouse UI hit areas. |
+| `00b_audio.js` | WebAudio setup (`Snd`), sound effects (`SFX`). |
+| `00c_parts.js` | Particles. |
+| `00d_font.js` | Built-in 5×7 pixel font (`txt`, `wrapText`, `textW`), panels, button glyphs (`drawGlyph`), rich text with `{action}` tokens (`richTxt`). |
+| `00e_music.js` | Score engine and the soundtrack (`SCORE`, `INST`, `Music`), area ambience (`Amb`). Notation: `"D4:4 F4:4 E4:8"`, chords `"D3+F3+A3:16"`, rests `r:8`, hits `X:4`; lengths in 16th steps. |
+| `10_world.js` | Room maps (ASCII), room parsing, collision (`tileAt`, `moveEntity`). |
+| `20_art.js` | Area palettes, parallax backgrounds, organic terrain prerender, lighting, sprite compositor (`sprite()` draws at 2× and outlines), humanoid rig, all character drawing. |
+| `30_entities.js` | Player (movement, combat, block/parry, talents), weapons, regular enemies, projectiles, hazards. |
+| `40_bosses.js` | Boss base class (kneel → mercy flow, parry stagger) and the four bosses. |
+| `50_story.js` | All text: lore, NPC dialogue by story stage, journal data, boss lines, rewards, talents, intro, tutorial prompts. |
+| `55_life.js` | Critters (fireflies, rats, birds, moths, bats) and reactive grass. |
+| `60_game.js` | Game state `G`, save slots, rooms/camera, boss flow, every UI screen (dialog, menus, options, talents, journal, map, slots, title), update/draw loop. |
+| `shell_bot.html` | Closes the IIFE. |
+
+## Conventions
+
+- World units: tiles are 16 px; the camera shows `VH` (200/234/270) virtual pixels of height.
+  UI is drawn in UI units, 540 tall (`UH`), width `UW` follows the aspect ratio. Use `uiT()`.
+- Map legend is at the top of `10_world.js`. Gated ledges are 5+ tiles (double jump); normal steps are at most 3.
+  Single jump peaks at about 55 px and double jump at about 100 px. Re-run `tools/reach.js` after changing jump physics or maps.
+- Text uses the pixel font only. Add new glyphs to `GLYPHS` in `00d_font.js` if you use a new character.
+- Player-facing control hints use `{action}` tokens so the correct key or controller button is drawn.
+- Lore: add text to `LORE`, a title and visual kind to `LORE_META`, and a placement to `EXTRA_LORE`.
+- Saves: `namelessflame_slot_1..3` in localStorage; settings in `namelessflame_settings_v1`.
+  New save fields must get defaults in `newSave()` (old saves are merged over it).
+- Keep everything working offline; no network requests, no external fonts.
