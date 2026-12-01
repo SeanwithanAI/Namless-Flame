@@ -70,7 +70,7 @@ G.onBossDefeated=(b,choice)=>{const s=G.save,Rw=REWARDS[b.id];s.bosses[b.id]=tru
  openUI(Dialog(BOSSLINES[b.id][choice],()=>openUI(Popup(pop,()=>{Music.set(AREAS[G.room.area].music);G.card={big:choice==='take'?'FLAME RECLAIMED':'MERCY SHOWN',t:0};
   if(b.id==='sallow')openUI(Cutscene(VISION,()=>openUI(Cutscene(chapterEnd(),()=>Music.set(AREAS[G.room.area].music))),{music:'vision',white:true}))}))))};
 function respawn(){const s=G.save,p=G.player;s.deaths++;let ex=p.cx,ey=p.by;if(p.safe&&p.safe.room===G.room.id){ex=p.safe.x+5;ey=p.safe.y+p.h}else ey=floorBelow(p.cx,p.cy);
- s.echo={room:G.room.id,x:ex,y:ey,n:s.shards};s.shards=0;s.lockedHeal=true;s.killed={};s.flasks=effMaxFlasks();
+ if(!SET.keepAsh){s.echo={room:G.room.id,x:ex,y:ey,n:s.shards};s.shards=0;s.lockedHeal=true}s.killed={};s.flasks=effMaxFlasks();
  const r=ROOMS[s.shrine.room]||ROOMS.crypt,sh=r.shrine||r.start;saveGame();G.player=new Player(sh.x+16,sh.y);G.room=null;enterRoom(r,true);camUpdate(1,true);G.fade=1;
  if(!s.flags.echoTip){s.flags.echoTip=1;G.tip={text:'Your Ash Shards and one Ember Draught lie where you fell. Reclaim them before you fall again.',t:0}}}
 function rest(){Music.sting('rest');const s=G.save,p=G.player;p.hp=p.maxHp();p.hpGhost=p.hp;p.st=p.maxSt();s.flasks=effMaxFlasks();s.killed={};s.shrine={room:G.room.id};SFX.shrine();if(SET.flash)G.white=.45;
@@ -192,7 +192,12 @@ function OptionsUI(back){const tabs=['Display','Audio','Controls','Gameplay'];
   slider('Sound effects',()=>SET.vol.sfx,v=>{SET.vol.sfx=v;Snd.applyVol();SFX.menu()},0,10),opt('Mute when unfocused',()=>SET.bgMute?'On':'Off',v=>SET.bgMute=v==='On',['On','Off'])];
  const GAMEPLAY=()=>[opt('Text speed',()=>({slow:'Slow',normal:'Normal',fast:'Fast',instant:'Instant'})[SET.textSpeed],v=>SET.textSpeed=v.toLowerCase(),['Slow','Normal','Fast','Instant']),
   opt('Tutorial tips',()=>SET.tips?'On':'Off',v=>SET.tips=v==='On',['On','Off']),
-  opt('Damage numbers',()=>SET.dmgNums?'On':'Off',v=>SET.dmgNums=v==='On',['On','Off'])];
+  opt('Damage numbers',()=>SET.dmgNums?'On':'Off',v=>SET.dmgNums=v==='On',['On','Off']),
+  {label:'Assists: optional, and they never change the story or endings.',dis:1,get:()=>''},
+  opt('Damage taken',()=>SET.dmgTaken+'%',v=>SET.dmgTaken=parseInt(v),['100%','75%','50%']),
+  opt('Enemy speed',()=>SET.foeSpeed+'%',v=>SET.foeSpeed=parseInt(v),['100%','85%','70%']),
+  opt('Parry window',()=>SET.parryWide?'Wide':'Normal',v=>SET.parryWide=v==='Wide',['Normal','Wide']),
+  opt('Keep Ash on death',()=>SET.keepAsh?'On':'Off',v=>SET.keepAsh=v==='On',['Off','On'])];
  const BINDABLE=ACTIONS;
  return{tab:0,sel:0,col:0,scroll:0,cap:null,msg:'',msgT:0,
  rows(){if(this.tab===0)return DISPLAY();if(this.tab===1)return AUDIO();if(this.tab===3)return GAMEPLAY();
@@ -343,7 +348,7 @@ function ambient(dt){const r=G.room,A=AREAS[r.area],cx=G.cam.x,cy=G.cam.y;const 
  else if(k==='motes')Parts.add(cx+rand(0,VW),cy+rand(0,VH),{c:pick(['#b070ff','#7a4aa0']),vx:rand(-6,6),vy:rand(-10,0),life:rand(2,4),s:1});
  else if(k==='mist')Parts.add(cx+VW+4,cy+rand(VH*.5,VH),{c:'rgba(200,215,220,.25)',vx:rand(-30,-15),life:rand(6,12),s:2})}
 function snapPrev(){const p=G.player;if(p){p._px=p.x;p._py=p.y}for(const e of G.enemies){e._px=e.x;e._py=e.y}if(G.boss){G.boss._px=G.boss.x;G.boss._py=G.boss.y}G.cam._x=G.cam.x;G.cam._y=G.cam.y}
-function update(rdt){Input.update(rdt);Music.update();G.time+=rdt;
+function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+=rdt;
  if(G.fade>0)G.fade=Math.max(0,G.fade-rdt*3);if(G.white>0)G.white=Math.max(0,G.white-rdt*1.2);
  for(const f of G.ftxt)f.t+=rdt;G.ftxt=G.ftxt.filter(f=>f.t<1.2);
  if(G.state==='title'){Amb.set(null);return Title.update(rdt)}
@@ -355,12 +360,14 @@ function update(rdt){Input.update(rdt);Music.update();G.time+=rdt;
  const p=G.player,s=G.save;s.time+=rdt;
  if(Input.pressed.pause&&!p.dead)return openUI(PauseMenu());
  if(Input.pressed.map&&!p.dead)return openUI(MapUI());
- p.update(dt);if(!s.flags.dropTip&&p.onGround&&p.onOneWay()&&G.room.id==='village'){s.flags.dropTip=1;showTip('drop')}
- for(const e of G.enemies)e.update(dt);G.enemies=G.enemies.filter(e=>!e.gone);
- if(G.boss){G.boss.update(dt);const b=G.boss;
+ // Slow-motion (perfect dodge, parry, a boss falling) slows the world, never the player.
+ const edt=dt*SET.foeSpeed/100; // assist: enemy speed
+ p.update(rdt);if(!s.flags.dropTip&&p.onGround&&p.onOneWay()&&G.room.id==='village'){s.flags.dropTip=1;showTip('drop')}
+ for(const e of G.enemies)e.update(edt);G.enemies=G.enemies.filter(e=>!e.gone);
+ if(G.boss){G.boss.update(edt);const b=G.boss;
   if(b&&!b.active&&!b.kneel&&!p.dead&&p.onGround&&G.room.gates.every(g=>Math.abs(g.x*TILE+8-p.cx)>40||Math.abs(g.y*TILE+8-p.cy)>40))startBoss()}
  if(G.ui)return;
- updateProj(dt);updateHaz(dt);Parts.update(dt);ambient(dt);updateCritters(dt);
+ updateProj(edt);updateHaz(edt);Parts.update(dt);ambient(dt);updateCritters(dt);
  if(!p.dead&&p.hp<p.maxHp()*.25){G.hbT=(G.hbT||0)-rdt;if(G.hbT<=0&&Snd.ac){G.hbT=.9;G.hbPulse=1;const t=Snd.ac.currentTime;INST.heart(0,t,.3,.22,{}).connect(Snd.sfx);INST.heart(0,t+.22,.3,.15,{}).connect(Snd.sfx)}}if(G.hbPulse>0)G.hbPulse-=rdt*1.6;
  for(const o of G.objs){if(o.gone)continue;const near=Math.abs(p.cx-o.x)<14&&Math.abs(p.by-o.y)<22;if((o.kind==='echo'||o.kind==='item')&&near&&!p.dead){touchObj(o);if(G.ui)break}}
  G.objs=G.objs.filter(o=>!o.gone);
@@ -368,7 +375,7 @@ function update(rdt){Input.update(rdt);Music.update();G.time+=rdt;
  if(G.near&&!G.ui&&(Input.take('interact')||(Input.pressed.up&&Input.take('up')))){interact(G.near);return}
  if(!p.dead){const r=roomAt(Math.floor(p.cx/TILE),Math.floor(p.cy/TILE));if(r&&r!==G.room&&!G.room.fight){enterRoom(r);camUpdate(1,true);snapPrev()}}
  if(p.dead&&p.deadT>1.4&&!G.ui)openUI(DeathScreen());
- const rb=roomBounds(G.room);if(p.y>rb.y+rb.h+64&&!p.dead){p.hp-=20;if(p.hp<=0){p.hp=0;p.die()}else G.respawnSafe()}
+ const rb=roomBounds(G.room);if(p.y>rb.y+rb.h+64&&!p.dead){p.hp-=Math.round(20*SET.dmgTaken/100);if(p.hp<=0){p.hp=0;p.die()}else G.respawnSafe()}
  camUpdate(rdt,false);
  if(G.shake>0)G.shake=Math.max(0,G.shake-rdt*22);
  if(s.tp>0&&!s.flags.tpTip&&s.level>1){s.flags.tpTip=1;showTip('talent')}

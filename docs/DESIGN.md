@@ -1,9 +1,11 @@
 # The Nameless Flame — Design Bible (v4)
 
-(Formerly "Cinderwake".) Updated 2026-12-01.
+(Formerly "Cinderwake".) Updated 2026-12-01 (v0.5 plan).
 
 ## Core pillars
 - **Target length:** 10–15 hours, Death's Gambit–level difficulty.
+- **Assists (opt-in):** damage taken, enemy speed, a wider parry window and keeping Ash on death, in Options → Gameplay. The default stays hard, and assists never change the story or endings.
+- **Release:** Steam, with Chapter I as the public demo.
 - **Structure:** 3 regions plus the castle, Metroidvania-style ability gating, and 17 bosses (11 required, 6 optional) with Heroic rematches.
 - **Story:** the player believes they are the returning hero until the final fight, where they learn they are Prince Varek.
 - **Title:** *The Nameless Flame*. Tagline: "What does the ash remember?" The title screen shows the Prince's castle on its cliff under a red moon, with the knight looking toward it.
@@ -54,6 +56,7 @@ After each boss: **Take** their flame (full power) or **Spare** them (half the A
 ## Player (built)
 - **Class:** Knight only. Sword and scorched shield.
 - **Block and parry:** a parry in the first ~0.17 s staggers the attacker and reflects projectiles.
+- **Commitment ("committed but fair"):** attack wind-ups commit you. Recovery can be cancelled into a roll, block or jump; a light hit into a roll or air dash; a roll's tail into another roll, a block or an attack. Presses are buffered for 0.2 s, and the buffer pauses during hit-stop. Slow-motion slows the world, never the player. The timings are named constants at the top of `30_entities.js`.
 - **Perfect dodge:** rolling through an attack briefly slows time.
 - **Talents:** 12, in three branches (Oath, Cinder, Hunt).
 - **Weapons:** sword, bow, greatsword (Ossian), spear (Gnasher).
@@ -100,13 +103,18 @@ After each boss: **Take** their flame (full power) or **Spare** them (half the A
 
 ## Regions and bosses (★ = optional)
 
-### 1. The Cinder March (~3 h) — BUILT (Chapter I)
+### 1. The Cinder March (~3 h) — BUILT (Chapter I), expansion planned for v0.5
 - Brann, the Burned Shepherd → double jump
 - Mother Sallow, Witch of the Mill → air dash
 - ★ Ser Ossian, the Bell-Knight → greatsword
 - ★ Gnasher, the Prince's Hound → spear
 - **Lore:** 31 readable lore objects across the 15 rooms. Every NPC has stage-based dialogue with rotating repeat lines.
 - **Journal:** Lore, People, Foes and Arms.
+- **v0.5 expansion (planned, to reach ~3 h):**
+  - **New areas:** Edmar's Bridge (the king's half-collapsed bridge over a gorge; vertical climbing, Loyalist ambushes), the Dawnguard camp (the abandoned vanguard camp; orders signed "A."), and the Hearth chapel beneath Wenhollow (ossuaries, a priest NPC, quiet twist hints). The Bloodleaf orchard was considered and left out.
+  - **New enemies:** Fallen Dawnguard (camp: raised Dawnguard with sun-gilt shield and spear), Toll-Warden (bridge: Loyalist crossbowman behind a pavise), Ember Wisp (chapel: a stray spark of the dead that drifts, then bursts).
+  - **New optional boss:** the Loyalist captain who holds Edmar's Bridge, with Take/Spare and a charm reward (name to be decided).
+  - **Charms:** 3 slots, changed at shrines, 6–8 charms hidden in Chapter I. Heroic rematches will reward more later.
 
 ### 2. The Drowned Coast (~3.5 h) — port of Saltmere and a sunken cathedral
 - Captain Morrow, the Drowned Admiral → grapple
@@ -129,8 +137,14 @@ After each boss: **Take** their flame (full power) or **Spare** them (half the A
 
 **Heroic rematches:** harder versions with new moves, unlocked at shrines after each region. They give unique charms. (Not built yet.)
 
-## Build status (v0.4)
-**Done:**
+## Build status (v0.5, in progress)
+**v0.5 done:**
+- Combat feel pass: the cancel windows above, a longer input buffer that survives hit-stop, a shorter roll, and the player no longer slowed by slow-motion.
+- Opt-in assists.
+
+**v0.5 next:** the Chapter I expansion (areas, enemies, boss), charms, and Steam demo pieces (end-of-demo screen, credits, achievements).
+
+**v0.4 done:**
 - Everything in v0.3.
 - The composed soundtrack and ambience.
 - The low-health heartbeat.
@@ -138,11 +152,12 @@ After each boss: **Take** their flame (full power) or **Spare** them (half the A
 - The living-world pass.
 - The project moved to GitHub with a CI build for Windows and Linux.
 
-**Next:**
+**After v0.5:**
 - Heroic rematches.
 - Chapter II: The Drowned Coast.
 
 ## Open questions
 - Heroic rematch rewards: which charms?
+- The bridge captain's name, and what sparing them leads to.
 - Recurring NPC arcs: which village characters travel with you across the regions?
 - Should the final Aldren fight have phases where you can choose to stop fighting?

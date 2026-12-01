@@ -14,6 +14,7 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
     node tools/reach.js                          # what is reachable with no abilities / double jump / dash
     node tools/lorepos.js                        # every lore object lands on a floor
     python3 tools/playtest.py                    # headless: renders rooms, fights all bosses (needs playwright)
+    node tools/feel.js                           # combat feel: frames between actions (cancel windows, buffer)
 
 `window.__api` and `window.__G` expose internals for the playtest; keep them.
 
@@ -42,6 +43,8 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
   UI is drawn in UI units, 540 tall (`UH`), width `UW` follows the aspect ratio. Use `uiT()`.
 - Map legend is at the top of `10_world.js`. Gated ledges are 5+ tiles (double jump); normal steps are at most 3.
   Single jump peaks at about 55 px and double jump at about 100 px. Re-run `tools/reach.js` after changing jump physics or maps.
+- Combat timings (roll length, cancel windows, stamina delay) are the named constants at the top of `30_entities.js`; the input buffer is `BUF_T` in `00a_core.js`.
+  Assist settings live in `SET` (`dmgTaken`, `foeSpeed`, `parryWide`, `keepAsh`); enemies, bosses, projectiles and hazards run on `edt`, the player on real time.
 - Text uses the pixel font only. Add new glyphs to `GLYPHS` in `00d_font.js` if you use a new character.
 - Player-facing control hints use `{action}` tokens so the correct key or controller button is drawn.
 - Lore: add text to `LORE`, a title and visual kind to `LORE_META`, and a placement to `EXTRA_LORE`.

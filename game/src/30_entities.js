@@ -1,5 +1,11 @@
 // ================= PLAYER =================
 const RUN=128,JUMPV=420,DJV=380,G_UP=1500,G_DOWN=2100,G_CUT=3200;
+// Combat feel (seconds). Attack wind-ups stay committed; recovery, rolls and light hit-stun can be cancelled.
+const ROLL_T=0.30,ROLL_V=250,ROLL_IF=0.23,ROLL_IF_H1=0.28, // roll length, speed, i-frame end (base / Light Step)
+ ROLL_ATK=0.16,ROLL_ACT=0.20,  // roll can turn into an attack / a roll, block or jump after this
+ ATK_BLOCK=0.2,ATK_JUMP=0.25,   // fraction of an attack's recovery before block / jump can cancel it
+ HURT_ESC=0.14,                 // roll or dash out of a light hit after this
+ ST_DELAY=0.42;                 // stamina starts refilling this long after spending it
 const WEAPONS={
  sword:{name:'Rusted Longsword',skill:'Ember Rise',snd:'swing',
   combo:[{w:.05,a:.08,r:.17,d:16,st:11,hb:[0,-27,32,26],lg:95,arc:'h'},{w:.05,a:.08,r:.17,d:16,st:11,hb:[0,-27,32,26],lg:95,arc:'h2'},{w:.09,a:.1,r:.26,d:27,st:15,hb:[2,-21,36,14],lg:200,arc:'t'}],
@@ -22,10 +28,10 @@ class Player{
  dmgMul(){const s=G.save;return(1+s.might*0.08)*(s.bought.whet?1.12:1)}
  get cx(){return this.x+this.w/2} get by(){return this.y+this.h} get cy(){return this.y+this.h/2}
  shadow(){return this.state==='dash'||(this.state==='roll'&&G.save.hasDash)||this.inVeil}
- rollIF(){return this.state==='roll'&&this.t>0.02&&this.t<(T('h1')?0.3:0.25)}
+ rollIF(){return this.state==='roll'&&this.t>0.02&&this.t<(T('h1')?ROLL_IF_H1:ROLL_IF)}
  isInv(){return this.inv>0||this.rollIF()||this.state==='dash'||(this.state==='skill'&&this.skillInv)}
  canAct(){return this.st>0}
- useSt(n){this.st-=n;this.stCd=0.55}
+ useSt(n){this.st-=n;this.stCd=ST_DELAY}
  update(dt){const I=Input,s=G.save;this.anim+=dt;this.t+=dt;
   for(const k of['inv','flash','dropT','parryFx','ripT','pdT'])if(this[k]>0)this[k]-=dt;
   this.squash=approach(this.squash,0,dt*2.2);
@@ -39,18 +45,19 @@ class Player{
   if(st==='normal')this.normal(dt,mx);
   else if(st==='block')this.blockUpd(dt,mx);
   else if(st==='attack')this.attackUpd(dt,mx);
-  else if(st==='roll'){const k=this.t/0.34;this.vx=this.face*235*(1-k*k*.6);if(Math.random()<.5)Parts.add(this.cx-this.face*4,this.by,{c:'#6a5a4a',life:.3,vy:-12,vx:-this.face*30});
-   if(this.t>=0.34){this.state='normal';this.vx=this.face*RUN*.7}else if(this.t>0.22&&Input.buf.attack>0&&this.canAct()){I.take('attack');this.startAttack(false)}else if(this.t>0.24&&Input.buf.jump>0&&this.onGround){this.state='normal'}}
+  else if(st==='roll'){const k=this.t/ROLL_T;this.vx=this.face*ROLL_V*(1-k*k*.6);if(Math.random()<.5)Parts.add(this.cx-this.face*4,this.by,{c:'#6a5a4a',life:.3,vy:-12,vx:-this.face*30});
+   if(this.t>=ROLL_T){this.state='normal';this.vx=this.face*RUN*.7}else if(this.t>ROLL_ATK&&Input.buf.attack>0&&this.canAct()){I.take('attack');this.startAttack(false)}
+   else if(this.t>ROLL_ACT&&this.onGround){if(Input.buf.dodge>0&&this.canAct()){I.take('dodge');this.startRoll()}else if(Input.buf.block>0){I.take('block');this.toBlock()}else if(Input.buf.jump>0)this.state='normal'}}
   else if(st==='dash'){this.vx=this.face*430;this.vy=0;Parts.add(this.cx,this.cy+rand(-8,8),{c:pick(['#6a2a8a','#2a0e3a','#b070ff']),life:.3,s:2,vx:-this.face*30});
    if(this.t>=0.17){this.state='normal';this.vx=this.face*RUN}}
   else if(st==='heal'){this.vx=approach(this.vx,0,1200*dt);if(!this.healed&&this.t>=0.4){this.healed=true;s.flasks--;this.hp=Math.min(this.maxHp(),this.hp+this.maxHp()*(T('c3')?0.56:0.45));SFX.heal();
     Parts.burst(this.cx,this.cy,22,{c:['#ffd080','#ff9a4a','#fff0c0'],sp0:10,sp1:50,l0:.4,l1:.9,g:-60,s:1.5})}
-   if(this.t>=0.7)this.state='normal'}
-  else if(st==='hurt'){this.vx=approach(this.vx,0,320*dt);if(this.t>=this.hurtDur)this.state='normal'}
+   if(this.t>=0.7)this.state='normal';else if(this.healed&&this.t>=0.5)this.cancelInto()}
+  else if(st==='hurt'){this.vx=approach(this.vx,0,320*dt);if(this.t>=this.hurtDur)this.state='normal';else if(this.hurtDur<0.5&&this.t>=HURT_ESC)this.cancelInto(true)}
   else if(st==='skill')this.skillUpd(dt);
   else if(st==='bow'){this.vx=approach(this.vx,0,(this.onGround?1200:250)*dt);if(!this.fired&&this.t>=0.13){this.fired=true;SFX.bow();
     G.proj.push({x:this.cx+this.face*8,y:this.y+8,w:8,h:2,vx:this.face*360,vy:-12,g:110,dmg:13*this.dmgMul()*(T('h2')?1.3:1),life:1.2,friendly:true,kind:'arrow',hits:new Set()})}
-   if(this.t>=0.28)this.state='normal'}
+   if(this.t>=0.28)this.state='normal';else if(this.fired&&this.t>=0.18)this.cancelInto()}
   // gravity: snappy arcs with a little hang at the apex
   if(this.state!=='dash'&&!this.noGrav){let g=this.vy>0?G_DOWN:(this.jumping?G_UP:G_CUT);if(this.jumping&&Math.abs(this.vy)<45)g*=.5;this.vy=Math.min(this.vy+g*dt,MAXFALL)}
   if(this.jumping&&(!I.held.jump||this.vy>=0))this.jumping=false;
@@ -71,7 +78,7 @@ class Player{
   if(I.take('attack')&&this.canAct())return this.startAttack(false);
   if(Input.buf.dodge>0){if(this.onGround&&this.canAct()){I.take('dodge');return this.startRoll()}
    if(!this.onGround&&s.hasDash&&this.airDash&&this.canAct()){I.take('dodge');return this.startDash()}}
-  if(I.held.block&&this.onGround){this.state='block';this.t=0;this.blockT=0;return}
+  if(I.held.block&&this.onGround){this.toBlock();return}
   if(I.take('heal')){if(s.flasks>0&&this.onGround&&this.hp<this.maxHp()){this.state='heal';this.t=0;this.healed=false}else SFX.no()}
   const cost=T('c4')?30:40;
   if(I.take('skill')){if(this.soul>=cost&&this.canAct())return this.startSkill();G.soulWarn=0.6;SFX.no()}
@@ -83,6 +90,13 @@ class Player{
   if(I.take('attack')&&this.canAct())return this.startAttack(false);
   if(I.take('jump')){this.state='normal';this.jump()}}
  onOneWay(){const ty=Math.floor((this.by+1)/TILE);const a=tileAt(Math.floor(this.x/TILE),ty),b=tileAt(Math.floor((this.x+this.w-1)/TILE),ty);return(a==='-'||a==='.')&&(b==='-'||b==='.')&&(a==='-'||b==='-')}
+ toBlock(){this.state='block';this.t=0;this.blockT=0}
+ // Leave a recovery state early: roll (ground), air dash (air) or, unless dodgeOnly, jump.
+ cancelInto(dodgeOnly){const I=Input;
+  if(I.buf.dodge>0&&this.canAct()){if(this.onGround){I.take('dodge');this.startRoll();return true}
+   if(G.save.hasDash&&this.airDash){I.take('dodge');this.startDash();return true}}
+  if(!dodgeOnly&&I.buf.jump>0&&this.onGround){this.state='normal';return true}
+  return false}
  startRoll(){const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;this.state='roll';this.t=0;this.pdDone=false;this.useSt(T('h1')?12:17);SFX.roll()}
  startDash(){const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;this.state='dash';this.t=0;this.airDash=false;this.useSt(13);SFX.dash();this.jumping=false}
  startAttack(chain){const W=WEAPONS[G.save.weapon];const air=!this.onGround;let d;
@@ -97,8 +111,10 @@ class Player{
   if(t>=d.w&&t<d.w+d.a)this.doHits(d,this.hitbox(d));
   if(t>d.w*0.3&&Input.take('attack'))this.queued=true;
   if(t>=d.w+d.a){
-   if(Input.buf.dodge>0&&this.onGround&&this.canAct()){Input.take('dodge');return this.startRoll()}
-   if(Input.buf.jump>0&&this.onGround&&t>=d.w+d.a+d.r*.4){this.state='normal';return}
+   if(Input.buf.dodge>0&&this.canAct()){if(this.onGround){Input.take('dodge');return this.startRoll()}
+    if(this.atkAir&&G.save.hasDash&&this.airDash){Input.take('dodge');return this.startDash()}}
+   if(this.onGround&&!this.queued&&Input.held.block&&t>=d.w+d.a+d.r*ATK_BLOCK)return this.toBlock();
+   if(Input.buf.jump>0&&this.onGround&&t>=d.w+d.a+d.r*ATK_JUMP){this.state='normal';return}
    if(this.queued&&!this.atkAir&&this.step<W.combo.length-1&&this.canAct()&&t>=d.w+d.a+d.r*0.25)return this.startAttack(true)}
   if(t>=d.w+d.a+d.r||(this.atkAir&&this.onGround&&t>=d.w+d.a)){this.state='normal';if(this.queued&&this.canAct()&&!this.atkAir)this.startAttack(false)}}
  hitbox(d){const[ox,oy,w,h]=d.hb;return{x:this.face>0?this.cx+ox:this.cx-ox-w,y:this.by+oy,w,h}}
@@ -124,10 +140,11 @@ class Player{
    else{this.noGrav=false;this.skillInv=false;this.vx=approach(this.vx,0,1300*dt);if(t>0.5)this.state='normal'}}
   if(this.state==='normal'){this.noGrav=false;this.skillInv=false;this.skillFx=null}}
  takeHit(dmg,sx,kb=1,src=null,o={}){if(this.dead||G.ui)return false;
+  if(SET.dmgTaken!==100)dmg=Math.max(1,Math.round(dmg*SET.dmgTaken/100)); // assist
   if(this.isInv()){if(this.rollIF()&&!this.pdDone&&this.inv<=0){this.pdDone=true;G.slowT=.18;if(T('h4'))this.pdT=2;Parts.burst(this.cx,this.cy,10,{c:['#b070ff','#fff0d8'],sp0:20,sp1:60,l0:.2,l1:.4})}return false}
   const front=(sx-this.cx)*this.face>0;
   if(this.state==='block'&&front&&!o.unblock){
-   const win=.17+(T('o4')?.08:0);
+   const win=(.17+(T('o4')?.08:0))*(SET.parryWide?1.6:1);
    if(this.blockT<=win){SFX.parry();G.hitstop=.11;G.slowT=.12;G.addShake(3);this.parryFx=.3;this.soul=Math.min(100,this.soul+15);this.blockT=0;
     if(T('o2'))this.ripT=1.6;if(T('o4'))this.hp=Math.min(this.maxHp(),this.hp+this.maxHp()*.08);
     Parts.burst(this.cx+this.face*8,this.cy-4,16,{c:['#fff6e0','#ffd080','#ffffff'],sp0:60,sp1:180,l0:.12,l1:.3,keep:1});if(src&&src.parried)src.parried(this);
@@ -141,7 +158,7 @@ class Player{
   SFX.hurt();G.addShake(5);G.hitstop=0.07;Parts.burst(this.cx,this.cy,12,{c:['#7a0e18','#b02028','#3a0608'],sp0:30,sp1:110,g:300,l0:.3,l1:.6,s:1.5});
   if(this.hp<=0){this.hp=0;this.die()}return 'hit'}
  die(){this.dead=true;this.deadT=0;this.state='dead';SFX.die();G.addShake(8);Parts.burst(this.cx,this.cy,40,{c:['#ff8a2a','#ffd080','#3a0e18'],sp0:20,sp1:90,g:-40,l0:.6,l1:1.4,s:1.5,keep:1})}
- spiked(){this.hp-=22;SFX.hurt();G.addShake(6);Parts.burst(this.cx,this.by,14,{c:['#b02028','#ff8a2a'],sp0:30,sp1:100,g:300});
+ spiked(){this.hp-=Math.round(22*SET.dmgTaken/100);SFX.hurt();G.addShake(6);Parts.burst(this.cx,this.by,14,{c:['#b02028','#ff8a2a'],sp0:30,sp1:100,g:300});
   if(this.hp<=0){this.hp=0;this.die();return}G.respawnSafe()}
  updateSafe(){const ty=Math.floor((this.by+1)/TILE);const a=tileAt(Math.floor(this.x/TILE),ty),b=tileAt(Math.floor((this.x+this.w-1)/TILE),ty);
   if(a!=='#'||b!=='#'||(G.room&&G.room.fight))return;for(let dx=-2;dx<=2;dx++)if(rawTile(Math.floor(this.cx/TILE)+dx,ty)==='^'||rawTile(Math.floor(this.cx/TILE)+dx,ty-1)==='^')return;

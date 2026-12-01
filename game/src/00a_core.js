@@ -21,7 +21,7 @@ const DEF_KEYS={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],up:['KeyW'
  block:['KeyU','Mouse2'],dodge:['KeyK','ShiftLeft'],skill:['KeyL','KeyV'],bow:['KeyI','KeyB'],heal:['KeyF','KeyR'],swap:['KeyQ','Tab'],interact:['KeyE',''],map:['KeyM',''],pause:['Escape','KeyP']};
 const DEF_PAD={jump:0,dodge:1,attack:2,swap:3,heal:4,bow:5,block:6,skill:7,map:8,pause:9,interact:12};
 function defSettings(){return{mode:'windowed',win:'1600x900',aspect:'auto',zoom:'close',dmgNums:true,scaling:'smooth',rscale:'auto',fps:'vsync',bright:0,light:'full',parts:'high',shake:'full',flash:true,showFps:false,
- vol:{master:8,music:6,sfx:8},bgMute:true,textSpeed:'normal',tips:true,keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)}}
+ vol:{master:8,music:6,sfx:8},bgMute:true,textSpeed:'normal',tips:true,dmgTaken:100,foeSpeed:100,parryWide:false,keepAsh:false,keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)}}
 let SET=defSettings();
 try{const o=JSON.parse(localStorage.getItem(SET_KEY)||localStorage.getItem('cinderwake_settings_v1')||'null');if(o){const d=defSettings();SET=Object.assign(d,o);SET.vol=Object.assign(d.vol,o.vol||{});SET.keys=Object.assign(d.keys,o.keys||{});SET.pad=Object.assign(d.pad,o.pad||{})}}catch(e){}
 function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(SET))}catch(e){}}
@@ -51,11 +51,13 @@ document.addEventListener('fullscreenchange',()=>{if(!DESKTOP){SET.mode=document
 const ACTIONS=['left','right','up','down','jump','attack','block','dodge','skill','bow','heal','swap','interact','map','pause'];
 const ACTION_NAMES={left:'Move left',right:'Move right',up:'Up / Interact',down:'Down / Drop',jump:'Jump',attack:'Attack',block:'Block / Parry',dodge:'Roll / Air dash',skill:'Weapon skill',bow:'Bow',heal:'Heal',swap:'Swap weapon',interact:'Interact',map:'Map',pause:'Pause'};
 const MENU_KEYS={up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],ok:['Enter','NumpadEnter','Space','KeyE','KeyJ'],back:['Escape','Backspace','KeyK']};
+const BUF_T=0.2; // how long a press is remembered (s)
 const Input={down:{},taps:{},pad:{},padRaw:[],padPrevRaw:[],touch:{},touchTap:{},held:{},prev:{},pressed:{},buf:{},usedPad:false,menu:{},mHeld:{},mT:{},
  mouse:{x:0,y:0,moved:false,click:false,rclick:false,wheel:0},capture:null,
- update(dt){this.poll();const K=SET.keys;
+ // frozen: true during hit-stop, so a press made on impact is still buffered when play resumes
+ update(dt,frozen){this.poll();const K=SET.keys;
   for(const a of ACTIONS){let h=!!(this.pad[a]||this.touch[a]),tap=!!this.touchTap[a];for(const c of (K[a]||[])){if(!c)continue;if(this.down[c])h=true;if(this.taps[c])tap=true}
-   const p=(h&&!this.prev[a])||tap;this.pressed[a]=p;this.held[a]=h;this.prev[a]=h;if(p)this.buf[a]=0.15;else if(this.buf[a]>0)this.buf[a]-=dt}
+   const p=(h&&!this.prev[a])||tap;this.pressed[a]=p;this.held[a]=h;this.prev[a]=h;if(p)this.buf[a]=BUF_T;else if(this.buf[a]>0&&!frozen)this.buf[a]-=dt}
   const P=this.padMenu||{},T=this.touch;
   const tm={};
   for(const m in MENU_KEYS){let h=!!(P[m]||tm[m]),tap=false;for(const c of MENU_KEYS[m]){if(this.down[c])h=true;if(this.taps[c])tap=true}
