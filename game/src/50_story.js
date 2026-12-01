@@ -192,10 +192,10 @@ const VISION=['A memory surfaces through the smoke.','Rain on a broken castle wa
 const TIPS={
  soul:'Hits fill your Soul. Spend it on your weapon skill: {skill}',
  drop:'Hold {down} and press {jump} to drop through planks.',
- talent:'You have a talent point. Spend it at any Ember Shrine.'
+ talent:'You have a talent point. Spend it at a shrine, or under Talents in {map}.'
 };
 // On-screen tutorial prompts in the first areas: [tile column, text with {action} glyphs]
 const TUTORIAL={
  crypt:[[7,'{left}{right}  Move'],[13,'{jump}  Jump.  Hold it to jump higher.'],[21,'{dodge}  Roll.  Nothing can touch you mid-roll.'],[28,'{attack}  Attack.  Press again to chain a combo.'],[33,'{block}  Block.  Raise it just as a blow lands to Parry.']],
  catacombs:[[8,'{jump}  Leap the spikes.'],[22,'{heal}  Drink an Ember Draught to heal.'],[30,'{skill}  Weapon skill.  Costs Soul, earned by landing hits.'],[38,'Some ledges are out of reach. For now.']],
- village:[[4,'{interact}  Talk, read and rest      {map}  Map      {pause}  Menu']]};
+ village:[[4,'{interact}  Talk, read and rest      {map}  Map & journal      {pause}  Pause']]};

@@ -65,7 +65,7 @@ document.addEventListener('fullscreenchange',()=>{if(!DESKTOP){SET.mode=document
 
 // ---------- Input ----------
 const ACTIONS=['left','right','up','down','jump','attack','block','dodge','skill','bow','heal','swap','interact','map','pause'];
-const ACTION_NAMES={left:'Move left',right:'Move right',up:'Up / Interact',down:'Down / Drop',jump:'Jump',attack:'Attack',block:'Block / Parry',dodge:'Roll / Air dash',skill:'Weapon skill',bow:'Bow',heal:'Heal',swap:'Swap weapon',interact:'Interact',map:'Map',pause:'Pause'};
+const ACTION_NAMES={left:'Move left',right:'Move right',up:'Up / Interact',down:'Down / Drop',jump:'Jump',attack:'Attack',block:'Block / Parry',dodge:'Roll / Air dash',skill:'Weapon skill',bow:'Bow',heal:'Heal',swap:'Swap weapon',interact:'Interact',map:'Map & journal',pause:'Pause'};
 const MENU_KEYS={up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],ok:['Enter','NumpadEnter','Space','KeyE','KeyJ'],back:['Escape','Backspace','KeyK']};
 const BUF_T=0.2; // how long a press is remembered (s)
 const Input={down:{},taps:{},pad:{},padRaw:[],padPrevRaw:[],touch:{},touchTap:{},held:{},prev:{},pressed:{},buf:{},usedPad:false,menu:{},mHeld:{},mT:{},
@@ -1841,13 +1841,13 @@ const VISION=['A memory surfaces through the smoke.','Rain on a broken castle wa
 const TIPS={
  soul:'Hits fill your Soul. Spend it on your weapon skill: {skill}',
  drop:'Hold {down} and press {jump} to drop through planks.',
- talent:'You have a talent point. Spend it at any Ember Shrine.'
+ talent:'You have a talent point. Spend it at a shrine, or under Talents in {map}.'
 };
 // On-screen tutorial prompts in the first areas: [tile column, text with {action} glyphs]
 const TUTORIAL={
  crypt:[[7,'{left}{right}  Move'],[13,'{jump}  Jump.  Hold it to jump higher.'],[21,'{dodge}  Roll.  Nothing can touch you mid-roll.'],[28,'{attack}  Attack.  Press again to chain a combo.'],[33,'{block}  Block.  Raise it just as a blow lands to Parry.']],
  catacombs:[[8,'{jump}  Leap the spikes.'],[22,'{heal}  Drink an Ember Draught to heal.'],[30,'{skill}  Weapon skill.  Costs Soul, earned by landing hits.'],[38,'Some ledges are out of reach. For now.']],
- village:[[4,'{interact}  Talk, read and rest      {map}  Map      {pause}  Menu']]};
+ village:[[4,'{interact}  Talk, read and rest      {map}  Map & journal      {pause}  Pause']]};
 // ================= LIFE: critters and reactive grass =================
 function floorSpots(r){if(r.floors)return r.floors;const out=[];for(let y=2;y<r.h;y++)for(let x=1;x<r.w-1;x++){if(r.t[y][x]==='#'&&r.t[y-1][x]==='.'&&r.t[y-2][x]==='.')out.push([(r.ox+x)*TILE,(r.oy+y)*TILE])}r.floors=out;return out}
 function spawnCritters(r){const A=r.area,F=floorSpots(r),C=[];const b=roomBounds(r),rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -2017,12 +2017,12 @@ function LevelMenu(){const s=G.save,buy=k=>{const c=lvCost();if(s.shards<c){SFX.
   {label:'Back',act:()=>openUI(ShrineMenu())}]},{sub:true,w:540,header:()=>`Level ${s.level}  ·  Ash Shards ${s.shards}  ·  each level grants a talent point`,onBack:()=>openUI(ShrineMenu())})}
 function ShopMenu(){const s=G.save;return Menu("Pell's Wares",()=>SHOP.map(it=>{const sold=s.bought[it.id];return{label:it.name,sub:it.desc,right:sold?'Sold':`${it.cost}`,dis:sold||s.shards<it.cost,act:()=>{
   s.shards-=it.cost;s.bought[it.id]=1;if(it.id==='vessel'){s.maxFlasks++;s.flasks++}if(it.id==='charm')s.bonusSt+=15;saveGame()}}}).concat([{label:'Leave',act:()=>closeUI()}]),{sub:true,w:560,header:()=>`Ash Shards: ${s.shards}`})}
-function TalentUI(back){const s=G.save;return{c:0,r:0,update(){if(Input.menu.left){this.c=(this.c+2)%3;SFX.menu()}if(Input.menu.right){this.c=(this.c+1)%3;SFX.menu()}if(Input.menu.up){this.r=(this.r+3)%4;SFX.menu()}if(Input.menu.down){this.r=(this.r+1)%4;SFX.menu()}
+function TalentUI(back,emb){const s=G.save;return{c:0,r:0,update(){if(Input.menu.left){this.c=(this.c+2)%3;SFX.menu()}if(Input.menu.right){this.c=(this.c+1)%3;SFX.menu()}if(Input.menu.up){this.r=(this.r+3)%4;SFX.menu()}if(Input.menu.down){this.r=(this.r+1)%4;SFX.menu()}
   const h=hover();if(h&&h.t&&Input.mouse.moved){this.c=h.c;this.r=h.r}
   if(Input.menu.ok||(Input.mouse.click&&h&&h.t)){const it=TALENTS[this.c].items[this.r],prev=this.r===0||s.talents[TALENTS[this.c].items[this.r-1].id];
    if(s.talents[it.id])SFX.no();else if(!prev||s.tp<1)SFX.no();else{s.talents[it.id]=true;s.tp--;SFX.ok();if(it.id==='o3'){G.player.hp=G.player.maxHp()}saveGame()}}
   else if(Input.back()){closeUI();back&&back()}},
- draw(){uiRect(0,0,UW,UH,'rgba(0,0,0,.65)');const w=Math.min(900,UW-60),x=UW/2-w/2;panel(x,30,w,480,.96);txt('Talents',UW/2,76,{size:26,align:'center',w:700,c:'#ffcf8a'});
+ draw(){const w=Math.min(900,UW-60),x=UW/2-w/2;if(!emb){uiRect(0,0,UW,UH,'rgba(0,0,0,.65)');panel(x,30,w,480,.96);txt('Talents',UW/2,76,{size:26,align:'center',w:700,c:'#ffcf8a'})}
   txt(`Points: ${s.tp}`,UW/2,100,{align:'center',c:'#a89880'});const cw=(w-60)/3;
   TALENTS.forEach((B,c)=>{const bx=x+30+c*cw;txt(B.branch,bx+cw/2,138,{size:24,align:'center',c:B.color,w:700});
    B.items.forEach((it,r)=>{const by=160+r*62,own=s.talents[it.id],avail=!own&&(r===0||s.talents[B.items[r-1].id]),sel=c===this.c&&r===this.r;hit(bx+8,by,cw-16,52,{t:1,c,r});
@@ -2031,15 +2031,15 @@ function TalentUI(back){const s=G.save;return{c:0,r:0,update(){if(Input.menu.lef
     txt(it.name,bx+cw/2,by+32,{align:'center',c:own?'#ffe0b0':avail?'#eadfcf':'#6a5f58'});if(own)txt('✓',bx+cw-30,by+32,{c:B.color})})});
   const it=TALENTS[this.c].items[this.r];txt(it.desc,UW/2,436,{align:'center',c:'#eadfcf'});
   const own=s.talents[it.id],prev=this.r===0||s.talents[TALENTS[this.c].items[this.r-1].id];txt(own?'Learned':!prev?'Learn the talent above it first':s.tp<1?'No points left. Level up at a shrine.':'Confirm to learn',UW/2,466,{align:'center',c:'#8a7a6a'});
-  txt('Back',UW/2,494,{align:'center',c:'#6a5a4a'})}}}
-function PauseMenu(){const its=()=>{const a=[{label:'Resume',act:()=>closeUI()},{label:'Journal',act:()=>openUI(JournalUI(()=>openUI(PauseMenu())))},{label:'Talents',right:G.save.tp?`${G.save.tp} pt`:'',act:()=>openUI(TalentUI(()=>openUI(PauseMenu())))},{label:'Options',act:()=>openUI(OptionsUI(()=>openUI(PauseMenu())))},
+  if(!emb)txt('Back',UW/2,494,{align:'center',c:'#6a5a4a'})}}}
+function PauseMenu(){const its=()=>{const a=[{label:'Resume',act:()=>closeUI()},{label:'Options',act:()=>openUI(OptionsUI(()=>openUI(PauseMenu())))},
  {label:'Quit to title',act:()=>{saveGame();closeUI();G.state='title';Title.sel=0;Music.set('title')}}];if(DESKTOP)a.push({label:'Quit to desktop',act:()=>{saveGame();DESKTOP.quit()}});return a};
- return Menu('Paused',its,{footer:()=>`Save slot ${G.slot} · saves when you rest or defeat a guardian`,w:560})}
+ return Menu('Paused',its,{footer:()=>`Save slot ${G.slot} · saves when you rest or defeat a guardian`,w:660})}
 function DeathScreen(){return{t:0,update(dt){this.t+=dt;if((this.t>1.8&&(Input.confirm()||Input.back()||Input.pressed.attack||Input.pressed.jump))||this.t>5){closeUI();respawn()}},
  draw(){const k=Math.min(1,this.t/1.2);uiRect(0,0,UW,UH,`rgba(6,2,4,${.85*k})`);txt('THE EMBER ENDURES',UW/2,262,{size:48,align:'center',w:900,c:'#c8402a',a:k});txt('You cannot die. Not yet.',UW/2,304,{align:'center',c:'#b8a898',a:Math.max(0,k*1.5-.5)})}}}
-function MapUI(){const s=G.save;return{update(){if(Input.pressed.map||Input.back()||Input.confirm())closeUI()},draw(){uiRect(0,0,UW,UH,'rgba(8,6,10,.95)');ctx.save();uiT();
+function MapUI(){const s=G.save;return{update(){if(Input.pressed.map||Input.back())closeUI()},draw(){ctx.save();uiT();
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const r of ROOM_LIST){x0=Math.min(x0,r.ox);y0=Math.min(y0,r.oy);x1=Math.max(x1,r.ox+r.w);y1=Math.max(y1,r.oy+r.h)}
-  const k=Math.min((UW-80)/(x1-x0),400/(y1-y0)),ox=UW/2-(x1-x0)*k/2,oy=290-(y1-y0)*k/2;
+  const k=Math.min((Math.min(1000,UW-30)-80)/(x1-x0),330/(y1-y0)),ox=UW/2-(x1-x0)*k/2,oy=300-(y1-y0)*k/2;
   for(const r of ROOM_LIST){if(!s.visited[r.id])continue;if(!r.mini){const c=mkCanvas(r.w,r.h),g=c.getContext('2d');for(let y=0;y<r.h;y++)for(let x=0;x<r.w;x++){const ch=r.t[y][x];g.fillStyle=ch==='#'?'#2a2224':ch==='^'?'#7a2a1a':ch==='V'?'#5a2a7a':'#6a5648';g.fillRect(x,y,1,1)}r.mini=c}
    ctx.imageSmoothingEnabled=false;ctx.globalAlpha=r===G.room?1:.75;ctx.drawImage(r.mini,ox+(r.ox-x0)*k,oy+(r.oy-y0)*k,r.w*k,r.h*k);ctx.globalAlpha=1;
    if(r===G.room){ctx.strokeStyle='#ffcf8a';ctx.lineWidth=1.5;ctx.strokeRect(ox+(r.ox-x0)*k,oy+(r.oy-y0)*k,r.w*k,r.h*k)}}
@@ -2048,8 +2048,28 @@ function MapUI(){const s=G.save;return{update(){if(Input.pressed.map||Input.back
    if(r.boss){const[a,b]=pt(r.bossPos.x,r.bossPos.y-10);txt(s.bosses[r.boss]?'✕':'☠',a,b+7,{align:'center',c:s.bosses[r.boss]?'#6a5a4a':'#e0483a'})}}
   if(s.echo&&s.visited[s.echo.room]){const[a,b]=pt(s.echo.x,s.echo.y-8);txt('◆',a,b+7,{align:'center',c:'#fff0c0'})}
   const p=G.player,[px,py]=pt(p.cx,p.cy);uiRect(px-3,py-3,6,6,Math.floor(G.time*4)%2?'#fff':'#ffcf8a');
-  txt('The Cinder March',UW/2,52,{size:28,align:'center',w:700,c:'#ffcf8a'});txt(G.room.name,UW/2,80,{align:'center',c:'#a89880'});
+  txt(`The Cinder March  ·  ${G.room.name}`,UW/2,108,{align:'center',c:'#a89880'});
   txt('◆ Shrine    ☠ Guardian    ✕ Fallen    ◆ Your lost shards',UW/2,510,{align:'center',c:'#8a7a6a'})}}}
+
+// ---------- Field menu: Map, Talents and Journal in one screen. Q/E or the shoulder buttons switch sections. ----------
+const FIELD_TABS=[['Map',()=>MapUI()],['Talents',()=>TalentUI(null,true)],['Journal',()=>JournalUI(null)]];
+function FieldMenu(){const m={tab:G.fieldTab||0,kid:null,
+ set(i){this.tab=(i+FIELD_TABS.length)%FIELD_TABS.length;G.fieldTab=this.tab;this.kid=FIELD_TABS[this.tab][1]()},
+ update(dt){const pr=Input.padRaw,pp=Input.padPrevRaw,h=hover();let d=0;
+  if(Input.down.KeyQ&&!this._q)d=-1;this._q=!!Input.down.KeyQ;if(Input.down.KeyE&&!this._e)d=1;this._e=!!Input.down.KeyE;
+  if(pr[4]&&!pp[4])d=-1;if(pr[5]&&!pp[5])d=1;
+  if(Input.mouse.click&&h&&h.ftab!=null){d=h.ftab-this.tab;if(!d)return}
+  if(d){this.set(this.tab+d);SFX.menu();Input.flush();return}
+  if(Input.pressed.map){closeUI();return}
+  this.kid.update(dt)},
+ draw(){uiRect(0,0,UW,UH,'rgba(4,3,6,.78)');const w=Math.min(1000,UW-30),x=UW/2-w/2;panel(x,18,w,504,.97);
+  const n=FIELD_TABS.length,tw=170,bx=UW/2-n*tw/2;
+  FIELD_TABS.forEach(([name],i)=>{const tx=bx+i*tw,on=i===this.tab;hit(tx+8,34,tw-16,38,{ftab:i});txt(name,tx+tw/2,62,{size:26,align:'center',w:700,c:on?'#ffcf8a':'#6e6052'});
+   if(on){uiRect(tx+36,72,tw-72,2,'#e8a860');uiRect(tx+tw/2-3,70,6,6,'#e8a860')}});
+  const [L,Rt]=Input.usedPad?({ps:['L1','R1'],nin:['L','R']}[Input.padType]||['LB','RB']):['Q','E'];
+  txt('◀ '+L,bx-10,62,{align:'right',c:'#8a7a6a'});txt(Rt+' ▶',bx+n*tw+10,62,{c:'#8a7a6a'});
+  this.kid.draw()}};
+ m.set(m.tab);return m}
 
 // ---------- Options ----------
 function cyc(list,cur,d){const i=list.indexOf(cur);return list[(i+d+list.length)%list.length]}
@@ -2137,8 +2157,8 @@ function JournalUI(back){const tabs=['Lore','People','Foes','Arms'];return{tab:0
   if(Input.mouse.wheel)this.sel=clamp(this.sel+Input.mouse.wheel,0,list.length-1);
   if(h&&typeof h==='object'){if(h.row!=null&&Input.mouse.moved)this.sel=h.row;if(Input.mouse.click){if(h.tab!=null){this.tab=h.tab;this.sel=0;this.scroll=0;SFX.menu()}else if(h.back){closeUI();back&&back();return}}}
   if(Input.back()){closeUI();back&&back()}},
- draw(){const s=G.save;uiRect(0,0,UW,UH,'rgba(0,0,0,.7)');const w=Math.min(1000,UW-30),x=UW/2-w/2;panel(x,18,w,504,.97);txt('Journal',UW/2,58,{size:26,align:'center',w:700,c:'#ffcf8a'});
-  const tw=(w-80)/4;tabs.forEach((t,i)=>{const tx=x+40+i*tw;hit(tx,72,tw-8,30,{tab:i});uiRect(tx,72,tw-8,30,i===this.tab?'rgba(232,168,96,.25)':'rgba(255,255,255,.04)');txt(t,tx+tw/2-4,94,{align:'center',c:i===this.tab?'#fff0d8':'#a89880'})});
+ draw(){const s=G.save;const w=Math.min(1000,UW-30),x=UW/2-w/2;
+  const tw=(w-80)/4;tabs.forEach((t,i)=>{const tx=x+40+i*tw;hit(tx,80,tw-8,30,{tab:i});uiRect(tx,80,tw-8,30,i===this.tab?'rgba(232,168,96,.25)':'rgba(255,255,255,.04)');txt(t,tx+tw/2-4,102,{align:'center',c:i===this.tab?'#fff0d8':'#a89880'})});
   const list=journalEntries(this.tab);if(this.sel>=list.length)this.sel=Math.max(0,list.length-1);const lw=Math.min(330,w*.36),rowH=30,vis=12;
   if(this.sel<this.scroll)this.scroll=this.sel;if(this.sel>=this.scroll+vis)this.scroll=this.sel-vis+1;
   for(let i=this.scroll;i<Math.min(list.length,this.scroll+vis);i++){const e=list[i],yy=134+(i-this.scroll)*rowH,sel=i===this.sel;hit(x+28,yy-20,lw,rowH-2,{row:i});
@@ -2253,7 +2273,7 @@ function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+
  let dt=rdt;if(G.slowT>0){G.slowT-=rdt;dt=rdt*.3}
  const p=G.player,s=G.save;s.time+=rdt;
  if(Input.pressed.pause&&!p.dead)return openUI(PauseMenu());
- if(Input.pressed.map&&!p.dead)return openUI(MapUI());
+ if(Input.pressed.map&&!p.dead)return openUI(FieldMenu());
  // Slow-motion (perfect dodge, parry, a boss falling) slows the world, never the player.
  const edt=dt*SET.foeSpeed/100; // assist: enemy speed
  p.update(rdt);if(!s.flags.dropTip&&p.onGround&&p.onOneWay()&&G.room.id==='village'){s.flags.dropTip=1;showTip('drop')}

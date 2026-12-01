@@ -49,7 +49,7 @@ document.addEventListener('fullscreenchange',()=>{if(!DESKTOP){SET.mode=document
 
 // ---------- Input ----------
 const ACTIONS=['left','right','up','down','jump','attack','block','dodge','skill','bow','heal','swap','interact','map','pause'];
-const ACTION_NAMES={left:'Move left',right:'Move right',up:'Up / Interact',down:'Down / Drop',jump:'Jump',attack:'Attack',block:'Block / Parry',dodge:'Roll / Air dash',skill:'Weapon skill',bow:'Bow',heal:'Heal',swap:'Swap weapon',interact:'Interact',map:'Map',pause:'Pause'};
+const ACTION_NAMES={left:'Move left',right:'Move right',up:'Up / Interact',down:'Down / Drop',jump:'Jump',attack:'Attack',block:'Block / Parry',dodge:'Roll / Air dash',skill:'Weapon skill',bow:'Bow',heal:'Heal',swap:'Swap weapon',interact:'Interact',map:'Map & journal',pause:'Pause'};
 const MENU_KEYS={up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],ok:['Enter','NumpadEnter','Space','KeyE','KeyJ'],back:['Escape','Backspace','KeyK']};
 const BUF_T=0.2; // how long a press is remembered (s)
 const Input={down:{},taps:{},pad:{},padRaw:[],padPrevRaw:[],touch:{},touchTap:{},held:{},prev:{},pressed:{},buf:{},usedPad:false,menu:{},mHeld:{},mT:{},
