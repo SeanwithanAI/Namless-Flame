@@ -67,6 +67,19 @@ After each boss: **Take** their flame (full power) or **Spare** them (half the A
 - **Death cost:** you drop your Ash Shards and one Ember Draught stays locked until you reclaim them.
 - **Traversal abilities, in order:** double jump → air dash → grapple → dive → wall climb/jump → ember shield.
 
+## Enemies (built, v0.5 movesets)
+Every attack has a readable tell (pose, glowing eyes or visor) and ends in a recovery the player can punish.
+- **Ashen Husk:** a swipe that can chain into a ground-shaking overhead slam, and a crouching lunge from mid-range.
+- **Cinder Hound:** a leap, a quick bite or two up close, then a hop back to reset spacing.
+- **Hollow Archer:** an aimed shot; hops back when crowded; a long-drawn three-arrow volley at range.
+- **Carrion Crow:** a swoop, sometimes a quick second swoop after a miss.
+- **Loyalist:** a thrust combo, a shield bash that must be rolled, an overhead spear sweep, and a charge from mid-range. Blocks frontal hits until its guard breaks.
+- **Look:** organic silhouettes (manes, hair, tatters that move), rim-lit, with ember or violet glows for telegraphs. Inspired by Death's Gambit's readability, with our own designs.
+
+## Menus (built)
+- **Pause:** Resume, Options, Quit. Nothing else.
+- **Field menu** (map button): Map, Talents and Journal as sections of one screen, switched with Q/E or the shoulder buttons. Gear and charms will become sections here.
+
 ## Music and sound (built)
 - **The Nameless theme:** a leitmotif (D–F–E | D–C–D) carries the identity mystery.
   - It appears on cello on the title screen, as a distant bell in the tomb, and on brass in boss fights.
@@ -143,10 +156,13 @@ After each boss: **Take** their flame (full power) or **Spare** them (half the A
 
 ## Build status (v0.5, in progress)
 **v0.5 done:**
+- Player redesign (no helmet or armour, ash-white hair), organic redraw of every enemy and boss, fuller enemy movesets.
+- Pause menu reduced to settings; Map, Talents and Journal moved into one tabbed field menu.
+- Title moon and HUD weapon-label fixes.
 - Combat feel pass: the cancel windows above, a longer input buffer that survives hit-stop, a shorter roll, and the player no longer slowed by slow-motion.
 - Opt-in assists.
 
-**v0.5 next:** the Chapter I expansion (areas, enemies, boss), charms, and Steam demo pieces (end-of-demo screen, credits, achievements).
+**v0.5 next:** the Chapter I expansion (areas, enemies, boss), gear and charms (as field-menu sections), and Steam demo pieces (end-of-demo screen, credits, achievements).
 
 **v0.4 done:**
 - Everything in v0.3.
