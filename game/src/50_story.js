@@ -69,14 +69,14 @@ const NPCTALK={
    ["I put Oren's name on the stone today. I'd been waiting. I don't know what for."],
    ["Come back alive. Tobin couldn't bear it. I'm not sure I could either."]]],
  tobin:[
-  [["It's YOU, isn't it? The Dawnblade! Mama says I'm being silly, but I KNOW.","Your armour's all black, but that's just soot from the fire. Heroes get dirty too.","When you find the Prince, chop his head right off. Then Papa can come home."],
+  [["It's YOU, isn't it? The Dawnblade! Mama says I'm being silly, but I KNOW.","Your hair's all white, but that's just ash from the fire. Heroes get dirty too.","When you find the Prince, chop his head right off. Then Papa can come home."],
    ["I drew you! Well, I drew the Prince too. Horns and everything. Mama burned that one. She said not to draw monsters."],
-   ["Sergeant Dace says heroes keep their helmets on so the bad guys can't see them being scared. Are you ever scared?"],
+   ["Sergeant Dace says heroes never get scared. Gran says hair goes white from a really big fright. Were you scared?"],
    ["I put a note on the board so everyone knows you're back. I signed it and everything."]],
   [["You beat the Shepherd! I told everyone! Nobody believed me but now they do!","When I grow up I'm going to be a knight just like you."],
    ["Do you have a horse? Heroes have horses. Maybe yours ran away in the fire."],
    ["Mama says the Shepherd's sheep went to the Hearth with him. I hope they have grass there."]],
-  [["I made a sword out of a fence post! Watch! Hyah!","...Hey. How come you never take your helmet off?"],
+  [["I made a sword out of a fence post! Watch! Hyah!","...Hey. What's your real name? Heroes always say their name before a fight. You never say yours."],
    ["When Papa comes home I'm going to show him my sword. And you. I'm going to show him you."],
    ["Are you going away? Heroes always go away. That's the worst part of stories."]]],
  dace:[
@@ -101,7 +101,7 @@ const NPCTALK={
  wynn:[[["...That armour. Is it... Gods. It's you. You came back.","The witch, Sallow. She was the Prince's creature. When she sings, the dead get up.","The others ran ahead to clear the road for you. Like you ordered. I'm the last.","Don't look at me like that, Commander. Just... finish it."]]],
  brann:[[["The sheep... I can almost hear them again. You left me the warmth. Why?","I'll sit here a while. Somebody ought to remember the flock."],["I painted their names on the posts so I wouldn't forget. Funny. Now I remember everything. Even the things I'd rather not."],
    ["That night, there was a man in black on a black horse. He said I could keep my flock safe if I kept something for him. I said yes. Gods help me, I said yes."],["Go on. I'll keep the fire low."]]],
- ossian:[[["You spared me. He never spared anyone.","...Who are you, beneath that helm? No. Don't answer. I am not sure I wish to know."],
+ ossian:[[["You spared me. He never spared anyone.","...Who are you, beneath all that ash? No. Don't answer. I am not sure I wish to know."],
    ["I served King Edmar for thirty years. When he died, the bell rang for his son. I watched a quiet boy become a fire."],
    ["The old king used to climb up here to listen to the wind in the bell. He said it sounded like the March breathing."],["The bell is silent. Let it stay so."]]],
  gnasher:[[["The great hound thumps its tail once and rests its head on its paws. It watches you leave, as if you might not come back."],["The hound sniffs your gauntlet, sneezes, and settles down again, satisfied."]]]

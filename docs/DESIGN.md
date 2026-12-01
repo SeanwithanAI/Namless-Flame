@@ -35,13 +35,15 @@
 
 ## Story frame
 - **The legend everyone knows:** the Dawnblade and Prince Varek fell together at Corran. Neither body was found. The people pray for the hero's return.
-- **What the player assumes:** you wake in a hidden tomb with no memory and a helm you never remove. Power returns to you with every boss. You must be the fallen Dawnblade.
+- **What the player assumes:** you wake in a hidden tomb with no memory, your hair burned ash-white. Power returns to you with every boss. You must be the fallen Dawnblade.
 - **The truth:** you are Varek. Loyalists hid your body and tended your grave (offerings, "SOON", tally marks scratched inside the lid). The real Aldren survived and is only rumoured until the castle.
+- **The ash-white hair (since v0.5):** the player has no helmet. In life Varek's hair was dark (the defaced portrait keeps dark paint at the edge of the cut). Death and the divided flame left it ash-white with a cold blue sheen, so no one alive knows the face beneath it. This is also the tagline's question: *what does the ash remember?*
+  - Later hints can lean on it: in Region 3 Isolde might say "You wore it dark, once"; in the castle the uncut portrait settles it.
 - **Memory flashes:** you remember being run through by a knight too bright to see. The player reads this as "the Prince killed me." It is the reverse.
 - **The reveal:** in the castle you defeat "the Crowned Shadow" and believe you have slain the Prince. Then the golden knight arrives and calls you Varek.
 
 ### Hint escalation (slow burn)
-- **Region 1 (built):** subtle. The defaced tomb, a scorched shield whose emblem is burned away, the horned-crown sigil, and Halvard's "warmer than morning". Sallow's "Do you know what you are, lamb?", Tobin's helmet question, the "V." collar and the contract.
+- **Region 1 (built):** subtle. The defaced tomb, a scorched shield whose emblem is burned away, the horned-crown sigil, and Halvard's "warmer than morning". Sallow's "Do you know what you are, lamb?", Tobin's questions ("your hair's all white, but that's just ash", "you never say your name"), the "V." collar and the contract.
 - **Region 2:** noticeable. Dawnguard soldiers hesitate around you. A priestess's relic burns when you touch it.
 - **Region 3:** strong. Lady Isolde knows you, but speaks in riddles.
 - **Castle:** loyalists kneel to you. Then the reveal.
@@ -55,6 +57,8 @@ After each boss: **Take** their flame (full power) or **Spare** them (half the A
 
 ## Player (built)
 - **Class:** Knight only. Sword and scorched shield.
+- **Look (since v0.5):** no armour. A slate travelling tunic, linen forearm wraps, tall boots, a crimson scarf, and ash-white hair with a blue sheen that trails when you move. The face is visible; the eyes carry a faint ember glint.
+- **Gear (planned):** armour pieces found in the world change the look, add protection and add weight. Weight classes (light / medium / heavy) slow rolls, movement and stamina recovery, so heavier armour is a trade-off. The player rig draws the unarmoured body first so gear can layer over it.
 - **Block and parry:** a parry in the first ~0.17 s staggers the attacker and reflects projectiles.
 - **Commitment ("committed but fair"):** attack wind-ups commit you. Recovery can be cancelled into a roll, block or jump; a light hit into a roll or air dash; a roll's tail into another roll, a block or an attack. Presses are buffered for 0.2 s, and the buffer pauses during hit-stop. Slow-motion slows the world, never the player. The timings are named constants at the top of `30_entities.js`.
 - **Perfect dodge:** rolling through an attack briefly slows time.

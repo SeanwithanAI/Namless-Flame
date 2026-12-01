@@ -164,10 +164,15 @@ function drawLighting(lights,dark,cx,cy){
  ctx.globalCompositeOperation='source-over'}
 
 // ---------- Sprite compositor: draws a character at 2x detail, then outlines it ----------
-const SPR_R=2,SC=mkCanvas(560,360),scx=SC.getContext('2d'),SC2=mkCanvas(560,360),scx2=SC2.getContext('2d');
+const SPR_R=2,SC=mkCanvas(560,360),scx=SC.getContext('2d'),SC2=mkCanvas(560,360),scx2=SC2.getContext('2d'),SC3=mkCanvas(560,360),scx3=SC3.getContext('2d');
 function sprite(ex,ey,bw,bh,fn,o={}){const W=bw*SPR_R,H=bh*SPR_R,ax=bw/2,ay=bh-(o.foot??6);
  scx.setTransform(1,0,0,1,0,0);scx.clearRect(0,0,W,H);scx.setTransform(SPR_R,0,0,SPR_R,(ax-ex)*SPR_R,(ay-ey)*SPR_R);
  const prev=ctx;ctx=scx;try{fn()}finally{ctx=prev}
+ // Lighting pass: a pale rim on every upward-facing edge and a little shade toward the feet give the flat shapes volume.
+ if(o.rim!==false){scx.setTransform(1,0,0,1,0,0);scx3.globalCompositeOperation='copy';scx3.drawImage(SC,0,0,W,H,0,0,W,H);scx3.globalCompositeOperation='source-in';scx3.fillStyle=o.rimC||'#fff0dc';scx3.fillRect(0,0,W,H);
+  scx3.globalCompositeOperation='destination-out';scx3.drawImage(SC,0,0,W,H,0,2,W,H);scx3.globalCompositeOperation='source-over';
+  scx.globalCompositeOperation='source-atop';scx.globalAlpha=o.rimA??.42;scx.drawImage(SC3,0,0,W,H,0,0,W,H);scx.globalAlpha=1;
+  const sg=scx.createLinearGradient(0,H*.35,0,H);sg.addColorStop(0,'rgba(8,4,14,0)');sg.addColorStop(1,'rgba(8,4,14,.24)');scx.fillStyle=sg;scx.fillRect(0,0,W,H);scx.globalCompositeOperation='source-over'}
  scx2.globalCompositeOperation='copy';scx2.drawImage(SC,0,0,W,H,0,0,W,H);scx2.globalCompositeOperation='source-in';scx2.fillStyle=o.ol||'#07050a';scx2.fillRect(0,0,W,H);scx2.globalCompositeOperation='source-over';
  const dx=ex-ax,dy=ey-ay,a=o.alpha??1;ctx.globalAlpha=a;
  for(const [ox,oy] of [[-1,0],[1,0],[0,-1],[0,1]])ctx.drawImage(SC2,0,0,W,H,dx+ox,dy+oy,bw,bh);
@@ -177,28 +182,50 @@ function sprite(ex,ey,bw,bh,fn,o={}){const W=bw*SPR_R,H=bh*SPR_R,ax=bw/2,ay=bh-(
 function seg(x,y,a,len,w,col){ctx.save();ctx.translate(x,y);ctx.rotate(-a);ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(-w/2,-w*.3,w,len+w*.6,w*.45);ctx.fill();ctx.restore();return[x+Math.sin(a)*len,y+Math.cos(a)*len]}
 function poly(pts,col){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)ctx.lineTo(pts[i],pts[i+1]);ctx.closePath();ctx.fill()}
 function circ(x,y,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+// ---------- Organic drawing primitives ----------
+const _shadeC={};function shade(c,t){const k=c+t;return _shadeC[k]||(_shadeC[k]=t>0?mixC(c,'#ffffff',t):mixC(c,'#000000',-t))}
+// Tapered limb from (x,y) along angle a (0 = down, + = forward): rounded ends, back side shaded, front side lit.
+function tseg(x,y,a,len,w0,w1,col,sh=1){const S=Math.sin(a),Cc=Math.cos(a),ex=x+S*len,ey=y+Cc*len,r0=w0/2,r1=w1/2;
+ const band=(f0,f1,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x+Cc*r0*f0,y-S*r0*f0);ctx.lineTo(ex+Cc*r1*f0,ey-S*r1*f0);ctx.lineTo(ex+Cc*r1*f1,ey-S*r1*f1);ctx.lineTo(x+Cc*r0*f1,y-S*r0*f1);ctx.fill()};
+ ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r0,0,7);ctx.fill();ctx.beginPath();ctx.arc(ex,ey,r1,0,7);ctx.fill();band(1,-1,col);
+ if(sh&&col[0]==='#'){band(-1,-.3,shade(col,-.25));band(.35,.8,shade(col,.14))}return[ex,ey]}
+// A tapered, curling strand (hair, mane, tatters): base (x,y), angle a, length, base width, total bend.
+function strand(x,y,a,len,w,col,bend=0,n=6){const L=[],Rr=[];let px=x,py=y,an=a;
+ for(let i=0;i<=n;i++){const f=i/n,hw=w*(1-f*.92)/2,S=Math.sin(an),Cc=Math.cos(an);L.push(px+Cc*hw,py-S*hw);Rr.push(px-Cc*hw,py+S*hw);px+=S*len/n;py+=Cc*len/n;an+=bend/n}
+ const pts=L;for(let i=Rr.length-2;i>=0;i-=2)pts.push(Rr[i],Rr[i+1]);poly(pts,col)}
+// Smooth closed shape through points (x0,y0,x1,y1,...), as a curve through the midpoints.
+function blob(pts,col){const n=pts.length/2,P=i=>[pts[(i%n)*2],pts[(i%n)*2+1]];ctx.fillStyle=col;ctx.beginPath();
+ let [ax,ay]=P(0),[bx,by]=P(1);ctx.moveTo((ax+bx)/2,(ay+by)/2);for(let i=1;i<=n;i++){const [cx,cy]=P(i),[dx,dy]=P(i+1);ctx.quadraticCurveTo(cx,cy,(cx+dx)/2,(cy+dy)/2)}ctx.fill()}
 // Generic humanoid. Angles: 0 = straight down, positive = forward. Origin at feet, facing right.
 function humanoid(P,C){const hip=[0,-12*P.k+P.bob],k=P.k,lean=P.lean||0;
  const neck=[hip[0]+Math.sin(lean)*10*k,hip[1]-Math.cos(lean)*10*k],sh=[neck[0]-.5*k,neck[1]+1.5*k];
- const leg=(L,col,dx)=>{const kn=seg(hip[0]+dx*k,hip[1],L[0],6*k,3.4*k,col);const ft=seg(kn[0],kn[1],L[0]-L[1],6*k,3*k,col);ctx.fillStyle=C.boot||col;ctx.beginPath();ctx.roundRect(ft[0]-1.5*k,ft[1]-1*k,4.5*k,2.2*k,1*k);ctx.fill();return ft};
- const arm=(A,col,front)=>{const el=seg(sh[0]+(front?1:-1)*.8*k,sh[1],A[0],5*k,2.8*k,col);const hd=seg(el[0],el[1],A[0]-A[1],5*k,2.5*k,col);circ(hd[0],hd[1],1.4*k,C.hand||col);return hd};
+ const leg=(L,col,dx,front)=>{const kn=tseg(hip[0]+dx*k,hip[1],L[0],6*k,4*k,2.9*k,col);const ft=tseg(kn[0],kn[1],L[0]-L[1],6*k,2.9*k,2.1*k,front?(C.shin||col):(C.shinDk||C.shin&&shade(C.shin,-.18)||col));
+  const bc=front?(C.boot||col):shade(C.boot||col,-.15);ctx.fillStyle=bc;ctx.beginPath();ctx.moveTo(ft[0]-1.6*k,ft[1]+1.1*k);ctx.lineTo(ft[0]-1.4*k,ft[1]-1.2*k);ctx.quadraticCurveTo(ft[0]+1.4*k,ft[1]-1.3*k,ft[0]+3.4*k,ft[1]+.4*k);ctx.lineTo(ft[0]+3.4*k,ft[1]+1.1*k);ctx.fill();return ft};
+ const arm=(A,col,front)=>{const el=tseg(sh[0]+(front?1:-1)*.8*k,sh[1],A[0],5*k,3*k,2.3*k,col);const fc=front?(C.fore||col):(C.foreDk||C.fore&&shade(C.fore,-.18)||col);const hd=tseg(el[0],el[1],A[0]-A[1],5*k,2.4*k,1.8*k,fc);circ(hd[0],hd[1],1.35*k,C.hand||col);return hd};
  if(P.cape)P.cape(neck,sh);
- let hb=null;if(!P.shieldFront){hb=arm(P.armB,C.limbDk,false);P.backItem&&P.backItem(hb)}
- leg(P.legB,C.limbDk,-1.2);
+ let hb=null;if(!P.shieldFront){hb=arm(P.armB,C.armUpDk||C.limbDk,false);P.backItem&&P.backItem(hb)}
+ leg(P.legB,C.limbDk,-1.2,false);
  ctx.save();ctx.translate(hip[0],hip[1]);ctx.rotate(lean);
  if(P.robe){poly([-4.5*k,-10*k,4.5*k,-10*k,6.5*k,12*k-P.bob,-6.5*k,12*k-P.bob],C.robe);poly([-4.5*k,-10*k,-1*k,-10*k,-2*k,12*k-P.bob,-6.5*k,12*k-P.bob],C.robeDk||C.robe)}
- poly([-3*k,0,3*k,0,4.3*k,-10*k,-4.3*k,-10*k],C.body);poly([-3*k,0,-.5*k,0,-1.5*k,-10*k,-4.3*k,-10*k],C.bodyDk);
+ // torso: a curved chest tapering to the waist, back half in shadow, a lit edge down the front
+ ctx.fillStyle=C.body;ctx.beginPath();ctx.moveTo(-3*k,.4*k);ctx.lineTo(3*k,.4*k);ctx.quadraticCurveTo(4.9*k,-5*k,4.2*k,-10.3*k);ctx.quadraticCurveTo(0,-11.7*k,-4.2*k,-10.3*k);ctx.quadraticCurveTo(-4.6*k,-5*k,-3*k,.4*k);ctx.fill();
+ ctx.fillStyle=C.bodyDk;ctx.beginPath();ctx.moveTo(-3*k,.4*k);ctx.lineTo(-.9*k,.4*k);ctx.quadraticCurveTo(-1.8*k,-5*k,-1.2*k,-11*k);ctx.quadraticCurveTo(-3.2*k,-11*k,-4.2*k,-10.3*k);ctx.quadraticCurveTo(-4.6*k,-5*k,-3*k,.4*k);ctx.fill();
+ ctx.strokeStyle=C.bodyHi;ctx.lineWidth=.8*k;ctx.beginPath();ctx.moveTo(2.6*k,-.6*k);ctx.quadraticCurveTo(4.1*k,-5*k,3.4*k,-9.6*k);ctx.stroke();
  if(C.tabard)poly([-2*k,-8*k,2.6*k,-8*k,2.2*k,3*k,-1.6*k,3*k],C.tabard);
- ctx.fillStyle=C.belt||C.bodyDk;ctx.fillRect(-3.3*k,-1.6*k,6.6*k,1.8*k);ctx.fillStyle=C.bodyHi;ctx.fillRect(.6*k,-9*k,2.6*k,1*k);ctx.fillRect(1.6*k,-7*k,1*k,4*k);
+ ctx.fillStyle=C.belt||C.bodyDk;ctx.beginPath();ctx.moveTo(-3.4*k,-1.6*k);ctx.lineTo(3.5*k,-1.9*k);ctx.lineTo(3.4*k,0);ctx.lineTo(-3.2*k,.2*k);ctx.fill();if(C.buckle)R(1.6*k,-1.7*k,1.4*k,1.5*k,C.buckle);
+ if(C.scarf){blob([-4.4*k,-10.2*k,-1*k,-12.4*k,3.6*k,-11.6*k,4.4*k,-9.6*k,.6*k,-9.4*k,-3.4*k,-8.6*k],C.scarfDk);blob([-3.6*k,-10.6*k,-.6*k,-12.2*k,3.4*k,-11.4*k,3.8*k,-10.2*k,.4*k,-10.2*k],C.scarf)}
  if(C.pauldron){ctx.fillStyle=C.pauldron;ctx.beginPath();ctx.ellipse(-.5*k,-9.6*k,3.4*k,2.2*k,0,0,7);ctx.fill();ctx.fillStyle=C.bodyHi;ctx.fillRect(-2*k,-11*k,3*k,.8*k)}
  ctx.restore();
- if(!P.robe)leg(P.legF,C.limb,1.2);
+ if(!P.robe)leg(P.legF,C.limb,1.2,true);
  ctx.save();ctx.translate(neck[0],neck[1]);ctx.rotate((P.headTilt||0)+lean*.4);P.head(k);ctx.restore();
- if(P.shieldFront){hb=arm(P.armB,C.limbDk,false);P.backItem&&P.backItem(hb)}
- const hf=arm(P.armF,C.limb,true);P.frontItem&&P.frontItem(hf);return{hip,neck,hf,hb}}
+ if(P.shieldFront){hb=arm(P.armB,C.armUpDk||C.limbDk,false);P.backItem&&P.backItem(hb)}
+ const hf=arm(P.armF,C.armUp||C.limb,true);P.frontItem&&P.frontItem(hf);return{hip,neck,hf,hb}}
 
 // ---------- Player ----------
-const PC={armor:'#2c3040',armorDk:'#1c1f2a',armorHi:'#7c86a0',plate:'#454c62',cape:'#6a1826',capeDk:'#3c0e18',bone:'#e2d6ba',ember:'#ffb45e',belt:'#4a3322'};
+// No armour: a travelling tunic, a crimson scarf and ash-white hair with a cold blue sheen. Gear can layer over this later.
+const PC={skin:'#ecd0b8',skinDk:'#c99f88',hair:'#d4e0f2',hairHi:'#f7faff',hairDk:'#97aacb',hairDeep:'#62759b',
+ tunic:'#34405a',tunicDk:'#232b3f',tunicHi:'#5a6c92',pants:'#3a3235',pantsDk:'#2a2427',boot:'#2c211c',wrap:'#d2c4aa',wrapDk:'#a89a82',belt:'#5e3c24',
+ cape:'#9a1e2e',capeDk:'#560f1c',ember:'#ffb45e',bone:'#e2d6ba',armorDk:'#1c1f2a',armorHi:'#7c86a0',plate:'#454c62'};
 function weaponShape(kind,a,len){ctx.save();ctx.rotate(a);
  if(kind==='greatsword'){R(-4,-1.5,4,3,'#3a2a1c');R(-1,-4.5,2,9,'#8a7a5a');poly([1,-2.4,len,-2,len+4,0,len,2,1,2.4],'#a89a80');R(1,-2.2,len,1,'#ece0c4');R(3,-.3,len-4,.6,'#7a6e5a')}
  else if(kind==='spear'){R(-8,-1,len+6,2,'#5a4430');R(-8,-1,len+6,.6,'#7a6040');poly([len-4,-2.4,len+5,0,len-4,2.4],'#d8d2c0');R(len-4,-.4,8,.8,'#fffaf0')}
@@ -231,34 +258,63 @@ function playerPose(p){const st=p.state,t=p.anim,P={k:1,bob:0,lean:.06,legF:[.12
  if(st==='hurt'){P.lean=-.35;P.armF=[-.6,.4];P.armB=[-1,.3];P.headTilt=-.3;P.legF=[.4,.3];P.legB=[-.2,.2]}
  if(st==='bow'){P.armF=[1.6,0];P.armB=[1.5,-.1];P.lean=.05}
  return P}
+// Verlet chain: node 0 pinned at (ax,ay); bias pushes the chain back and up so hair flows instead of hanging like rope.
+function chainStep(c,ax,ay,L,dt,wind,bx,by,floorY){c[0].x=ax;c[0].y=ay;
+ for(let i=1;i<c.length;i++){const q=c[i],f=1-i/c.length,vx=(q.x-q.px)*.88,vy=(q.y-q.py)*.88;q.px=q.x;q.py=q.y;q.x+=vx+(wind*60+bx*f)*dt*dt;q.y+=vy+(520+by*f)*dt*dt}
+ for(let it=0;it<3;it++)for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,ff=(d-L)/d;b.x-=dx*ff;b.y-=dy*ff}
+ if(floorY!=null)for(const q of c)if(q.y>floorY)q.y=floorY}
+function headAnchor(p){const st=p.state;if(st==='roll')return[p.cx,p.by-8];if(p.dead||st==='dead')return[p.cx+p.face*5,p.by-4];
+ return[p.cx-p.face*1.6,p.by-27+(st==='heal'?5:st==='block'||st==='attack'?1:0)+(st==='hurt'?1:0)]}
 function updateCape(p,dt){const ax=p.cx-p.face*2,ay=p.by-20+(p.state==='heal'?4:0)-(p.state==='roll'?-9:0);if(!p.cape){p.cape=[];for(let i=0;i<7;i++)p.cape.push({x:ax,y:ay+i*3,px:ax,py:ay+i*3})}
+ {const [hx,hy]=headAnchor(p),wind=Math.sin(G.time*1.3+p.cx*.01)*3;if(!p.hair)p.hair=[0,1,2].map(j=>{const c=[];for(let i=0;i<(j===1?7:6);i++)c.push({x:hx,y:hy+i*1.5,px:hx,py:hy+i*1.5});return c});
+  // three locks fall down the back of the head; they trail behind on their own when you run, jump or roll
+  p.hair.forEach((c,j)=>chainStep(c,hx-p.face*(.8+j*.5),hy-1.6+j*1.5,1.7,dt,wind,-p.face*(110-j*25),-(200-j*40),p.by-1))}
  const c=p.cape;c[0].x=ax;c[0].y=ay;const wind=Math.sin(G.time*1.7)*6-p.vx*.02;
  for(let i=1;i<c.length;i++){const q=c[i],vx=(q.x-q.px)*.9,vy=(q.y-q.py)*.9;q.px=q.x;q.py=q.y;q.x+=vx+wind*dt*dt*60;q.y+=vy+520*dt*dt}
  for(let it=0;it<3;it++)for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,L=3.1,f=(d-L)/d;b.x-=dx*f;b.y-=dy*f}
  for(let i=1;i<c.length;i++){const q=c[i];if(q.y>p.by-1)q.y=p.by-1;const fx=p.cx-p.face*(1+i*.4);if(p.face>0?q.x>fx:q.x<fx)q.x=fx}}
-function drawCapeWorld(p){const c=p.cape;if(!c)return;const L=[],Rr=[];for(let i=0;i<c.length;i++){const w=1.6+i*.55;const a=c[Math.max(0,i-1)],b=c[Math.min(c.length-1,i+1)];const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
+function chainShape(c,w0,w1,col,notch){const L=[],Rr=[],n=c.length;for(let i=0;i<n;i++){const w=w0+(w1-w0)*i/(n-1);const a=c[Math.max(0,i-1)],b=c[Math.min(n-1,i+1)];const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
+  L.push(c[i].x-dy/d*w,c[i].y+dx/d*w);Rr.push(c[i].x+dy/d*w,c[i].y-dx/d*w)}const pts=L.slice();if(notch){const e=c[n-1],f=c[n-2];pts.push(e.x*.6+f.x*.4,e.y*.6+f.y*.4)}for(let i=Rr.length-2;i>=0;i-=2)pts.push(Rr[i],Rr[i+1]);poly(pts,col)}
+function drawHairWorld(p){const h=p.hair;if(!h)return;const C=PC;chainShape(h[2],1.9,.3,C.hairDeep);chainShape(h[0],2.1,.35,C.hairDk);chainShape(h[1],2,.3,C.hair);
+ const m=h[1];ctx.strokeStyle=C.hairHi;ctx.lineWidth=.55;ctx.beginPath();ctx.moveTo(m[0].x,m[0].y-.6);for(let i=1;i<m.length-2;i++)ctx.lineTo(m[i].x,m[i].y-.6);ctx.stroke()}
+function drawCapeWorld(p){const c=p.cape;if(!c)return;chainShape(c,1.5,.9,PC.capeDk,true);const L=[],Rr=[];for(let i=0;i<c.length;i++){const w=.9+i*.08;const a=c[Math.max(0,i-1)],b=c[Math.min(c.length-1,i+1)];const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
   L.push(c[i].x-dy/d*w,c[i].y+dx/d*w);Rr.push(c[i].x+dy/d*w,c[i].y-dx/d*w)}
- const pts=L.slice();for(let i=Rr.length-2;i>=0;i-=2)pts.push(Rr[i],Rr[i+1]);poly(pts,PC.capeDk);
  const p2=[];for(let i=0;i<L.length;i+=2)p2.push((L[i]*.35+c[i/2].x*.65),(L[i+1]*.35+c[i/2].y*.65));for(let i=Rr.length-2;i>=0;i-=2)p2.push(Rr[i],Rr[i+1]);poly(p2,PC.cape)}
-function playerHead(k){const C=PC;ctx.fillStyle=C.armorDk;ctx.beginPath();ctx.roundRect(-3.6,-7.4,7.6,7.6,[3,3,1.5,1.5]);ctx.fill();ctx.fillStyle=C.plate;ctx.beginPath();ctx.roundRect(-3,-7,6.6,6.6,[2.6,2.6,1,1]);ctx.fill();
- R(-2.4,-6.8,4.6,1,C.armorHi);R(.6,-4.4,3.2,1.1,C.ember);R(3,-4.6,.8,1.5,'#fff0c0');R(-.4,-1.6,3.6,1.4,C.armorDk);
- ctx.fillStyle=C.bone;for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(.3+s*2,-6.8);ctx.quadraticCurveTo(.3+s*3.6,-8.8,.3+s*3.2,-10.6);ctx.lineTo(.3+s*2.4,-8.6);ctx.lineTo(.3+s*1,-6.6);ctx.fill()}}
+function playerHead(k){const C=PC,bl=Math.sin(G.time*.9)>.985;
+ R(-.9,-1.6,2.4,2.6,C.skinDk);                                                     // neck
+ ctx.fillStyle=C.skin;ctx.beginPath();ctx.moveTo(-2.6,-1.6);ctx.quadraticCurveTo(-3.6,-7.6,.6,-7.8);ctx.quadraticCurveTo(3.8,-7.6,3.7,-4.6);
+ ctx.lineTo(4.5,-3.3);ctx.lineTo(3.6,-2.9);ctx.quadraticCurveTo(3.5,-1.4,2,-.9);ctx.quadraticCurveTo(-.4,-.4,-2.6,-1.6);ctx.fill();   // skull, brow, nose, jaw
+ ctx.fillStyle=C.skinDk;ctx.beginPath();ctx.moveTo(-1.2,-1.1);ctx.quadraticCurveTo(1.4,-.6,2.6,-1.3);ctx.lineTo(2.2,-.9);ctx.quadraticCurveTo(.2,-.3,-1.2,-1.1);ctx.fill();
+ R(2,-4.5,1.2,bl?.4:1.1,'#1c1622');if(!bl)R(2.6,-4.5,.5,.5,C.ember);R(1.7,-5.4,1.8,.45,C.hairDk); // eye with an ember glint, brow
+ // hair: a swept cap with a ragged fringe over the brow and a lock falling past the ear
+ ctx.fillStyle=C.hairDk;ctx.beginPath();ctx.moveTo(-3.6,-1.4);ctx.quadraticCurveTo(-5.2,-6,-1.6,-8.6);ctx.lineTo(-.4,-4);ctx.fill();
+ ctx.fillStyle=C.hair;ctx.beginPath();ctx.moveTo(-3.4,-2.6);ctx.quadraticCurveTo(-4.4,-8.8,.8,-8.9);ctx.quadraticCurveTo(4.8,-8.7,4.4,-5.2);
+ ctx.lineTo(3.5,-5.9);ctx.lineTo(3.1,-4.6);ctx.lineTo(2.3,-6.1);ctx.lineTo(1.2,-4.9);ctx.lineTo(.6,-6.3);ctx.lineTo(-.6,-4.6);ctx.lineTo(-1.2,-2.2);ctx.fill();
+ strand(-.6,-5,.15,5.2,1.6,C.hairDk,-.5,4);strand(-.2,-5.4,.05,4.4,1.1,C.hair,-.6,4);
+ ctx.strokeStyle=C.hairHi;ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(-2.6,-6.6);ctx.quadraticCurveTo(.2,-8.6,3,-7.6);ctx.stroke()}
 function drawPlayerBody(p){const C=PC;const P=playerPose(p);const W=G.save.weapon,len={sword:13,greatsword:19,spear:24}[W];
  const sq=p.squash||0;ctx.save();ctx.translate(p.cx,p.by);
- if(p.state==='roll'){ctx.translate(0,-7);ctx.rotate(p.t/0.36*Math.PI*2);ctx.fillStyle=C.capeDk;ctx.beginPath();ctx.arc(0,0,7,0,7);ctx.fill();ctx.fillStyle=C.cape;ctx.beginPath();ctx.arc(-1,-1,6,0,Math.PI);ctx.fill();
-  ctx.fillStyle=C.plate;ctx.beginPath();ctx.arc(1.5,-1.5,4.2,0,7);ctx.fill();R(3,-2.2,2.5,1,C.ember);ctx.fillStyle=C.bone;ctx.fillRect(-1,-6.5,1,2.5);ctx.restore();return}
- if(p.dead){ctx.fillStyle=C.capeDk;ctx.beginPath();ctx.ellipse(-4,-2,10,2.5,0,0,7);ctx.fill();ctx.fillStyle=C.armor;ctx.beginPath();ctx.roundRect(-8,-6,13,5,2);ctx.fill();ctx.fillStyle=C.plate;ctx.beginPath();ctx.arc(7,-4,3.5,0,7);ctx.fill();
-  R(9,-6,1,2.4,C.bone);R(6,-7.5,1,2.4,C.bone);R(-14,-1.5,9,1.5,'#9a948a');ctx.restore();return}
+ if(p.state==='roll'){ctx.scale(p.face,1);ctx.translate(0,-7);ctx.rotate(p.t/ROLL_T*Math.PI*2);
+  ctx.fillStyle=C.tunicDk;ctx.beginPath();ctx.arc(0,0,6.6,0,7);ctx.fill();ctx.fillStyle=C.tunic;ctx.beginPath();ctx.arc(.6,-.6,5.4,0,7);ctx.fill();
+  ctx.fillStyle=C.cape;ctx.beginPath();ctx.arc(0,0,6.8,-.4,1.3);ctx.arc(0,0,4.6,1.3,-.4,true);ctx.fill();
+  ctx.fillStyle=C.hairDk;ctx.beginPath();ctx.arc(0,0,7.6,1.5,4.6);ctx.arc(0,0,2.6,4.6,1.5,true);ctx.fill();ctx.fillStyle=C.hair;ctx.beginPath();ctx.arc(0,0,7,1.9,4.3);ctx.arc(0,0,3.8,4.3,1.9,true);ctx.fill();
+  ctx.strokeStyle=C.hairHi;ctx.lineWidth=.7;ctx.beginPath();ctx.arc(0,0,6,2.2,3.8);ctx.stroke();
+  R(-1.6,4.6,3.6,2,C.boot);ctx.restore();return}
+ if(p.dead){ctx.scale(p.face,1);ctx.fillStyle=C.capeDk;ctx.beginPath();ctx.ellipse(-3,-1.6,10,2,0,0,7);ctx.fill();
+  ctx.fillStyle=C.pants;ctx.beginPath();ctx.roundRect(-13,-3.4,8,3.2,1.4);ctx.fill();ctx.fillStyle=C.tunic;ctx.beginPath();ctx.roundRect(-6,-5,11,4.6,2);ctx.fill();
+  ctx.fillStyle=C.skin;ctx.beginPath();ctx.arc(7.2,-3.4,2.9,0,7);ctx.fill();strand(5,-5.6,-1.9,9,2.6,C.hairDk,.5,5);strand(5.4,-5.2,-1.6,8,2,C.hair,.4,5);
+  R(-15,-1.4,1.4,1.4,C.boot);R(-22,-1.2,9,1.4,'#9a948a');ctx.restore();return}
  ctx.scale(p.face*(1+sq*.5),1-sq);ctx.translate(-p.cx,-p.by);ctx.translate(p.cx,p.by);
  humanoid(Object.assign(P,{
   head:playerHead,
   backItem:hb=>{ctx.save();ctx.translate(hb[0]+(P.shieldFront?1.5:0),hb[1]-1);shieldShape(P.shieldFront,1);ctx.restore()},
   frontItem:hf=>{ctx.save();ctx.translate(hf[0],hf[1]);if(p.state==='bow')weaponShape('bow',0,0);else weaponShape(W,P.wa,len);if(p.state==='heal'){ctx.globalCompositeOperation='lighter';circ(0,-2,2.5+Math.sin(G.time*20)*.5,'#ffb45e');circ(0,-2,1.2,'#fff0c0')}ctx.restore()}}),
-  {limb:C.armor,limbDk:C.armorDk,body:C.plate,bodyDk:C.armor,bodyHi:C.armorHi,belt:C.belt,boot:'#16171e',pauldron:'#525a72',hand:'#3a3f50'});
+  {limb:C.pants,limbDk:C.pantsDk,shin:C.boot,shinDk:shade(C.boot,-.2),body:C.tunic,bodyDk:C.tunicDk,bodyHi:C.tunicHi,belt:C.belt,buckle:C.ember,boot:'#1e1612',
+   fore:C.wrap,foreDk:C.wrapDk,hand:C.skin,armUp:C.tunic,armUpDk:C.tunicDk,scarf:C.cape,scarfDk:C.capeDk});
  ctx.restore()}
 function drawPlayer(p){if(p.inv>0&&!p.dead&&p.state!=='roll'&&p.state!=='dash'&&p.state!=='hurt'&&Math.floor(p.inv*16)%2===0)return;
  if(p.state==='dash'){for(let i=1;i<4;i++){ctx.globalAlpha=.3/i;sprite(p.cx-p.face*i*9,p.by,60,56,()=>drawPlayerBody(p),{ol:'#2a0e3a'});}ctx.globalAlpha=1}
- if(p.state!=='roll'&&!p.dead)sprite(p.cx,p.by,60,56,()=>{ctx.save();ctx.translate(0,0);drawCapeWorld(p);ctx.restore()},{ol:'#07050a'});
+ if(p.state!=='roll'&&!p.dead)sprite(p.cx,p.by,60,56,()=>{drawCapeWorld(p);drawHairWorld(p)},{ol:'#07050a'});
  sprite(p.cx,p.by,60,56,()=>drawPlayerBody(p),{flash:p.flash>0});
  ctx.save();ctx.translate(p.cx,p.by);ctx.scale(p.face,1);
  if(p.state==='attack'){const d=p.atk,k=(p.t-d.w)/(d.a+0.07);if(k>=0&&k<=1)slashFx(d.arc,k,G.save.weapon!=='sword')}
