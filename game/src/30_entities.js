@@ -22,7 +22,7 @@ const WEAPONS={
 };
 const T=id=>!!(G.save&&G.save.talents[id]);
 // Sound tells, played when an enemy starts a move (only if it is within about a screen of the player).
-const CUES={'husk:windup':e=>e.step?SFX.heavy():SFX.groan(),'husk:lungeW':()=>SFX.hiss(),'hound:windup':()=>SFX.snarl(),'hound:snapW':()=>SFX.snarl(),
+const CUES={'dawnguard:windup':()=>SFX.clank(),'dawnguard:lungeW':()=>SFX.groan(),'warden:aim':()=>SFX.creak(),'warden:kickW':()=>SFX.clank(),'wisp:flare':()=>SFX.whine(),'husk:windup':e=>e.step?SFX.heavy():SFX.groan(),'husk:lungeW':()=>SFX.hiss(),'hound:windup':()=>SFX.snarl(),'hound:snapW':()=>SFX.snarl(),
  'archer:windup':()=>SFX.creak(),'archer:volleyW':()=>SFX.creak(true),'crow:windup':()=>SFX.caw(),'knight:windup':()=>SFX.clank(),'knight:sweepW':()=>SFX.rise(),'knight:chargeW':()=>SFX.stamp()};
 class Player{
  constructor(x,y){Object.assign(this,{x:x-5,y:y-24,w:10,h:24,vx:0,vy:0,face:1,onGround:false,state:'normal',t:0,isPlayer:true,soul:0,stCd:0,inv:0,coyote:0,jumps:0,airDash:true,
@@ -166,10 +166,10 @@ class Player{
   if(this.state==='block'&&front&&!o.unblock){
    const win=(.17+(T('o4')?.08:0))*(SET.parryWide?1.6:1);
    if(this.blockT<=win){SFX.parry();G.hitstop=.11;G.slowT=.12;G.addShake(3);this.parryFx=.3;this.soul=Math.min(100,this.soul+15);this.blockT=0;
-    if(T('o2'))this.ripT=1.6;if(T('o4'))this.hp=Math.min(this.maxHp(),this.hp+this.maxHp()*.08);
+    if(G.save.oathEmber)this.st=Math.min(this.maxSt(),this.st+12);if(T('o2'))this.ripT=1.6;if(T('o4'))this.hp=Math.min(this.maxHp(),this.hp+this.maxHp()*.08);
     Parts.burst(this.cx+this.face*8,this.cy-4,16,{c:['#fff6e0','#ffd080','#ffffff'],sp0:60,sp1:180,l0:.12,l1:.3,keep:1});if(src&&src.parried)src.parried(this);
     G.ftxt.push({x:this.cx,y:this.y-6,text:'PARRY',t:0,c:'#fff0c0'});return 'parry'}
-   this.useSt(dmg*1.1*(T('o1')?.7:1));this.hp-=Math.round(dmg*.12);this.vx=-this.face*110*kb;SFX.clang();G.addShake(2);
+   this.useSt(dmg*1.1*(T('o1')?.7:1)*(G.save.oathEmber?.8:1));this.hp-=Math.round(dmg*.12);this.vx=-this.face*110*kb;SFX.clang();G.addShake(2);
    Parts.burst(this.cx+this.face*8,this.cy-4,8,{c:['#fff0c0','#ffb060'],sp0:40,sp1:120,l0:.1,l1:.25});
    if(this.st<=0){this.state='hurt';this.t=0;this.hurtDur=.65;SFX.heavy();G.ftxt.push({x:this.cx,y:this.y-6,text:'GUARD BROKEN',t:0,c:'#ff8a6a'})}
    if(this.hp<=0){this.hp=0;this.die()}return 'block'}
@@ -191,7 +191,10 @@ const EDEF={
  hound:{w:18,h:11,hp:30,spd:120,sight:170,dmg:13,shards:11},
  archer:{w:10,h:22,hp:30,spd:42,sight:230,dmg:12,shards:16},
  crow:{w:12,h:8,hp:14,spd:155,sight:170,dmg:10,shards:6,fly:true},
- knight:{w:12,h:26,hp:95,spd:44,sight:170,dmg:20,shards:42,heavy:true}
+ knight:{w:12,h:26,hp:95,spd:44,sight:170,dmg:20,shards:42,heavy:true,guard:true},
+ dawnguard:{w:11,h:24,hp:80,spd:32,sight:160,dmg:17,shards:34,heavy:true,guard:true},   // Fallen Dawnguard: shield up, spear
+ warden:{w:12,h:24,hp:66,spd:28,sight:250,dmg:14,shards:38,heavy:true,guard:true,pavise:true}, // Toll-Warden: crossbow behind a pavise (blocks arrows too)
+ wisp:{w:10,h:10,hp:14,spd:40,sight:170,dmg:20,shards:12,fly:true}                    // Ember Wisp: drifts close, flares, bursts
 };
 class Enemy{
  constructor(type,x,y,key){const D=EDEF[type];Object.assign(this,{type,key,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,state:'idle',t:rand(0,1),flash:0,dead:false,
@@ -199,7 +202,7 @@ class Enemy{
  get cx(){return this.x+this.w/2} get by(){return this.y+this.h} get cy(){return this.y+this.h/2}
  parried(){this.stunT=1.1;this.state='stagger';this.t=0;this.vx=-this.face*90;this.flash=.15;this.guard=0}
  hurt(dmg,dir,o={}){if(this.dead)return 'none';
-  if(this.type==='knight'&&this.stunT<=0&&this.state!=='stagger'&&!o.brk&&dir===-this.face&&!o.proj&&!o.noStagger){this.guard-=dmg;this.vx=dir*50;this.aggro=true;
+  if(this.D.guard&&this.stunT<=0&&this.state!=='stagger'&&!o.brk&&dir===-this.face&&(!o.proj||this.D.pavise)&&!o.noStagger){this.guard-=dmg;this.vx=dir*50;this.aggro=true;
    Parts.burst(this.cx+this.face*7,this.cy-4,8,{c:['#fff0c0','#ffb060'],sp0:40,sp1:120,l0:.1,l1:.25});
    if(this.guard<=0){this.state='stagger';this.t=0;this.stunT=1;this.guard=40;SFX.heavy()}return 'block'}
   this.hp-=dmg*(this.stunT>0?1.4:1);this.flash=.12;this.aggro=true;
@@ -208,6 +211,7 @@ class Enemy{
   if(!this.D.heavy||o.brk){this.vx=dir*(this.D.fly?150:115);if(this.state!=='leap'||o.brk){this.state='stagger';this.t=0;if(this.D.fly)this.vy=-40}}
   return 'hit'}
  kill(){this.dead=true;SFX.kill();Parts.burst(this.cx,this.cy,24,{c:['#3a2a2a','#6a5a4a','#ff8a2a','#1a1010'],sp0:20,sp1:120,g:150,l0:.3,l1:.8,s:2,keep:1});
+  if(this.type==='wisp')for(let i=0;i<8;i++)Parts.add(this.cx+rand(-2,2),this.cy-i*3,{c:pick(['#fff0c0','#ffd080']),vy:-60-i*12,life:.9,s:1});  // the spark rises, briefly
   if(!this.summon){G.save.killed[this.key]=true;G.addShards(this.D.shards,this.cx,this.cy)}if(G.save.seen)G.save.seen[this.type]=1}
  update(dt){if(this.dead){this.gone=true;return}const p=G.player,D=this.D;this.anim+=dt;this.t+=dt;if(this.flash>0)this.flash-=dt;if(this.cd>0)this.cd-=dt;
   if(this.burn>0){this.burn-=dt;this.bt-=dt;if(this.bt<=0){this.bt=.5;this.hurt(5,0,{noStagger:1});if(this.dead)return}}
@@ -273,6 +277,37 @@ class Enemy{
     if(this.again===true&&!this.hitDone){this.again=2;this.vy=-60;this.go('windup')}else{this.go('rise');this.again=false}}}
   else if(s==='rise'){this.vx=approach(this.vx,0,300*dt);this.vy=-70;if(this.t>0.6||this.y<this.homeY){this.state='idle';this.cd=rand(.8,1.8);this.homeY=clamp(p.y-50,roomBounds(G.room).y+20,p.y-30)}}
   else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,0,300*dt);if(this.t>0.35){this.go('rise')}}}
+ ai_dawnguard(dt,dx,adx,face,p){const s=this.state;if(this.guard<40)this.guard=Math.min(40,this.guard+6*dt);
+  if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
+  else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
+   if(adx<40&&this.cd<=0){this.vx=0;this.combo=Math.random()<.45?2:1;this.go('windup');return}
+   if(adx>70&&adx<130&&this.cd<=0&&this.onGround&&Math.random()<dt*.8){this.vx=0;this.go('lungeW');return}
+   if(adx>30)this.walk(this.face,this.D.spd);else this.vx=0}
+  else if(s==='windup'){this.vx=0;if(this.t>.5){this.go('attack');this.safeDash(this.face,120);SFX.thrust()}}
+  else if(s==='attack'){this.vx=approach(this.vx,0,500*dt);this.strike({x:this.face>0?this.cx:this.cx-36,y:this.y+7,w:36,h:10},this.D.dmg);if(this.t>.16){if(--this.combo>0){face();this.go('windup',.22)}else this.go('recover')}}
+  else if(s==='lungeW'){this.vx=0;face();if(this.t>.6){this.go('lunge');SFX.dash()}}
+  else if(s==='lunge'){this.safeDash(this.face,260);this.strike({x:this.face>0?this.cx:this.cx-34,y:this.y+7,w:34,h:10},Math.round(this.D.dmg*1.2));if(this.t>.42||this.vx===0||this.hitDone){this.vx=0;this.go('recover',-.25)}}
+  else if(s==='recover'){this.vx=approach(this.vx,0,800*dt);if(this.t>.65){this.state='chase';this.cd=rand(.5,1.1)}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);if(this.t>.6)this.state='chase'}}
+ ai_warden(dt,dx,adx,face,p){const s=this.state;if(this.guard<40)this.guard=Math.min(40,this.guard+5*dt);if(this.cd2>0)this.cd2-=dt;
+  if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
+  else if(s==='chase'){face();this.vx=0;if(!this.aggro){this.state='idle';return}
+   if(adx<34&&!(this.cd2>0)){this.go('kickW');return}
+   if(this.cd<=0&&adx<250&&Math.abs(p.cy-this.cy)<60)this.go('aim')}
+  else if(s==='aim'){face();this.vx=0;if(this.t>.85){G.proj.push({x:this.cx+this.face*8,y:this.y+8,w:10,h:2,vx:this.face*320,vy:0,g:0,dmg:this.D.dmg,life:1.6,friendly:false,kind:'bolt'});SFX.bow();this.go('reload')}}
+  else if(s==='reload'){if(this.t>.9){this.state='chase';this.cd=rand(1,1.6)}}
+  else if(s==='kickW'){this.vx=0;face();if(this.t>.32){this.go('kick');SFX.heavy()}}
+  else if(s==='kick'){this.strike({x:this.face>0?this.cx:this.cx-20,y:this.y+10,w:20,h:12},10);if(this.t>.2){this.cd2=1.4;this.go('reload',.3)}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);if(this.t>.6)this.state='chase'}}
+ ai_wisp(dt,dx,adx,face,p){const s=this.state,dy=p.cy-this.cy,d=Math.hypot(dx,dy);
+  if(s==='idle'){this.vx=approach(this.vx,0,100*dt);this.vy=Math.sin(this.anim*2)*8+(this.homeY-this.y)*1.2;if(this.aggro)this.state='chase'}
+  else if(s==='chase'){if(!this.aggro){this.state='idle';return}face();const a=Math.atan2(dy,dx);
+   this.vx=approach(this.vx,Math.cos(a)*this.D.spd+Math.sin(this.anim*3)*14,120*dt);this.vy=approach(this.vy,Math.sin(a)*this.D.spd+Math.cos(this.anim*2.4)*10,120*dt);
+   if(d<44&&this.cd<=0)this.go('flare')}
+  else if(s==='flare'){this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,0,300*dt);if(this.t>.75){
+    if(!p.dead&&ov({x:this.cx-28,y:this.cy-28,w:56,h:56},p))p.takeHit(this.D.dmg,this.cx,1.2,this);SFX.fire();G.addShake(3);
+    Parts.burst(this.cx,this.cy,26,{c:['#ff8a2a','#ffd080','#fff0c0'],sp0:40,sp1:170,l0:.2,l1:.6,s:2});G.save.killed[this.key]=true;this.dead=true}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,0,300*dt);if(this.t>.35)this.state='chase'}}
  ai_knight(dt,dx,adx,face,p){const s=this.state;if(this.guard<40&&s!=='windup')this.guard=Math.min(40,this.guard+8*dt);
   if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
   else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
@@ -306,6 +341,7 @@ function updateProj(dt){const p=G.player;
  G.proj=G.proj.filter(q=>q.life>0)}
 function drawProj(t){for(const q of G.proj){const x=Math.round(q.x),y=Math.round(q.y);
  if(q.kind==='arrow'){ctx.save();ctx.translate(x+q.w/2,y+1);ctx.rotate(Math.atan2(q.vy,q.vx));R(-6,0,10,1,q.friendly?'#e8dcc0':'#b8a888');R(3,-1,3,3,'#d8d8e0');R(-7,-1,2,3,'#8a2a2a');ctx.restore()}
+ else if(q.kind==='bolt'){ctx.save();ctx.translate(x+q.w/2,y+1);ctx.rotate(Math.atan2(q.vy,q.vx));R(-6,-.5,12,1.2,q.friendly?'#e8dcc0':'#5a5048');poly([6,-1.8,9.5,0,6,1.8],'#c8c8d0');R(-7,-1.4,2,2.8,'#7a1b24');ctx.restore()}
  else if(q.kind==='sheep'){const b=Math.abs(Math.sin((q.t||0)*18+q.ph))*2,d=q.vx>0?1:-1;ctx.save();ctx.translate(x+7,y+13);ctx.scale(d,1);ctx.globalCompositeOperation='lighter';
   for(let i=0;i<4;i++){const f=Math.sin((q.t||0)*30+i*2)*1.5;R(-7+i*3,-15-f-b,2,6+f,i%2?'#ff6a1a':'#ffb040')}ctx.globalCompositeOperation='source-over';
   circ(-1,-7-b,5.2,'#3a2a22');circ(-3,-8-b,3.6,'#d8ccb4');circ(1,-8.4-b,3.4,'#e8dcc4');circ(-1,-6-b,3.4,'#cfc2a8');circ(5,-8.4-b,2.4,'#2a1e18');R(6,-9-b,.8,.8,'#ffb040');
@@ -323,6 +359,7 @@ function updateHaz(dt){const p=G.player;
   if(active&&!p.dead&&ov(h,p)&&!h.hit){if(p.takeHit(h.dmg,h.x+h.w/2,1,null,{unblock:true}))h.hit=!h.multi}
   if(h.kind==='fire'&&h.hit&&h.multi)h.hit=false;
   if(active&&h.kind==='ember'&&!h.boomed){h.boomed=true;SFX.fire();Parts.burst(h.x+h.w/2,h.y+h.h,14,{c:['#ff8a2a','#ffd080','#ff4a1a'],sp0:30,sp1:120,a0:Math.PI,a1:Math.PI*2,g:300})}
+  if(active&&h.kind==='bolt'&&!h.boomed){h.boomed=true;SFX.thrust()}
   if(active&&h.kind==='rock'&&!h.boomed){h.boomed=true;SFX.boom();G.shake=Math.max(G.shake,3);Parts.burst(h.x+h.w/2,h.y+h.h,12,{c:['#4a4038','#6a5a4a'],sp0:30,sp1:100,a0:Math.PI,a1:Math.PI*2,g:400})}
   if(h.kind==='root'&&active&&!h.boomed){h.boomed=true;SFX.magic()}
   if(h.t>h.warn+h.act)h.done=true}
@@ -337,5 +374,6 @@ function drawHaz(t){for(const h of G.haz){const x=Math.round(h.x),y=Math.round(h
   for(let i=0;i<4;i++)strand(-4.5+i*3,-8.5,Math.PI+(i-1.5)*.22,hh*.4,3,i%2?'#3a1a4a':'#4a2260',(i-1.5)*-.5,4);strand(6,-4,Math.PI*.62,hh*.22,2.6,'#3a1a4a',-.6,3);
   ctx.globalCompositeOperation='lighter';circ(0,-5,5,'rgba(176,112,255,.25)');ctx.globalCompositeOperation='source-over';ctx.restore()}
  else if(h.kind==='ember'){ctx.globalCompositeOperation='lighter';const fy=y-120+Math.min(1,k*5)*120;R(x+h.w/2-3,fy,6,h.h,'#ff6a1a');R(x+h.w/2-1,fy,2,h.h,'#fff0c0');ctx.globalCompositeOperation='source-over'}
+ else if(h.kind==='bolt'){const fy=y-130+Math.min(1,k*6)*130;R(x+3,fy,1.4,h.h,'#5a5048');poly([x+1.4,fy+h.h-3,x+3.7,fy+h.h+2,x+6,fy+h.h-3],'#c8c8d0');R(x+1.6,fy,4,2,'#7a1b24')}
  else if(h.kind==='rock'){const fy=y-110+Math.min(1,k*5)*110;R(x,fy,h.w,h.h,'#4a4038');R(x,fy,h.w,3,'#6a5a4a')}
  else if(h.kind==='fire'){ctx.globalCompositeOperation='lighter';for(let i=0;i<h.w;i+=3){const fh=4+Math.sin(t*14+i)*3+3;R(x+i,y+h.h-fh,3,fh,i%6?'#ff6a1a':'#ffb040')}ctx.globalCompositeOperation='source-over'}}}

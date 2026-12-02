@@ -3,7 +3,8 @@ const BOSSDEF={
  brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:900,shards:420},
  sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:580,shards:620,fly:true},
  ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:20,h:44,hp:620,shards:520},
- gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:700,shards:520}
+ gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:700,shards:520},
+ captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:980,shards:560}
 };
 class Boss{
  constructor(id,x,y){const D=BOSSDEF[id];Object.assign(this,{id,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,active:false,dead:false,deathT:0,
@@ -20,7 +21,7 @@ class Boss{
  spare(){this.spared=true;this.deathT=0}
  go(s){this.state=s;this.t=0;this.hitDone=false;if(this.perilous&&this.perilous(s))G.peril(this)}
  face2(){this.face=G.player.cx<this.cx?-1:1}
- strike(hb,dmg){if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this))this.hitDone=true}}
+ strike(hb,dmg,o){if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this,o))this.hitDone=true}}
  fhb(ox,oy,w,h){return{x:this.face>0?this.cx+ox:this.cx-ox-w,y:this.by+oy,w,h}}
  update(dt){this.anim+=dt;this.t+=dt;if(this.flash>0)this.flash-=dt;this.hpGhost=this.hpGhost>this.hp?Math.max(this.hp,this.hpGhost-dt*60):this.hp;
   if(this.dead){this.deathT+=dt;this.alpha=Math.max(0,1-this.deathT/2.2);if(Math.random()<.5)Parts.burst(this.cx+rand(-this.w/2,this.w/2),this.cy+rand(-this.h/2,this.h/2),3,{c:['#ff8a2a','#ffd080','#2a1a1a'],sp0:20,sp1:80,g:-40,l0:.4,l1:1,s:2,keep:1});
@@ -260,4 +261,60 @@ class Gnasher extends Boss{
    {ph:b.anim*(s==='charge'?17:8),run:run?1:0,crouch:(s==='charge'&&b.t<.65*b.spd)||(s==='pounce'&&b.t<.45*b.spd)?4:b.kneel?6:0,jaw:(s==='bite'&&(b.sw||b.sw2))||s==='howl'||(s==='breath'&&b.t>.4*b.spd),fire:s==='breath'&&b.t>.3*b.spd,headY:s==='stun'?5:b.kneel?6:s==='breath'&&b.t<.65*b.spd?-3:0,tilt:s==='pounce'&&b.jumped?(b.vy<0?.25:-.2):0});
   ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:4})}
 }
-function makeBoss(id,x,y){return new({brann:Brann,sallow:Sallow,ossian:Ossian,gnasher:Gnasher}[id])(id,x,y)}
+// ---------- Captain Garran, the Bridge-Ward ----------
+// A towering Loyalist officer: horned crown great-helm, crimson crest and cape, tower shield, halberd, and a fist
+// closed around his oath-coal. Shield Wall blocks frontal hits (heavy attacks break through); three blocked hits earn a counter-charge.
+class Captain extends Boss{
+ perilous(s){return s==='bash'||s==='horn'||s==='brand'}
+ hurt(dmg,dir,o={}){if(this.state==='wall'&&dir===-this.face&&!o.brk&&this.active&&!this.kneel){SFX.clang();this.flash=.05;this.walled=(this.walled||0)+1;
+   Parts.burst(this.cx+this.face*16,this.cy-8,10,{c:['#fff0c0','#ffb060'],sp0:40,sp1:140,l0:.1,l1:.25});return 'block'}return super.hurt(dmg,dir,o)}
+ ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room);
+  switch(this.state){
+  case 'idle':case 'walk':this.face2();this.vx=adx>60?this.face*(this.phase>1?72:58):0;this.cool-=dt;
+   if(this.cool<=0){const o=adx<80?['thrust','thrust','sweep','wall','bash']:['bash','horn','thrust','wall'];if(this.phase>1)o.push('brand','sweep');this.ci=0;this.go(pick(o));this.vx=0}break;
+  case 'thrust':{const n=this.phase>1?3:2,wd=(this.ci?.3:.48)*k;this.vx=approach(this.vx,0,700*dt);
+   if(this.t<wd){if(this.t<dt*1.5)this.face2()}else if(this.t<wd+.14){if(!this.sw){this.sw=1;this.hitDone=false;SFX.thrust();this.vx=this.face*170}this.strike(this.fhb(0,-30,64,14),22)}
+   else if(this.t>wd+.26){this.sw=0;this.ci++;if(this.ci>=n){this.go('recover');this.rt=.6}else this.t=0}break}
+  case 'sweep':this.vx=0;if(this.t<.7*k){if(this.t<dt*1.5)SFX.rise()}else if(this.t<.7*k+.2){if(!this.sw){this.sw=1;SFX.heavy();G.addShake(3)}this.strike(this.fhb(-20,-56,84,56),28)}else if(this.t>.7*k+.8){this.sw=0;this.go('recover');this.rt=.4}break;
+  case 'bash':if(this.t<.5*k){this.vx=0;this.face2()}else if(this.t<.5*k+.42){if(!this.sw){this.sw=1;SFX.heavy()}this.vx=this.face*280;this.strike(this.fhb(-4,-44,30,44),20,{unblock:true});if(this.hitWall)this.t=.5*k+.42}
+   else{this.sw=0;this.vx=approach(this.vx,0,900*dt);if(this.t>.5*k+1.1){this.go('recover');this.rt=.3}}break;
+  case 'horn':this.vx=0;if(this.t<dt*1.5)SFX.horn();if(this.t>.9&&!this.blown){this.blown=1;const fy=floorY();for(let i=0;i<(this.phase>1?7:5);i++){const x=clamp(p.cx+rand(-140,140),b.x+40,b.x+b.w-52);G.haz.push({kind:'bolt',x:x-4,y:fy-22,w:8,h:22,warn:.6+i*.16,act:.15,t:0,dmg:16})}}
+   if(this.t>2.2){this.blown=0;this.go('recover');this.rt=.2}break;
+  case 'wall':this.vx=0;if(this.t<dt*1.5){this.walled=0;SFX.clank()}if(this.walled>=3||this.t>1.8){const c=this.walled>=3;this.walled=0;if(c){this.go('bash');this.t=.25*k}else{this.go('recover');this.rt=.1}}break;
+  case 'brand':this.vx=0;if(this.t<.8*k){if(this.t<dt*1.5)SFX.roar()}else if(!this.branded){this.branded=1;SFX.boom();G.addShake(9);const fy=floorY();
+    for(let i=1;i<=7;i++)for(const d of[-1,1]){const x=this.cx+d*i*26-12;if(x>b.x+20&&x<b.x+b.w-40)G.haz.push({kind:'fire',x,y:fy-12,w:24,h:12,warn:.08*i,act:.9,t:0,dmg:14})}this.strike(this.fhb(-10,-40,60,40),26)}
+   else if(this.t>.8*k+1.2){this.branded=0;this.go('recover');this.rt=.4}break;
+  case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.1,.4):rand(.35,.8)}
+ onPhase2(){SFX.roar();G.addShake(6);Parts.burst(this.cx-this.face*6,this.cy,30,{c:['#ff8a2a','#ffd080'],sp0:30,sp1:140,l0:.4,l1:1})}
+ draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel,hot=b.phase>1&&!kn;sprite(this.cx,this.by,190,120,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
+  const walk=Math.abs(b.vx)>10&&s==='walk',ph=b.anim*7;let a=.45;
+  if(s==='thrust'){const wd=(b.ci?.3:.48)*k;a=b.t<wd?-.35:0}else if(s==='sweep')a=b.t<.7*k?-2.6:lerp(-2.6,1.2,Math.min(1,(b.t-.7*k)/.2));else if(s==='brand')a=b.t<.8*k?-2.4:1.5;else if(s==='bash'||s==='wall')a=.9;else if(s==='horn')a=.5;
+  const shieldUp=s==='wall'||s==='bash'||kn===false&&s==='thrust'&&b.t<.1;
+  const P={k:1.8,hs:1.4,bob:kn?6:walk?-Math.abs(Math.sin(ph))*1.2:0,lean:kn?.55:s==='bash'&&b.sw?.4:s==='wall'?.18:.06,legF:kn?[1.5,2.6]:walk?[Math.sin(ph)*.6,.3+Math.max(0,-Math.cos(ph))*.8]:s==='wall'?[.6,.5]:[.4,.35],legB:kn?[-.2,.2]:walk?[Math.sin(ph+3.1)*.6,.3]:[-.45,.3],
+   armF:s==='thrust'?[a+1.57,0]:[a+Math.PI/2,.15],armB:s==='horn'?[2.7,2.2]:shieldUp?[1.3,.3]:[.3,1.4],shieldFront:shieldUp,headTilt:kn?.5:s==='horn'?-.3:0,
+   cape:(n)=>{const sw=Math.sin(t*2.6)*2-(walk?6:0);blob([n[0]-5,n[1]-2,n[0]+2,n[1],n[0]-4,n[1]+26,n[0]-20+sw,n[1]+44,n[0]-24+sw,n[1]+16],'#6e1820');blob([n[0]-5,n[1]-2,n[0]-1,n[1],n[0]-7,n[1]+26,n[0]-20+sw,n[1]+44,n[0]-24+sw,n[1]+16],'#4a0e16');
+    for(let i=0;i<6;i++)strand(n[0]-23+i*3+sw,n[1]+36+i*1.4,-.3+Math.sin(t*3+i)*.15,10-i*.8,4.4,i%2?'#4a0e16':'#6e1820',.3,4)},
+   collar:(n,sh)=>{for(const d of[0,1]){blob([n[0]-6.5+d*1.5,n[1]+1+d,n[0]-3,n[1]-3.5+d,n[0]+5,n[1]-2.5+d,n[0]+6.5,n[1]+2.5+d,n[0]-1,n[1]+5+d],d?'#4a505e':'#3a3f4a')}ctx.strokeStyle='#b8902a';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(n[0],n[1]+1.5,6,3.4,6);ctx.stroke()},
+   head:()=>{for(let i=0;i<6;i++)strand(-1.4-i*.45,-9.2+i*.7,-1.95-i*.12+Math.sin(t*4+i)*.12-(walk?.35:0),11-i*.8,2.4,i%2?'#7a1820':'#3a0a10',.8,5);
+    blob([-4,.2,-4.6,-6.2,-1,-9.4,3.3,-8.6,5,-4.6,4.6,.2],'#454b58');blob([-4,.2,-4.6,-6.2,-1.6,-9,-.6,.2],'#2c313c');
+    R(.8,-5,4,1.1,'#100c10');glow(2.8,-4.5,1.4,['bash','horn','brand','wall'].includes(s)?1:.6,'255,70,40');
+    R(-4,-8,8.2,1.5,'#c8a03a');R(-4,-8,8.2,.5,'#f0d27a');for(let i=0;i<4;i++)poly([-3.2+i*2.2,-7.9,-2.5+i*2.2,-10.6,-1.8+i*2.2,-7.9],'#c8a03a');
+    strand(-2.8,-7.6,-2.5,8,2.6,'#e6dac0',1.3,6);strand(3,-7.8,2.75,7.4,2.4,'#e6dac0',-1.25,6)},
+   backItem:hb=>{if(s==='horn'){ctx.save();ctx.translate(hb[0],hb[1]);ctx.rotate(-.6);strand(0,0,1.9,9,3.2,'#d8c8a0',-.9,6);R(-.6,-1,1.6,1.6,'#b8902a');ctx.restore();return}
+    if(shieldUp){ctx.save();ctx.translate(hb[0]+5,hb[1]-6);blob([-4,-12,7,-12.4,7.4,8,1.6,15,-4.4,8],'#24262e');blob([-3,-11,6,-11.4,6.4,7.2,1.6,13.4,-3.4,7.2],'#5a2026');
+     ctx.strokeStyle='#c8a03a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-3,-11);ctx.lineTo(6,-11.4);ctx.lineTo(6.4,7.2);ctx.lineTo(1.6,13.4);ctx.lineTo(-3.4,7.2);ctx.closePath();ctx.stroke();
+     R(.4,-4,2.6,2,'#e0bc60');strand(.6,-4,-2.6,4,1.2,'#e0bc60',.9,3);strand(2.8,-4,2.6,4,1.2,'#e0bc60',-.9,3);R(1.1,-2,1.2,4,'#e0bc60');ctx.restore()}
+    // the fist around the oath-coal
+    ctx.save();ctx.translate(hb[0],hb[1]);circ(0,0,2.2,'#3a3f4a');glow(.4,-.4,2.6+Math.sin(t*7)*.4,.9,'255,110,30');if(Math.random()<.3)Parts.add(b.cx+b.face*hb[0],b.by+hb[1]-2,{c:'rgba(90,80,80,.6)',vy:-20,vx:rand(-5,5),life:.8,s:1});ctx.restore()},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);ctx.rotate(a);R(-16,-1.2,62,2.4,'#4a3424');R(-16,-1.2,62,.7,'#6a4a30');
+    ctx.fillStyle='#9aa0ac';ctx.beginPath();ctx.moveTo(38,-1);ctx.quadraticCurveTo(42,-11,50,-10);ctx.quadraticCurveTo(46,-4,47,0);ctx.lineTo(38,1.4);ctx.fill();R(38,-10.4,12,.8,'#e8ecf2');
+    poly([44,-1.4,56,0,44,1.4],'#c8ccd6');poly([38,1,34,6,40,2],'#9aa0ac');R(36,-2,3,4,'#b8902a');
+    if(hot||s==='brand'){ctx.globalCompositeOperation='lighter';for(let i=0;i<5;i++){const f=Math.sin(t*12+i*1.9);strand(40+i*3,-6+f,Math.PI+f*.2,6+f*2,3,i%2?'#ff6a1a':'#ffb040',f*.3,3)}ctx.globalCompositeOperation='source-over'}ctx.restore()}};
+  const H=humanoid(P,{limb:'#3b3f4a',limbDk:'#2a2d36',body:'#4a4f5c',bodyDk:'#353944',bodyHi:'#c8a03a',tabard:'#7a1b24',belt:'#2a1a12',buckle:'#c8a03a',pauldron:'#5a6070',hand:'#3b3f4a',fore:'#4a505c',shin:'#4a505c',boot:'#22252c'});
+  // ring of toll-keys at the belt, tabard tails
+  ctx.save();ctx.translate(H.hip[0]-1.5*P.k,H.hip[1]+.6*P.k);ctx.rotate(Math.sin(t*5)*(walk?.4:.1));ctx.strokeStyle='#9a8050';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(0,2.2,2,0,7);ctx.stroke();for(let i=0;i<3;i++)R(-1.4+i*1.2,3.6,.6,3+i%2,'#b8a060');ctx.restore();
+  for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.8:-.4)*P.k,H.hip[1]+.4,(i?.05:-.25)-P.lean*.6+Math.sin(t*3+i*2)*.08-(walk?.25:0),14,5,i?'#7a1b24':'#5a141c',.1,4);
+  ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:8})}
+}
+function makeBoss(id,x,y){return new({brann:Brann,sallow:Sallow,ossian:Ossian,gnasher:Gnasher,captain:Captain}[id])(id,x,y)}

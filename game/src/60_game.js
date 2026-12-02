@@ -5,7 +5,7 @@ const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[]
 // Red "!" over an attacker: the move it is starting cannot be blocked. Roll.
 G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
 G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
-function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,hasDJ:false,hasDash:false,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
+function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,oathEmber:false,hasDJ:false,hasDash:false,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
  weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0}}
 function readMeta(){try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(e){return{}}}
 function writeMeta(m){try{localStorage.setItem(META_KEY,JSON.stringify(m))}catch(e){}}
@@ -35,10 +35,10 @@ function enterRoom(r,quiet){const s=G.save,prev=G.room,first=!s.visited[r.id];G.
  if(r.shrine)G.objs.push({kind:'shrine',x:r.shrine.x,y:r.shrine.y});
  for(const n of r.npcList)G.objs.push({kind:'npc',id:n.id,x:n.x,y:n.y});
  for(const l of r.loreList)G.objs.push({kind:'lore',id:l.id,x:l.x,y:l.y});
- for(const it of r.itemList)if(!s.items[it.id])G.objs.push({kind:'item',id:it.id,type:it.type,x:it.x,y:it.y});
+ for(const it of r.itemList)if(!s.items[it.id])G.objs.push({kind:'item',id:it.id,type:it.type,n:it.n,x:it.x,y:it.y});
  if(s.echo&&s.echo.room===r.id)G.objs.push({kind:'echo',x:s.echo.x,y:s.echo.y});
  if(r.boss){if(!s.bosses[r.boss])G.boss=makeBoss(r.boss,r.bossPos.x,r.bossPos.y);
-  else if(s.mercy[r.boss]==='spare'&&r.boss!=='sallow'){const b=makeBoss(r.boss,r.bossPos.x,r.bossPos.y);b.kneel=r.boss!=='ossian';G.objs.push({kind:'npc',id:r.boss,x:r.bossPos.x,y:r.bossPos.y,boss:b})}}
+  else if(s.mercy[r.boss]==='spare'&&r.boss!=='sallow'){const b=makeBoss(r.boss,r.bossPos.x,r.bossPos.y);b.kneel=!['ossian','captain'].includes(r.boss);G.objs.push({kind:'npc',id:r.boss,x:r.bossPos.x,y:r.bossPos.y,boss:b})}}
  Music.set(AREAS[r.area].music);Amb.set(r.area);spawnCritters(r);
  if(!quiet){if(first||!prev||prev.area!==r.area)G.banner={text:r.name,t:0};G.fade=Math.max(G.fade,.5);if(first&&TIPS[r.id])showTip(r.id)}
  if(G.player&&prev&&prev!==r)G.player.safe=null;
@@ -68,7 +68,7 @@ function MercyMenu(b){const Rw=REWARDS[b.id];return Menu('Their flame is yours',
  {label:'Spare them',sub:'They live. Your choice will be remembered.',act:()=>{closeUI();b.spare()}}],{sub:true,w:640,noBack:true,header:()=>'What remains of their fire waits for your hand.'})}
 G.onBossDefeated=(b,choice)=>{const s=G.save,Rw=REWARDS[b.id];s.bosses[b.id]=true;s.seen[b.id]=1;s.mercy[b.id]=choice;G.room.fight=false;G.boss=null;
  G.addShards(choice==='take'?b.D.shards:Math.round(b.D.shards*.5),b.cx,b.cy);Rw.apply(s);if(choice==='take')Rw.takeApply(s);s.tp++;saveGame();
- if(choice==='spare'&&b.id!=='sallow'){const nb=makeBoss(b.id,G.room.bossPos.x,G.room.bossPos.y);nb.kneel=b.id!=='ossian';G.objs.push({kind:'npc',id:b.id,x:G.room.bossPos.x,y:G.room.bossPos.y,boss:nb})}
+ if(choice==='spare'&&b.id!=='sallow'){const nb=makeBoss(b.id,G.room.bossPos.x,G.room.bossPos.y);nb.kneel=!['ossian','captain'].includes(b.id);G.objs.push({kind:'npc',id:b.id,x:G.room.bossPos.x,y:G.room.bossPos.y,boss:nb})}
  G.white=.6;SFX.pickup();Parts.burst(G.player.cx,G.player.cy,40,{c:['#ffd080','#ff8a2a','#fff0c0'],sp0:30,sp1:140,l0:.4,l1:1.1,keep:1});
  const pop=Object.assign({},Rw,{gain:Rw.gain+(choice==='take'?'\n'+Rw.take:'')+'\n+1 Talent point'});
  openUI(Dialog(BOSSLINES[b.id][choice],()=>openUI(Popup(pop,()=>{Music.set(AREAS[G.room.area].music);G.card={big:choice==='take'?'FLAME RECLAIMED':'MERCY SHOWN',t:0};
@@ -90,8 +90,9 @@ function touchObj(o){const s=G.save;
   G.ftxt.push({x:o.x,y:o.y-20,text:'RECLAIMED',t:0,c:'#ffd080'});saveGame()}
  else if(o.kind==='item'){o.gone=true;s.items[o.id]=true;SFX.pickup();
   if(o.type==='fragment'){s.maxFlasks++;s.flasks++;openUI(Popup({name:'Ember Fragment',desc:'A sliver of old fire, warm as a heartbeat.',gain:'+1 Ember Draught (healing charge)'}))}
+  else if(o.type==='ashes'){G.addShards(o.n||200,o.x,o.y-10);openUI(Popup({name:'Pouch of Ash',desc:'A soldier\'s savings, kept for after the war.',gain:`+${o.n||200} Ash Shards`}))}
   else if(o.type==='bow'){s.hasBow=true;openUI(Popup({name:"Hunter's Bow",desc:'A Dawnguard longbow, its string still taut. Its owner did not need it any more.',gain:fmtBinds('Fire arrows with {bow}. Costs a little stamina.')}))}saveGame()}}
-function chapterEnd(){const s=G.save,left=['ossian','gnasher'].filter(b=>!s.bosses[b]).length,sp=Object.values(s.mercy).filter(v=>v==='spare').length;
+function chapterEnd(){const s=G.save,left=['ossian','gnasher','captain'].filter(b=>!s.bosses[b]).length,sp=Object.values(s.mercy).filter(v=>v==='spare').length;
  return['CHAPTER I: THE CINDER MARCH\nComplete','The Shepherd and the Witch are fallen. Their flames burn in you now, and you are more yourself than you have been since Corran.',
   `You have shown mercy ${sp} time${sp===1?'':'s'}. The March will remember.`,'East lies the Drowned Coast. Beyond it, the Prince\'s castle. And somewhere on that road, a stranger in golden armour wears your colours.\n\nYou follow.',
   left?`Chapters II and III are not yet written.\nYou may keep exploring the March. ${left===2?'Two hidden guardians still wait':'One hidden guardian still waits'} for you.`:'Chapters II and III are not yet written.\nEvery guardian of the March has fallen.']}
@@ -266,8 +267,8 @@ function OptionsUI(back){const tabs=['Display','Audio','Controls','Gameplay'];
 // ---------- Journal ----------
 function journalEntries(tab){const s=G.save,st=stage();
  if(tab===0){const out=[];for(const r of ROOM_LIST)for(const l of r.loreList)out.push({title:s.lore[l.id]?LORE_META[l.id][0]:'???',sub:s.visited[r.id]?r.name:'Unexplored',body:s.lore[l.id]?LORE[l.id].join('\n\n'):'Not yet found.',has:!!s.lore[l.id]});return out}
- if(tab===1){const ids=['aldren','varek','halvard','maren','tobin','dace','pell','wynn','brann','ossian'];return ids.filter(id=>id==='aldren'||id==='varek'||s.met[id]||(s.mercy[id]==='spare')).map(id=>{const P=PEOPLE[id];let b=P.bio.join('\n\n');if(id==='aldren'&&st>=2)b+='\n\n'+P.bio2.join(' ');if(id==='wynn'&&s.flags.wynn)b+='\n\nHe died on the mill road, holding the line.';return{title:P.name,sub:'',body:b,has:true}})}
- if(tab===2){const ids=['husk','hound','archer','crow','knight','brann','sallow','ossian','gnasher'];return ids.map(id=>{const F=FOES[id],k=!!s.seen[id];let b=F.desc;if(k&&s.mercy[id])b+='\n\n'+(s.mercy[id]==='take'?'Flame taken. ':'Spared. ')+F[s.mercy[id]];return{title:k?F.name:'???',sub:['brann','sallow','ossian','gnasher'].includes(id)?'Guardian':'',body:k?b:'Defeat this foe to learn more.',has:k}})}
+ if(tab===1){const ids=['aldren','varek','halvard','maren','tobin','dace','pell','wynn','agna','brann','ossian','captain'];return ids.filter(id=>id==='aldren'||id==='varek'||s.met[id]||(s.mercy[id]==='spare')).map(id=>{const P=PEOPLE[id];let b=P.bio.join('\n\n');if(id==='aldren'&&st>=2)b+='\n\n'+P.bio2.join(' ');if(id==='wynn'&&s.flags.wynn)b+='\n\nHe died on the mill road, holding the line.';return{title:P.name,sub:'',body:b,has:true}})}
+ if(tab===2){const ids=['husk','hound','archer','crow','knight','dawnguard','warden','wisp','brann','sallow','ossian','gnasher','captain'];return ids.map(id=>{const F=FOES[id],k=!!s.seen[id];let b=F.desc;if(k&&s.mercy[id])b+='\n\n'+(s.mercy[id]==='take'?'Flame taken. ':'Spared. ')+F[s.mercy[id]];return{title:k?F.name:'???',sub:['brann','sallow','ossian','gnasher','captain'].includes(id)?'Guardian':'',body:k?b:'Defeat this foe to learn more.',has:k}})}
  return ARMS.filter(a=>a.have(s)).map(a=>({title:a.name,sub:'',body:a.desc,has:true}))}
 function JournalUI(back){const tabs=['Lore','People','Foes','Arms'];return{tab:0,sel:0,scroll:0,
  update(){const M=Input.menu,list=journalEntries(this.tab),h=hover();
@@ -288,7 +289,7 @@ function JournalUI(back){const tabs=['Lore','People','Foes','Arms'];return{tab:0
   hit(UW/2-60,500,120,26,{back:1});txt(Input.usedPad?'◀ ▶ tabs   B back':'◀ ▶ tabs   Esc back',x+w-40,500,{align:'right',c:'#6a5a4a'})}}}
 
 // ---------- Save slots ----------
-function slotSummary(i){const s=loadSlot(i);if(!s)return null;const n=['brann','sallow','ossian','gnasher'].filter(b=>s.bosses[b]).length;
+function slotSummary(i){const s=loadSlot(i);if(!s)return null;const n=['brann','sallow','ossian','gnasher','captain'].filter(b=>s.bosses[b]).length;
  return{s,area:s.roomName||'The Nameless Tomb',line:`Level ${s.level}  ·  ${n}/4 guardians  ·  ${fmtTime(s.time)}`,date:s.savedAt?new Date(s.savedAt).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}}
 function SlotsUI(mode){const self={sel:0,
  pick(i){const sum=slotSummary(i);
@@ -444,9 +445,9 @@ function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  for(const [vx,vy] of r.veils){drawVeil(vx,vy,t);lights.push({x:vx*TILE+8,y:vy*TILE+8,r:22,i:.5,c:'rgba(120,50,170,.25)'})}
  for(const d of r.decor){if(d.k==='T'){drawTorch(d,t);lights.push({x:d.x,y:d.y-28,r:80+Math.sin(t*9+d.x)*4,c:'rgba(255,140,60,.28)'})}if(d.k==='F'){drawFire(d,t);lights.push({x:d.x,y:d.y-8,r:120+Math.sin(t*7)*6,c:'rgba(255,120,40,.35)'})}}
  for(const o of G.objs){if(o.kind==='shrine'){drawShrine(o,t,G.save.shrine.room===r.id);lights.push({x:o.x,y:o.y-26,r:110,c:'rgba(255,150,70,.35)'})}
-  else if(o.kind==='npc'){if(o.boss){o.boss.face=p.cx<o.x?-1:1;o.boss.anim=t;o.boss.draw(t)}else drawNPC(o,t);if(o.id==='halvard')lights.push({x:o.x+6,y:o.y-10,r:50,c:'rgba(255,190,100,.2)'})}
+  else if(o.kind==='npc'){if(o.boss){o.boss.face=p.cx<o.x?-1:1;o.boss.anim=t;o.boss.draw(t)}else drawNPC(o,t);if(o.id==='halvard'||o.id==='agna')lights.push({x:o.x+6,y:o.y-12,r:50,c:'rgba(255,190,100,.2)'})}
   else if(o.kind==='lore'){drawLore(o,t);lights.push({x:o.x,y:o.y-24,r:30,i:.6})}
-  else if(o.kind==='item'){drawOrb(o.x,o.y,t,o.type==='bow'?'#e8dcb0':'#ff9a4a','#ff6a1a');lights.push({x:o.x,y:o.y-10,r:50,c:'rgba(255,150,70,.3)'})}
+  else if(o.kind==='item'){drawOrb(o.x,o.y,t,o.type==='bow'?'#e8dcb0':o.type==='ashes'?'#d8c8a0':'#ff9a4a',o.type==='ashes'?'#8a7a60':'#ff6a1a');lights.push({x:o.x,y:o.y-10,r:50,c:'rgba(255,150,70,.3)'})}
   else if(o.kind==='echo'){drawOrb(o.x,o.y,t,'#ffd080','#c86a2a',3);lights.push({x:o.x,y:o.y-10,r:40,c:'rgba(255,200,120,.25)'})}}
  drawCritters(t,lights);drawTufts(r,t,cx);
  for(const e of G.enemies)drawEnemy(e);

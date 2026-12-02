@@ -147,9 +147,10 @@ Taken from what makes Death's Gambit bosses read well, applied to our own design
 - Mother Sallow, Witch of the Mill → air dash
 - ★ Ser Ossian, the Bell-Knight → greatsword
 - ★ Gnasher, the Prince's Hound → spear
-- **Lore:** 33 readable lore objects across the 15 rooms. Every NPC has stage-based dialogue with rotating repeat lines.
+- ★ Captain Garran, the Bridge-Ward → Oath-Ember (blocking drains less stamina; parries restore stamina). Shield Wall blocks frontal hits (heavy attacks break through); war-horn bolt rain; shield charge; phase-2 Brand sends fire along the ground.
+- **Lore:** 41 readable lore objects across the 20 rooms. Every NPC has stage-based dialogue with rotating repeat lines.
 - **Journal:** Lore, People, Foes and Arms.
-- **v0.5 expansion (planned, to reach ~3 h):**
+- **v0.5 expansion (built):**
   - **New areas:** Edmar's Bridge (the king's half-collapsed bridge over a gorge; vertical climbing, Loyalist ambushes), the Dawnguard camp (the abandoned vanguard camp; orders signed "A."), and the Hearth chapel beneath Wenhollow (ossuaries, a priest NPC, quiet twist hints). The Bloodleaf orchard was considered and left out.
   - **New enemies:** Fallen Dawnguard (camp: raised Dawnguard with sun-gilt shield and spear), Toll-Warden (bridge: Loyalist crossbowman behind a pavise), Ember Wisp (chapel: a stray spark of the dead that drifts, then bursts).
   - **New optional boss:** the Loyalist captain who holds Edmar's Bridge, with Take/Spare and a charm reward (name to be decided).
@@ -184,7 +185,9 @@ Taken from what makes Death's Gambit bosses read well, applied to our own design
 - Combat feel pass: the cancel windows above, a longer input buffer that survives hit-stop, a shorter roll, and the player no longer slowed by slow-motion.
 - Opt-in assists.
 
-**v0.5 next:** the Chapter I expansion (areas, enemies, boss), gear and charms (as field-menu sections), and Steam demo pieces (end-of-demo screen, credits, achievements).
+- Chapter I expansion: the Hearth Chapel and Undercroft (beneath Wenhollow, through the Old Well; Sister Agna), the Dawnguard Camp (above Blackwheat Rise, double jump), Edmar's Bridge and the Tollgate (Captain Garran). New enemies: Fallen Dawnguard, Toll-Warden, Ember Wisp. Ash caches as rewards; one new Ember Fragment.
+
+**v0.5 next:** gear and charms (as field-menu sections), and Steam demo pieces (end-of-demo screen, credits, achievements).
 
 **v0.4 done:**
 - Everything in v0.3.

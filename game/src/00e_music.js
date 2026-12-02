@@ -98,6 +98,24 @@ const SCORE={
   P('musicbox',0.060,'r:1 B3:4 G3:4 E3:4 F#3:4 G3:4 A3:4 G3:4 F#3:4 E3:4 D#3:12 E3:4 G3:4 B3:4 C4:4 B3:4 A3:4 G3:4 F#3:4 D#3:4 E3:11',{detune:22,verb:.6}),
   P('pluck',0.085,'E2:4 G3+B3:4 G3+B3:4 D2:4 F#3+A3:4 F#3+A3:4 E2:4 G3+B3:4 G3+B3:4 B1:4 D#3+F#3:4 D#3+F#3:4 E2:4 G3+B3:4 G3+B3:4 A1:4 C3+E3:4 C3+E3:4 B1:4 D#3+F#3:4 D#3+F#3:4 E2:4 G3+B3:4 G3+B3:4',{dec:.7}),
   P('choir',0.031,'E3+Bb3:48 r:48',{every:2,off:1,verb:.8})]},
+ // The Hearth chapel: a slow organ hymn, a high choir, the Nameless motif half-heard on the bell
+ chapel:{bpm:48,parts:[
+  P('organ',0.045,'D3+F3+A3:16 Bb2+D3+F3:16 G2+Bb2+D3:16 A2+C#3+E3:16',{verb:.8}),
+  P('choir',0.03,'A4:8 Bb4:8 A4:8 G4:8 F4:8 G4:8 E4:16',{every:2,off:1,verb:.9}),
+  P('bell',0.05,'D5:4 F5:4 E5:8 r:48',{every:2,off:0,verb:.9}),
+  P('bass',0.07,'D2:16 Bb1:16 G1:16 A1:16')]},
+ // The Dawnguard camp: a lone horn over muffled march drums, in a major key that never quite resolves
+ camp:{bpm:64,parts:[
+  P('strings',0.024,'G2+D3+B3:16 E2+B2+G3:16 C3+G3+E4:16 D3+A3+F#4:16'),
+  P('cello',0.07,'G3:4 B3:4 D4:8 | E4:4 D4:4 B3:8 | C4:4 E4:4 G4:4 E4:4 | F#4:16',{every:2,off:1,verb:.5}),
+  P('keys',0.04,arpSeq([[55,62,67,71],[52,59,64,67],[48,55,64,67],[50,57,62,66]],[0,1,2,3,2,1,2,1],2),{verb:.5}),
+  P('bass',0.08,'G1:16 E1:16 C2:16 D2:16')]},
+ // Edmar's Bridge: wind, a low tremolo and a slow descending line, uneasy
+ bridge:{bpm:56,parts:[
+  P('drone',.045,'C2:64 Ab1:64'),
+  P('strings',0.026,'C3+Eb3+G3:16 Ab2+C3+Eb3:16 F2+Ab2+C3:16 G2+B2+D3:16'),
+  P('cello',0.065,'G4:8 F4:8 Eb4:8 D4:8 | C4:8 D4:8 Eb4:4 D4:4 B3:8',{every:2,off:1,verb:.6}),
+  P('bass',0.075,'C2:16 Ab1:16 F1:16 G1:16')]},
  road:{bpm:66,parts:[
   P('keys',0.056,arpSeq([[50,57,62,66],[47,54,59,62],[43,50,55,59],[45,52,57,61]],[0,1,2,3,2,1,2,1],2),{verb:.5}),
   P('cello',0.077,'D4:4 F#4:4 E4:8 | D4:4 B3:4 D4:8 | G3:4 B3:4 A3:4 G3:4 | A3:16',{every:2,off:1,verb:.5}),
@@ -140,7 +158,8 @@ const Music={cur:null,step:0,next:0,gain:null,intensity:1,
 };
 
 // ---------- Ambience: a looping bed per area plus occasional one-shots ----------
-const AMB={crypt:{f:180,q:.7,ty:'lowpass',v:.05,shots:['drip','scrape','drip']},village:{f:700,q:.4,ty:'bandpass',v:.03,shots:['crackle','crackle','crow']},
+const AMB={chapel:{f:220,q:.7,ty:'lowpass',v:.04,shots:['drip','crackle','scrape']},camp:{f:600,q:.5,ty:'bandpass',v:.05,wind:1,shots:['crackle','crow','crackle']},
+ bridge:{f:900,q:.4,ty:'bandpass',v:.08,wind:1,shots:['creak','crow','howl']},crypt:{f:180,q:.7,ty:'lowpass',v:.05,shots:['drip','scrape','drip']},village:{f:700,q:.4,ty:'bandpass',v:.03,shots:['crackle','crackle','crow']},
  fields:{f:520,q:.6,ty:'bandpass',v:.06,wind:1,shots:['crow','howl','crackle']},tower:{f:3200,q:.3,ty:'highpass',v:.05,shots:['thunder','drip']},
  well:{f:240,q:.8,ty:'lowpass',v:.04,shots:['drip','drip','drip','howl']},mill:{f:400,q:.6,ty:'bandpass',v:.04,wind:1,shots:['creak','creak','crow']},road:{f:380,q:.5,ty:'lowpass',v:.07,wave:1,shots:['gull','gull']}};
 const Amb={cur:null,src:null,g:null,f:null,t:0,

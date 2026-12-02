@@ -29,6 +29,8 @@ const SFX={
  bellshake(){for(let i=0;i<5;i++)Snd.noise(.07,{ft:'highpass',f:3800,v:.09,at:i*.09});Snd.tone(330,.5,{type:'triangle',v:.05,verb:.6})},
  lullaby(){[1318,1174,1046,988,880,988].forEach((f,i)=>Snd.tone(f,.6,{type:'sine',v:.05,at:i*.16,verb:.8}));Snd.tone(440,1.2,{type:'triangle',v:.03,verb:.8,slide:-30})},
  breath(){Snd.noise(1.1,{f:1400,fs:280,v:.22,a:.08});Snd.tone(58,1,{type:'sawtooth',v:.08,slide:-12})},
+ horn(){Snd.tone(110,1.1,{type:'sawtooth',v:.12,slide:-12,a:.12,verb:.6});Snd.tone(165,1,{type:'sawtooth',v:.06,slide:-16,a:.15,verb:.6})},
+ whine(){Snd.tone(600,.75,{type:'sine',v:.06,slide:1400,a:.1,verb:.3});Snd.noise(.6,{ft:'bandpass',f:2400,fs:5200,q:3,v:.04,a:.1})},
  // enemy wind-up cues
  groan(){Snd.tone(105,.5,{type:'sawtooth',v:.06,slide:-30,a:.08,verb:.3});Snd.noise(.4,{f:420,fs:240,v:.06,a:.08})},
  hiss(){Snd.noise(.42,{ft:'bandpass',f:1900,fs:3200,q:1.6,v:.1,a:.12})},

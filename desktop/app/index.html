@@ -151,6 +151,8 @@ const SFX={
  bellshake(){for(let i=0;i<5;i++)Snd.noise(.07,{ft:'highpass',f:3800,v:.09,at:i*.09});Snd.tone(330,.5,{type:'triangle',v:.05,verb:.6})},
  lullaby(){[1318,1174,1046,988,880,988].forEach((f,i)=>Snd.tone(f,.6,{type:'sine',v:.05,at:i*.16,verb:.8}));Snd.tone(440,1.2,{type:'triangle',v:.03,verb:.8,slide:-30})},
  breath(){Snd.noise(1.1,{f:1400,fs:280,v:.22,a:.08});Snd.tone(58,1,{type:'sawtooth',v:.08,slide:-12})},
+ horn(){Snd.tone(110,1.1,{type:'sawtooth',v:.12,slide:-12,a:.12,verb:.6});Snd.tone(165,1,{type:'sawtooth',v:.06,slide:-16,a:.15,verb:.6})},
+ whine(){Snd.tone(600,.75,{type:'sine',v:.06,slide:1400,a:.1,verb:.3});Snd.noise(.6,{ft:'bandpass',f:2400,fs:5200,q:3,v:.04,a:.1})},
  // enemy wind-up cues
  groan(){Snd.tone(105,.5,{type:'sawtooth',v:.06,slide:-30,a:.08,verb:.3});Snd.noise(.4,{f:420,fs:240,v:.06,a:.08})},
  hiss(){Snd.noise(.42,{ft:'bandpass',f:1900,fs:3200,q:1.6,v:.1,a:.12})},
@@ -377,6 +379,24 @@ const SCORE={
   P('musicbox',0.060,'r:1 B3:4 G3:4 E3:4 F#3:4 G3:4 A3:4 G3:4 F#3:4 E3:4 D#3:12 E3:4 G3:4 B3:4 C4:4 B3:4 A3:4 G3:4 F#3:4 D#3:4 E3:11',{detune:22,verb:.6}),
   P('pluck',0.085,'E2:4 G3+B3:4 G3+B3:4 D2:4 F#3+A3:4 F#3+A3:4 E2:4 G3+B3:4 G3+B3:4 B1:4 D#3+F#3:4 D#3+F#3:4 E2:4 G3+B3:4 G3+B3:4 A1:4 C3+E3:4 C3+E3:4 B1:4 D#3+F#3:4 D#3+F#3:4 E2:4 G3+B3:4 G3+B3:4',{dec:.7}),
   P('choir',0.031,'E3+Bb3:48 r:48',{every:2,off:1,verb:.8})]},
+ // The Hearth chapel: a slow organ hymn, a high choir, the Nameless motif half-heard on the bell
+ chapel:{bpm:48,parts:[
+  P('organ',0.045,'D3+F3+A3:16 Bb2+D3+F3:16 G2+Bb2+D3:16 A2+C#3+E3:16',{verb:.8}),
+  P('choir',0.03,'A4:8 Bb4:8 A4:8 G4:8 F4:8 G4:8 E4:16',{every:2,off:1,verb:.9}),
+  P('bell',0.05,'D5:4 F5:4 E5:8 r:48',{every:2,off:0,verb:.9}),
+  P('bass',0.07,'D2:16 Bb1:16 G1:16 A1:16')]},
+ // The Dawnguard camp: a lone horn over muffled march drums, in a major key that never quite resolves
+ camp:{bpm:64,parts:[
+  P('strings',0.024,'G2+D3+B3:16 E2+B2+G3:16 C3+G3+E4:16 D3+A3+F#4:16'),
+  P('cello',0.07,'G3:4 B3:4 D4:8 | E4:4 D4:4 B3:8 | C4:4 E4:4 G4:4 E4:4 | F#4:16',{every:2,off:1,verb:.5}),
+  P('keys',0.04,arpSeq([[55,62,67,71],[52,59,64,67],[48,55,64,67],[50,57,62,66]],[0,1,2,3,2,1,2,1],2),{verb:.5}),
+  P('bass',0.08,'G1:16 E1:16 C2:16 D2:16')]},
+ // Edmar's Bridge: wind, a low tremolo and a slow descending line, uneasy
+ bridge:{bpm:56,parts:[
+  P('drone',.045,'C2:64 Ab1:64'),
+  P('strings',0.026,'C3+Eb3+G3:16 Ab2+C3+Eb3:16 F2+Ab2+C3:16 G2+B2+D3:16'),
+  P('cello',0.065,'G4:8 F4:8 Eb4:8 D4:8 | C4:8 D4:8 Eb4:4 D4:4 B3:8',{every:2,off:1,verb:.6}),
+  P('bass',0.075,'C2:16 Ab1:16 F1:16 G1:16')]},
  road:{bpm:66,parts:[
   P('keys',0.056,arpSeq([[50,57,62,66],[47,54,59,62],[43,50,55,59],[45,52,57,61]],[0,1,2,3,2,1,2,1],2),{verb:.5}),
   P('cello',0.077,'D4:4 F#4:4 E4:8 | D4:4 B3:4 D4:8 | G3:4 B3:4 A3:4 G3:4 | A3:16',{every:2,off:1,verb:.5}),
@@ -419,7 +439,8 @@ const Music={cur:null,step:0,next:0,gain:null,intensity:1,
 };
 
 // ---------- Ambience: a looping bed per area plus occasional one-shots ----------
-const AMB={crypt:{f:180,q:.7,ty:'lowpass',v:.05,shots:['drip','scrape','drip']},village:{f:700,q:.4,ty:'bandpass',v:.03,shots:['crackle','crackle','crow']},
+const AMB={chapel:{f:220,q:.7,ty:'lowpass',v:.04,shots:['drip','crackle','scrape']},camp:{f:600,q:.5,ty:'bandpass',v:.05,wind:1,shots:['crackle','crow','crackle']},
+ bridge:{f:900,q:.4,ty:'bandpass',v:.08,wind:1,shots:['creak','crow','howl']},crypt:{f:180,q:.7,ty:'lowpass',v:.05,shots:['drip','scrape','drip']},village:{f:700,q:.4,ty:'bandpass',v:.03,shots:['crackle','crackle','crow']},
  fields:{f:520,q:.6,ty:'bandpass',v:.06,wind:1,shots:['crow','howl','crackle']},tower:{f:3200,q:.3,ty:'highpass',v:.05,shots:['thunder','drip']},
  well:{f:240,q:.8,ty:'lowpass',v:.04,shots:['drip','drip','drip','howl']},mill:{f:400,q:.6,ty:'bandpass',v:.04,wind:1,shots:['creak','creak','crow']},road:{f:380,q:.5,ty:'lowpass',v:.07,wave:1,shots:['gull','gull']}};
 const Amb={cur:null,src:null,g:null,f:null,t:0,
@@ -442,6 +463,7 @@ const Amb={cur:null,src:null,g:null,f:null,t:0,
 // ================= WORLD =================
 // Legend: # solid  - one-way  ^ spikes  G arena gate (closed during fight)  H gate closed until boss dead
 // V shadow veil (dash through)  S shrine  P start  h husk d hound a archer c crow k knight
+// g fallen dawnguard  w toll-warden  e ember wisp
 // n npc  L lore  I item  B boss  T torch  F campfire  b banner  + grave
 const ROOM_DEFS=[
 {id:'crypt',name:'The Nameless Tomb',area:'crypt',ox:0,oy:0,lore:['tomb'],map:[
@@ -565,9 +587,9 @@ const ROOM_DEFS=[
 "##................##",
 "##................##",
 "##..------........##",
-"##................##",
-"##.............c..##",
-"##........------..##",
+"..................##",
+"...............c..##",
+"##----....------..##",
 "##................##",
 "##................##",
 "##..------........##",
@@ -641,17 +663,17 @@ const ROOM_DEFS=[
 "###########################^^^##############################",
 "############################################################"]},
 {id:'fields2',name:'Blackwheat Rise',area:'fields',ox:214,oy:-17,lore:['shepherd'],map:[
+"........-----....................................#",
 ".................................................#",
 ".................................................#",
 ".................................................#",
 ".................................................#",
+"..........-----..................................#",
 ".................................................#",
 ".................................................#",
 ".................................................#",
 ".................................................#",
-".................................................#",
-".................................................#",
-".................................................#",
+".................-----...........................#",
 "..................................................",
 "..................................................",
 "..................................................",
@@ -764,6 +786,113 @@ const ROOM_DEFS=[
 "G.......................B..............H",
 "########################################",
 "########################################"]},
+{id:'chapel',name:'The Hearth Chapel',area:'chapel',ox:90,oy:17,npcs:['agna'],lore:['chapel_hymn','chapel_hearth'],items:[{id:'frag_chapel',type:'fragment'}],map:[
+"####################################",
+"####################################",
+"#####.......#####....#####.......###",
+"##................................##",
+"##..T..........................T..##",
+"##................................##",
+"##................................##",
+"##..........T..........T..........##",
+"##....I.....................L.....##",
+"##..------................------..##",
+"##................................##",
+"##...............L................##",
+"##..............####..............##",
+"...............######...............",
+".........n....########....S.........",
+"####################################",
+"####################################"]},
+{id:'undercroft',name:'The Undercroft',area:'chapel',ox:50,oy:17,lore:['under_note','under_urns'],map:[
+"########################################",
+"########################################",
+"####.....#######........#######.....####",
+"##....................................##",
+"##....................e...............##",
+"##........e...........................##",
+"##.................T.............e....##",
+"##..T.....L..................e.....T..##",
+"##......------............------......##",
+"##....................................##",
+"##....................................##",
+"##..................h.................##",
+"##...............######...............##",
+"##...............######.................",
+"##..L..h.........######..........h......",
+"###########^^^^^########^^^^^###########",
+"########################################"]},
+{id:'camp',name:'The Dawnguard Camp',area:'camp',ox:214,oy:-34,lore:['camp_orders','camp_tent'],items:[{id:'ash_camp',type:'ashes',n:260}],map:[
+"..................................................",
+"..................................................",
+"..................................................",
+"..................................................",
+"..................................................",
+"....................c.............................",
+"..................................................",
+"...............................................a..",
+".I...........................................#####",
+"####.........................................#####",
+"####....................................##########",
+"####....................................##########",
+"####...............................###############",
+"####...............................###############",
+"####.............S....F..L..g.L..g.###############",
+"#######-------####################################",
+"#######.......####################################"]},
+{id:'bridge',name:"Edmar's Bridge",area:'bridge',ox:264,oy:-51,lore:['bridge_plaque','bridge_ledger'],items:[{id:'ash_bridge',type:'ashes',n:340}],map:[
+"..................................................",
+"..................................................",
+"..................................................",
+"..................................................",
+"..................................................",
+"..................................................",
+"..................................................",
+"..................................................",
+"..................................................",
+"..................................................",
+".................................................#",
+".................................................#",
+"......................................c..........#",
+".................................................#",
+"..........c......................................#",
+".................................................#",
+".................................................#",
+".................................................#",
+"..............................w..................#",
+"............................-----................#",
+"........-----....................................#",
+".................................................#",
+".................................................#",
+"..................................................",
+"...L................w...................k....L....",
+"##############...################...##############",
+"##############...################...##############",
+"#......................####......................#",
+"#...................I..####......................#",
+"#...........----------.####......................#",
+"#......................####......................#",
+"#......................####......................#",
+"#^^^^^^^^^^^^^^^^^^^^^^####^^^^^^^^^^^^^^^^^^^^^^#",
+"##################################################"]},
+{id:'tollgate',name:'The Tollgate',area:'bridge',ox:314,oy:-41,boss:'captain',map:[
+"##....................................##",
+"##....................................##",
+"##....................................##",
+"##....................................##",
+"##..................T.................##",
+"##....................................##",
+"##...T............................T...##",
+"##....................................##",
+"##....................................##",
+"##....................................##",
+"##.....-----................-----.....##",
+"##....................................##",
+"##....................................##",
+"..G...................................##",
+"..G.........................B.........##",
+"########################################",
+"########################################"]},
 {id:'roadsend',name:'The Drowned Road',area:'road',ox:394,oy:0,lore:['chapter2'],map:[
 ".............................#",
 ".............................#",
@@ -792,7 +921,7 @@ function initRooms(){
     for(let y=0;y<r.h;y++){let row='';for(let x=0;x<r.w;x++){const c=d.map[y][x]||'#';const wx=(r.ox+x)*TILE+8,wy=(r.oy+y+1)*TILE;
       if('#-^GHV'.includes(c)){row+=c;if(c==='G'||c==='H')r.gates.push({x:r.ox+x,y:r.oy+y,c});continue}
       row+='.';
-      if('hdack'.includes(c))r.spawns.push({type:{h:'husk',d:'hound',a:'archer',c:'crow',k:'knight'}[c],x:wx,y:wy});
+      if('hdackgwe'.includes(c))r.spawns.push({type:{h:'husk',d:'hound',a:'archer',c:'crow',k:'knight',g:'dawnguard',w:'warden',e:'wisp'}[c],x:wx,y:wy});
       else if(c==='P')r.start={x:wx,y:wy};
       else if(c==='S')r.shrine={x:wx,y:wy};
       else if(c==='n')r.npcList.push({id:(d.npcs||[])[ni++],x:wx,y:wy});
@@ -856,6 +985,12 @@ const AREAS={
   pal:{ol:'#030809',deep:'#071112',dark:'#142a2b',base:'#22403f',light:'#33605c',hi:'#4a807a',top:'#4fa36a',top2:'#2f7050',moss:'#3a8a5a',plank:'#3e3428'}},
  mill:{sky:['#100716','#542a52'],fog:'#5c2e5e',sil:'#0e0612',dark:.28,parts:'motes',music:'mill',ray:'rgba(220,150,255,.05)',
   pal:{ol:'#080409',deep:'#100a12',dark:'#241a28',base:'#3a2e40',light:'#56445c',hi:'#725c78',top:'#7a6a3a',top2:'#55482a',moss:'#5a5a3a',plank:'#523a28'}},
+ chapel:{sky:['#0c0806','#3a2416'],fog:'#4a2e1c',sil:'#0a0604',dark:.45,parts:'dust',music:'chapel',ray:'rgba(255,190,110,.07)',
+  pal:{ol:'#070504',deep:'#0e0a08',dark:'#221812',base:'#3a2a1e',light:'#54402c',hi:'#6e563c',top:'#7a6440',top2:'#56462e',moss:'#5a4a2e',plank:'#4a3424'}},
+ camp:{sky:['#1a1e30','#d89a6a'],fog:'#8a6a6a',sil:'#14141e',dark:.05,parts:'ash',music:'camp',ray:'rgba(255,220,170,.08)',
+  pal:{ol:'#0a0a0e',deep:'#12121a',dark:'#262634',base:'#3c3c4e',light:'#56566a',hi:'#727088',top:'#7a7a46',top2:'#545432',moss:'#5e6a3a',plank:'#4a3a2c'}},
+ bridge:{sky:['#0e141e','#5a6a7e'],fog:'#6a7684',sil:'#0c1016',dark:.15,parts:'mist',music:'bridge',ray:'rgba(200,220,255,.06)',
+  pal:{ol:'#06080a',deep:'#0c1014',dark:'#1c232c',base:'#2e3844',light:'#46525e',hi:'#626e7a',top:'#6a7a6a',top2:'#4a5a4c',moss:'#4e6a52',plank:'#4a3e30'}},
  road:{sky:['#1a2833','#a8b4b0'],fog:'#7f9294',sil:'#1a2228',dark:.04,parts:'mist',music:'road',ray:'rgba(255,240,220,.06)',
   pal:{ol:'#070a0b',deep:'#0e1314',dark:'#202a2b',base:'#36433f',light:'#4f615a',hi:'#6a8076',top:'#6a8a5a',top2:'#4a6a44',moss:'#5a7a52',plank:'#4a3e30'}}
 };
@@ -931,6 +1066,27 @@ function buildBG(area){if(BG[area])return BG[area];const A=AREAS[area],W=1024,H=
   layer(.04,.85,(g,c)=>{g.fillStyle=mixC(F,'#ffffff',.15);g.fillRect(0,250,W,H);castleSil(g,780,250,.9,c,'#ffc080');for(let i=0;i<5;i++){const x=i*200+60,h=30+hash2(i,4)*50;g.fillStyle=c;g.fillRect(x,250-h,10,h);g.beginPath();g.moveTo(x-4,250-h);g.lineTo(x+5,250-h-20);g.lineTo(x+14,250-h);g.fill()}});
   layer(.3,.5,(g,c)=>{g.fillStyle=c;for(let i=0;i<4;i++){const x=i*256+70;g.fillRect(x,220,18,120);g.fillRect(x-5,214,28,8)}g.fillStyle=mixC(F,'#ffffff',.3);for(let i=0;i<30;i++)g.fillRect(hash2(i,1)*W,264+hash2(i,2)*60,20+hash2(i,3)*40,1)});
   layer(.6,.2,(g,c)=>{g.fillStyle=c;for(let x=0;x<W;x+=3){const h=5+hash2(x,6)*20;g.fillRect(x,336-h,1,h)}});
+ }else if(area==='chapel'){
+  // tall arched windows lit amber from within, a colonnade, censers on chains
+  layer(.06,.8,(g,c)=>{g.fillStyle=c;g.fillRect(0,0,W,H);g.globalCompositeOperation='destination-out';for(let i=0;i<4;i++){const x=i*256+90;g.beginPath();g.moveTo(x,300);g.lineTo(x,130);g.quadraticCurveTo(x+38,60,x+76,130);g.lineTo(x+76,300);g.fill()}
+   g.globalCompositeOperation='source-over';for(let i=0;i<4;i++){const x=i*256+90,gr=g.createLinearGradient(0,90,0,300);gr.addColorStop(0,'rgba(255,170,90,.55)');gr.addColorStop(1,'rgba(120,50,20,.15)');g.fillStyle=gr;g.beginPath();g.moveTo(x,300);g.lineTo(x,130);g.quadraticCurveTo(x+38,60,x+76,130);g.lineTo(x+76,300);g.fill();
+    g.fillStyle=c;g.fillRect(x+36,90,4,210);g.fillRect(x,190,76,4);g.beginPath();g.arc(x+38,150,14,0,7);g.lineWidth=3;g.strokeStyle=c;g.stroke()}});
+  layer(.25,.5,(g,c)=>{g.fillStyle=c;for(let i=0;i<5;i++){const x=i*205+30;g.fillRect(x,0,30,H);g.fillRect(x-8,60,46,10);g.fillRect(x-8,300,46,12);g.fillStyle=mixC(c,'#ffb060',.35);for(let k=0;k<3;k++)g.fillRect(x+40+k*6,286-k*3,2,10);g.fillStyle=c}});
+  layer(.55,.22,(g,c)=>{g.strokeStyle=c;g.fillStyle=c;for(let i=0;i<5;i++){const x=hash2(i,31)*W,l=60+hash2(i,32)*110;g.lineWidth=1.5;g.beginPath();g.moveTo(x,0);g.lineTo(x,l);g.stroke();g.beginPath();g.ellipse(x,l+8,9,8,0,0,7);g.fill();g.fillStyle='rgba(255,150,70,.45)';g.fillRect(x-5,l+8,10,2);g.fillStyle=c}});
+ }else if(area==='camp'){
+  // dawn over the March: far peaks and the Prince's castle, tents and sun banners on the hill
+  layer(.04,.85,(g,c)=>{ridge(g,W,250,70,170,c,13);castleSil(g,820,236,.8,mixC(c,S,.3),'#ffc080');g.fillStyle='rgba(255,220,170,.5)';g.beginPath();g.arc(300,250,40,Math.PI,0);g.fill()});
+  layer(.16,.65,(g,c)=>{ridge(g,W,290,40,110,c,14)});
+  layer(.34,.42,(g,c)=>{for(let i=0;i<5;i++){const x=i*210+40+hash2(i,6)*50,w=70+hash2(i,7)*30,h=46+hash2(i,8)*12,b=328;g.fillStyle=c;g.beginPath();g.moveTo(x,b);g.lineTo(x+w*.5,b-h);g.lineTo(x+w,b);g.fill();
+    g.fillStyle=mixC(c,'#000',.35);g.beginPath();g.moveTo(x+w*.42,b);g.lineTo(x+w*.5,b-h*.55);g.lineTo(x+w*.58,b);g.fill();g.fillStyle=c;g.fillRect(x+w*.5-1,b-h-14,2,16);
+    if(i%2===0){const bx=x+w+20;g.fillRect(bx,b-96,3,96);g.fillStyle='#2c3a5a';g.fillRect(bx+3,b-94,22,34);g.fillStyle='#d9b45a';g.beginPath();g.arc(bx+14,b-78,6,0,7);g.fill();g.fillStyle=c}}
+   g.fillStyle=c;for(let x=0;x<W;x+=2){const h=4+hash2(x,15)*12;g.fillRect(x,336-h,1,h)}});
+  layer(.7,.08,(g,c)=>{for(let i=0;i<3;i++)tree(g,140+i*360+hash2(i,16)*60,350,150+hash2(i,17)*50,c,i+40,null)});
+ }else if(area==='bridge'){
+  // a gorge: far cliffs, a misty river, the bridge's own arches marching into the fog
+  layer(.05,.85,(g,c)=>{ridge(g,W,230,110,140,c,17);g.fillStyle=mixC(F,'#ffffff',.2);g.globalAlpha=.5;g.fillRect(0,300,W,40);g.globalAlpha=1;for(let i=0;i<3;i++){const x=hash2(i,18)*W;g.fillStyle=mixC(F,'#ffffff',.35);g.fillRect(x,120,3,190)}});
+  layer(.2,.6,(g,c)=>{g.fillStyle=c;g.fillRect(0,150,W,12);for(let i=0;i<5;i++){const x=i*205;g.fillRect(x+80,150,26,H);g.beginPath();g.moveTo(x,162);g.quadraticCurveTo(x+40,230,x+80,162);g.lineTo(x+80,170);g.quadraticCurveTo(x+40,236,x,170);g.fill()}});
+  layer(.45,.3,(g,c)=>{g.fillStyle=c;for(let i=0;i<4;i++){const x=hash2(i,21)*W;g.fillRect(x,0,8,H);g.fillRect(x-16,0,40,24)}g.strokeStyle=c;g.lineWidth=2;for(let i=0;i<6;i++){const x=hash2(i,22)*W;g.beginPath();g.moveTo(x,0);g.quadraticCurveTo(x+40,90,x+80,0);g.stroke()}});
  }
  BG[area]={layers:L};return BG[area]}
 const SKY={};
@@ -1250,6 +1406,29 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
   const base=sw?-1.7:lerp(-2.8,-.7,(f+1)/2),spread=sw?.12:.24;
   for(let i=0;i<5;i++)strand(1.2,-6,base+.25+(i-2)*spread,8.4-i*.7,2.4,'#0e0b12',-.3,4);  // far wing
   for(let i=0;i<5;i++)strand(-.6,-5.6,base+(i-2)*spread,9.4-i*.8,2.6,i%2?'#3a3048':body,-.3,4);break}
+ case 'dawnguard':{const ph=t*5,w=st==='chase'&&Math.abs(e.vx)>4,lunge=st==='lunge',lw=st==='lungeW',stg=st==='stagger';let spA=-.3,armF=[.6,1.1],lean=.14;
+  if(wind){armF=[.3,1.6];spA=-.25;lean=-.05}else if(st==='attack'||lunge){armF=[1.6,0];spA=0;lean=lunge?.45:.3}else if(lw){armF=[.9,.9];spA=-.1;lean=.35}
+  const P={k:1.08,bob:w?-Math.abs(Math.sin(ph))*.8:0,lean,legF:lw?[.9,1.1]:w?[Math.sin(ph)*.5,.4+Math.max(0,-Math.cos(ph))*.5]:[.35,.3],legB:lw?[-.6,.5]:w?[Math.sin(ph+3)*.5,.4]:[-.4,.3],armF,armB:stg?[.2,.3]:[1.3,.5],shieldFront:!stg,
+   head:()=>{blob([-2.6,-1,-2.9,-5.4,0,-7.2,3.1,-6.4,3.8,-3.4,3,-.6],'#8a8478');circ(1.9,-3.8,1.1,'#1e1812');glow(1.9,-3.8,1,.8,'255,140,50');R(1.2,-1.2,2.2,.7,'#4e463e');
+    ctx.fillStyle='#6a7080';ctx.beginPath();ctx.ellipse(.4,-5.6,5.6,1.3,-.08,0,7);ctx.fill();blob([-3.4,-5.6,-3,-8.6,.6,-9.8,4,-8.4,4.2,-5.6],'#5a6070');R(-1,-9.6,2.4,1,'#4a4e5a');circ(.3,-10.4,1,'#b8902a')},
+   backItem:h=>{ctx.save();ctx.translate(h[0]+2,h[1]-3);circ(0,0,6.6,'#26282e');circ(0,0,5.6,'#a8842a');for(let i=0;i<6;i++){const a=i*1.05;R(Math.cos(a)*3.6-.4,Math.sin(a)*3.6-.4,.8,.8,'#f0d27a')}circ(0,0,1.8,'#f0d27a');
+    for(let i=0;i<4;i++)circ(hash2(i,3)*8-4,hash2(i,4)*8-4,.7+hash2(i,5)*.6,'#5a4416');ctx.restore()},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);weaponShape('spear',spA,20);ctx.restore()}};
+  const H=humanoid(P,{limb:'#5a6070',limbDk:'#40444f',body:'#4e5462',bodyDk:'#383c47',bodyHi:'#8a90a0',tabard:'#2c3a5a',belt:'#3a2a1a',buckle:'#b8902a',hand:'#8a8478',fore:'#5a6070',shin:'#5a6070',boot:'#26282e'});
+  for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.4:-.6),H.hip[1]+.4,(i?.05:-.25)-lean*.6+Math.sin(T0*3+i*2)*.1,6.4,2.8,i?'#2c3a5a':'#22304a',.1,4);break}
+ case 'warden':{const aim=st==='aim',k2=aim?Math.min(1,e.t/.85):0,kick=st==='kick',kw=st==='kickW',stg=st==='stagger';
+  const P={k:1.1,bob:0,lean:kick?-.12:aim?.08:.04,legF:kick?[1.45,.1]:kw?[.6,.9]:[.3,.3],legB:[-.35,.3],armF:aim?[1.55,.05]:[.8,1.2],armB:aim?[1.45,.4]:[1.1,1.1],
+   head:()=>{npcFace('#b8a090','#90786a');R(1.6,-4.6,2.2,1.4,'#1c1416');glow(2.4,-4,.7,.7,'255,80,50');ctx.fillStyle='#3a3f4a';ctx.beginPath();ctx.ellipse(.6,-6.2,7,1.5,-.06,0,7);ctx.fill();
+    blob([-3.2,-6.2,-2.8,-9.2,.6,-10.4,3.8,-9,4,-6.2],'#4a505e');R(-.4,-8.6,2,1.6,'#c8a03a')},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);ctx.rotate(aim?0:.35);R(-4,-1,13,2,'#4a3424');R(-4,-1,13,.6,'#6a4a30');ctx.strokeStyle='#5a5f6b';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(7,-6);ctx.quadraticCurveTo(9,0,7,6);ctx.stroke();
+    ctx.strokeStyle='#d8d0c0';ctx.lineWidth=.4;ctx.beginPath();ctx.moveTo(7,-6);ctx.lineTo(7-3*(1-k2),0);ctx.lineTo(7,6);ctx.stroke();if(aim){R(-2,-.6,12,1,'#5a5048');poly([10,-1.4,12.6,-.1,10,1.2],'#c8c8d0');if(k2>.75)glow(12.6,0,1.6,1,'255,230,200')}ctx.restore()}};
+  humanoid(P,{limb:'#3e3236',limbDk:'#2c2226',body:'#4a3a3a',bodyDk:'#352828',bodyHi:'#6a5050',belt:'#2a1a12',buckle:'#c8a03a',hand:'#3b3f4a',fore:'#3b3f4a',shin:'#3b3f4a',boot:'#22252c',pauldron:'#4a505e'});
+  if(!stg){ctx.save();ctx.translate(10,0);ctx.rotate(-.05);blob([-3,-1,-3.4,-19,4.6,-20,5,-1],'#2a2228');blob([-2.2,-2,-2.6,-18,3.8,-19,4.2,-2],'#6e1b24');R(-1.6,-19.2,6,1,'#c8a03a');
+   R(-.2,-12,3,2.2,'#d8b860');strand(0,-12,-2.6,3.6,1.1,'#d8b860',.9,3);strand(2.6,-12,2.6,3.6,1.1,'#d8b860',-.9,3);R(.6,-9.9,1.4,3.4,'#d8b860');R(-6,-5,6,1,'#3a2a1a');ctx.restore()}break}
+ case 'wisp':{const fl=st==='flare',k2=fl?Math.min(1,e.t/.75):0,sh=fl?Math.sin(T0*60)*k2*1.2:0,r=3.6+k2*2.8;ctx.translate(sh,-5+Math.sin(T0*3+e.x)*1);
+  ctx.globalCompositeOperation='lighter';for(let i=0;i<5;i++){const a=Math.PI+Math.sin(T0*6+i*1.3)*.5+(i-2)*.25;strand(0,1,a,7+Math.sin(T0*9+i)*2+k2*4,4.4-i*.3,i%2?'#ff6a1a':'#ffa040',Math.sin(T0*5+i)*.5,4)}
+  circ(0,0,r+3,`rgba(255,120,40,${.25+k2*.3})`);circ(0,0,r,fl&&Math.floor(T0*20)%2?'#fff4e0':'#ffb050');circ(0,-.4,r*.55,'#fff0c8');ctx.globalCompositeOperation='source-over';
+  R(-1.6,-1.2,1,1.3,'#5a1a08');R(.8,-1.2,1,1.3,'#5a1a08');if(fl)R(-.8,1,1.6,.8,'#5a1a08');break}
  case 'knight':{const k=1.22,ph=t*6,run=st==='chase'||st==='charge',stg=st==='stagger',q=Math.min(1,e.t/0.14),
    sweepW=st==='sweepW',sweep=st==='sweep',bashW=st==='bashW',bash=st==='bash',chg=st==='charge'||st==='chargeW';
   let spA=-.3,armF=[.6,1.1],armB=[1.3,.5],lean=.05;
@@ -1270,7 +1449,7 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
   const H=humanoid(P,{limb:'#3b3f4a',limbDk:'#2a2d36',body:'#4a4f5c',bodyDk:'#353944',bodyHi:'#8a90a4',tabard:'#7a1b24',belt:'#2a1a12',buckle:'#b8902a',pauldron:'#5a6070',hand:'#3b3f4a',fore:'#4a505c',shin:'#4a505c',boot:'#22252c'});
   for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.6:-.6)*k,H.hip[1]+.4,(i?.05:-.25)-lean*.6+Math.sin(T0*3+i*2)*.08-(run?.25:0),7*k,3*k,i?'#7a1b24':'#5a141c',.1,4);
   break}
- }ctx.restore()},{flash:e.flash>0});
+ }ctx.restore()},{flash:e.flash>0,rim:e.type!=='wisp',ol:e.type==='wisp'?'#3a0a04':undefined});
  if(e.hp<e.maxHp&&!e.dead){const w=18,yb=e.y-(e.type==='knight'?19:12);R(e.cx-w/2-.5,yb-.5,w+1,3,'#0a0406');R(e.cx-w/2,yb,w,2,'#3a0a0e');R(e.cx-w/2,yb,w*e.hp/e.maxHp,2,'#c0303a')}
  if(e.burn>0&&Math.random()<.4)Parts.add(e.cx+rand(-4,4),e.cy+rand(-6,6),{c:pick(['#ff8a2a','#ffd080']),vy:-30,life:.3,s:1})}
 
@@ -1298,6 +1477,14 @@ function drawNPC(n,t){const face=G.player&&G.player.cx<n.x?-1:1,T0=G.time;
   tseg(-6,-12,-.2,5,2.6,2,'#2c3a5a');ctx.restore()});return}
  sprite(n.x,n.y,56,52,()=>{ctx.save();ctx.translate(n.x,n.y);ctx.scale(face,1);const br=Math.sin(t*1.6+n.x)*.4;
   const base={k:1,bob:br,lean:.04,legF:[.12,.15],legB:[-.12,.15],armF:[.3,.5],armB:[-.1,.5]};
+  if(n.id==='agna'){const fl=Math.sin(t*9)*.4;   // Sister Agna: blind, hunched, a candle in her hand
+   const H=humanoid(Object.assign(base,{robe:1,lean:.2,armF:[1.25,1.25],armB:[.6,.7],
+    cape:(nk,sh)=>{blob([nk[0]-4.6,nk[1]+.4,nk[0]-1.4,nk[1]-1.4,nk[0]+1,nk[1]+1.6,nk[0]-3.4,nk[1]+5],'#2e2e3a')},
+    head:()=>{blob([-4.6,-1,-5,-6.6,-1.8,-10,2.4,-9.6,4.6,-6.6,4.4,-2,1,.8],'#3a3a48');npcFace('#d8c4b0','#b09a88',{old:1});
+     ctx.strokeStyle='#e8e2d6';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(-2.6,-1.6);ctx.quadraticCurveTo(-3.4,-7.4,.6,-8.2);ctx.quadraticCurveTo(3.6,-8,3.8,-5.6);ctx.stroke();R(-.6,-5.2,4.8,1.5,'#ece6da');R(-2.4,-5,2,1,'#d8d0c4')},
+    frontItem:h=>{R(h[0]-.8,h[1]-5.4,1.6,5.6,'#e8dcc0');R(h[0]-1.6,h[1],3.2,.8,'#8a7a5a');ctx.globalCompositeOperation='lighter';ctx.fillStyle='#ff9a3a';ctx.beginPath();ctx.ellipse(h[0],h[1]-7+fl*.2,1.1,2+fl*.3,0,0,7);ctx.fill();circ(h[0],h[1]-6.6,.6,'#fff0c0');circ(h[0],h[1]-6.6,3,'rgba(255,170,80,.2)');ctx.globalCompositeOperation='source-over'}}),
+    {limb:'#3a3a48',limbDk:'#2a2a36',body:'#3e3e4e',bodyDk:'#2c2c3a',bodyHi:'#5a5a6e',robe:'#3a3a48',robeDk:'#2a2a36',belt:'#8a7a5a',hand:'#d8c4b0',fore:'#3e3e4e',armUp:'#3e3e4e'});
+   for(let i=0;i<6;i++)circ(H.hip[0]+1+i*.5,H.hip[1]+1+i*1.3,.55,i===5?'#c8a040':'#6a5a4a')}
   if(n.id==='halvard'){const sw=Math.sin(t*1.3);
    const H=humanoid(Object.assign(base,{robe:1,lean:.1,armF:[1.2+sw*.12,.9],armB:[.2,.4],
     cape:(nk,sh)=>{blob([nk[0]-4,nk[1]+.4,nk[0]-1,nk[1]-1.4,nk[0]+1,nk[1]+.8,nk[0]-2.4,nk[1]+3],'#46361f')},
@@ -1361,6 +1548,11 @@ function drawLore(o,t){const k=(LORE_META[o.id]||['','sign'])[1];sprite(o.x,o.y,
  case 'sign':R(-1,-20,2,20,'#3a2a1c');ctx.fillStyle='#c8b890';ctx.beginPath();ctx.roundRect(-6,-20,12,10,1);ctx.fill();R(-4,-17,8,.8,'#6a5a40');R(-4,-15,6,.8,'#6a5a40');R(-4,-13,7,.8,'#6a5a40');break;
  case 'mask':ctx.save();ctx.translate(0,-3);ctx.rotate(-.35);blob([-4,-1,-3.6,-4.2,0,-5.4,3.6,-4.2,4,-1,2.4,2.2,0,3,-2.4,2.2],'#e4dccb');blob([-4,-1,-3.6,-4.2,-1.2,-5.2,-1.6,2.6],'#bfb6a4');
   R(-2.6,-2.2,1.8,1.2,'#1a1010');R(.8,-2.2,1.8,1.2,'#1a1010');R(-2.2,-1.2,1,.5,'#4a2010');R(1.2,-1.2,1,.5,'#4a2010');ctx.restore();R(-7,-1,4,1,'#4a3220');R(4,-1.2,3,1,'#4a3220');break;
+ case 'tent':poly([-13,0,0,-17,13,0],'#7e6e58');poly([0,-17,13,0,4,0],'#5e5040');poly([-3,0,0,-8,3,0],'#1a1410');R(-.5,-21,1,5,'#3a2a1c');R(.5,-21,5,3,'#2c3a5a');circ(3,-19.5,.9,'#d9b45a');
+  ctx.strokeStyle='#4a3a2a';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(-6,-8);ctx.lineTo(-16,0);ctx.moveTo(6,-8);ctx.lineTo(16,0);ctx.stroke();R(-8,-1,3,1,'#3a2a1c');break;
+ case 'urns':R(-12,-1.4,24,1.4,'#3a2a1c');R(-12,-13,24,1.2,'#3a2a1c');for(let i=0;i<4;i++){const x=-9+i*6,h=6+(i%2)*2;ctx.fillStyle=i===2?'#5a4a3a':'#6e5e4a';ctx.beginPath();ctx.ellipse(x,-1.4-h/2,2.4,h/2,0,0,7);ctx.fill();R(x-1.4,-1.6-h,2.8,1,'#4a3a2a');
+   if(i===2){ctx.strokeStyle='#1a1008';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(x-1,-6);ctx.lineTo(x+.4,-4);ctx.lineTo(x-.4,-2.4);ctx.stroke()}else{ctx.globalCompositeOperation='lighter';circ(x,-1.4-h/2,1,'rgba(255,150,60,.35)');ctx.globalCompositeOperation='source-over'}}
+  for(let i=0;i<3;i++){const x=-8+i*8;ctx.fillStyle='#6e5e4a';ctx.beginPath();ctx.ellipse(x,-13-3.4,2.2,3.4,0,0,7);ctx.fill()}break;
  case 'note':R(-4,-2,8,2,'#d8ccb0');R(-3,-3,6,1,'#e8dcc0');R(-2,-2,4,.6,'#6a5a40');break;
  case 'scarecrow':R(-.8,-30,1.6,30,'#4a3424');R(-10,-24,20,1.6,'#4a3424');poly([-6,-24,6,-24,5,-10,-5,-10],'#2c3a5a');R(-1.5,-20,3,3,'#d9b45a');circ(0,-27,3.5,'#a89060');for(let i=0;i<6;i++)R(-8+hash2(i,9)*14,-22+hash2(i,8)*10,2,2.5,'#e8dcc0');break;
  case 'cart':ctx.save();ctx.rotate(-.12);R(-12,-8,20,6,'#4a3424');R(-12,-8,20,1,'#6a4a30');ctx.restore();ctx.strokeStyle='#3a2a1c';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(9,-7,6,0,7);ctx.stroke();R(8.5,-13,1,12,'#3a2a1c');R(3,-7.5,12,1,'#3a2a1c');R(-6,-3,5,3,'#8a7a5a');break;
@@ -1408,7 +1600,7 @@ const WEAPONS={
 };
 const T=id=>!!(G.save&&G.save.talents[id]);
 // Sound tells, played when an enemy starts a move (only if it is within about a screen of the player).
-const CUES={'husk:windup':e=>e.step?SFX.heavy():SFX.groan(),'husk:lungeW':()=>SFX.hiss(),'hound:windup':()=>SFX.snarl(),'hound:snapW':()=>SFX.snarl(),
+const CUES={'dawnguard:windup':()=>SFX.clank(),'dawnguard:lungeW':()=>SFX.groan(),'warden:aim':()=>SFX.creak(),'warden:kickW':()=>SFX.clank(),'wisp:flare':()=>SFX.whine(),'husk:windup':e=>e.step?SFX.heavy():SFX.groan(),'husk:lungeW':()=>SFX.hiss(),'hound:windup':()=>SFX.snarl(),'hound:snapW':()=>SFX.snarl(),
  'archer:windup':()=>SFX.creak(),'archer:volleyW':()=>SFX.creak(true),'crow:windup':()=>SFX.caw(),'knight:windup':()=>SFX.clank(),'knight:sweepW':()=>SFX.rise(),'knight:chargeW':()=>SFX.stamp()};
 class Player{
  constructor(x,y){Object.assign(this,{x:x-5,y:y-24,w:10,h:24,vx:0,vy:0,face:1,onGround:false,state:'normal',t:0,isPlayer:true,soul:0,stCd:0,inv:0,coyote:0,jumps:0,airDash:true,
@@ -1552,10 +1744,10 @@ class Player{
   if(this.state==='block'&&front&&!o.unblock){
    const win=(.17+(T('o4')?.08:0))*(SET.parryWide?1.6:1);
    if(this.blockT<=win){SFX.parry();G.hitstop=.11;G.slowT=.12;G.addShake(3);this.parryFx=.3;this.soul=Math.min(100,this.soul+15);this.blockT=0;
-    if(T('o2'))this.ripT=1.6;if(T('o4'))this.hp=Math.min(this.maxHp(),this.hp+this.maxHp()*.08);
+    if(G.save.oathEmber)this.st=Math.min(this.maxSt(),this.st+12);if(T('o2'))this.ripT=1.6;if(T('o4'))this.hp=Math.min(this.maxHp(),this.hp+this.maxHp()*.08);
     Parts.burst(this.cx+this.face*8,this.cy-4,16,{c:['#fff6e0','#ffd080','#ffffff'],sp0:60,sp1:180,l0:.12,l1:.3,keep:1});if(src&&src.parried)src.parried(this);
     G.ftxt.push({x:this.cx,y:this.y-6,text:'PARRY',t:0,c:'#fff0c0'});return 'parry'}
-   this.useSt(dmg*1.1*(T('o1')?.7:1));this.hp-=Math.round(dmg*.12);this.vx=-this.face*110*kb;SFX.clang();G.addShake(2);
+   this.useSt(dmg*1.1*(T('o1')?.7:1)*(G.save.oathEmber?.8:1));this.hp-=Math.round(dmg*.12);this.vx=-this.face*110*kb;SFX.clang();G.addShake(2);
    Parts.burst(this.cx+this.face*8,this.cy-4,8,{c:['#fff0c0','#ffb060'],sp0:40,sp1:120,l0:.1,l1:.25});
    if(this.st<=0){this.state='hurt';this.t=0;this.hurtDur=.65;SFX.heavy();G.ftxt.push({x:this.cx,y:this.y-6,text:'GUARD BROKEN',t:0,c:'#ff8a6a'})}
    if(this.hp<=0){this.hp=0;this.die()}return 'block'}
@@ -1577,7 +1769,10 @@ const EDEF={
  hound:{w:18,h:11,hp:30,spd:120,sight:170,dmg:13,shards:11},
  archer:{w:10,h:22,hp:30,spd:42,sight:230,dmg:12,shards:16},
  crow:{w:12,h:8,hp:14,spd:155,sight:170,dmg:10,shards:6,fly:true},
- knight:{w:12,h:26,hp:95,spd:44,sight:170,dmg:20,shards:42,heavy:true}
+ knight:{w:12,h:26,hp:95,spd:44,sight:170,dmg:20,shards:42,heavy:true,guard:true},
+ dawnguard:{w:11,h:24,hp:80,spd:32,sight:160,dmg:17,shards:34,heavy:true,guard:true},   // Fallen Dawnguard: shield up, spear
+ warden:{w:12,h:24,hp:66,spd:28,sight:250,dmg:14,shards:38,heavy:true,guard:true,pavise:true}, // Toll-Warden: crossbow behind a pavise (blocks arrows too)
+ wisp:{w:10,h:10,hp:14,spd:40,sight:170,dmg:20,shards:12,fly:true}                    // Ember Wisp: drifts close, flares, bursts
 };
 class Enemy{
  constructor(type,x,y,key){const D=EDEF[type];Object.assign(this,{type,key,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,state:'idle',t:rand(0,1),flash:0,dead:false,
@@ -1585,7 +1780,7 @@ class Enemy{
  get cx(){return this.x+this.w/2} get by(){return this.y+this.h} get cy(){return this.y+this.h/2}
  parried(){this.stunT=1.1;this.state='stagger';this.t=0;this.vx=-this.face*90;this.flash=.15;this.guard=0}
  hurt(dmg,dir,o={}){if(this.dead)return 'none';
-  if(this.type==='knight'&&this.stunT<=0&&this.state!=='stagger'&&!o.brk&&dir===-this.face&&!o.proj&&!o.noStagger){this.guard-=dmg;this.vx=dir*50;this.aggro=true;
+  if(this.D.guard&&this.stunT<=0&&this.state!=='stagger'&&!o.brk&&dir===-this.face&&(!o.proj||this.D.pavise)&&!o.noStagger){this.guard-=dmg;this.vx=dir*50;this.aggro=true;
    Parts.burst(this.cx+this.face*7,this.cy-4,8,{c:['#fff0c0','#ffb060'],sp0:40,sp1:120,l0:.1,l1:.25});
    if(this.guard<=0){this.state='stagger';this.t=0;this.stunT=1;this.guard=40;SFX.heavy()}return 'block'}
   this.hp-=dmg*(this.stunT>0?1.4:1);this.flash=.12;this.aggro=true;
@@ -1594,6 +1789,7 @@ class Enemy{
   if(!this.D.heavy||o.brk){this.vx=dir*(this.D.fly?150:115);if(this.state!=='leap'||o.brk){this.state='stagger';this.t=0;if(this.D.fly)this.vy=-40}}
   return 'hit'}
  kill(){this.dead=true;SFX.kill();Parts.burst(this.cx,this.cy,24,{c:['#3a2a2a','#6a5a4a','#ff8a2a','#1a1010'],sp0:20,sp1:120,g:150,l0:.3,l1:.8,s:2,keep:1});
+  if(this.type==='wisp')for(let i=0;i<8;i++)Parts.add(this.cx+rand(-2,2),this.cy-i*3,{c:pick(['#fff0c0','#ffd080']),vy:-60-i*12,life:.9,s:1});  // the spark rises, briefly
   if(!this.summon){G.save.killed[this.key]=true;G.addShards(this.D.shards,this.cx,this.cy)}if(G.save.seen)G.save.seen[this.type]=1}
  update(dt){if(this.dead){this.gone=true;return}const p=G.player,D=this.D;this.anim+=dt;this.t+=dt;if(this.flash>0)this.flash-=dt;if(this.cd>0)this.cd-=dt;
   if(this.burn>0){this.burn-=dt;this.bt-=dt;if(this.bt<=0){this.bt=.5;this.hurt(5,0,{noStagger:1});if(this.dead)return}}
@@ -1659,6 +1855,37 @@ class Enemy{
     if(this.again===true&&!this.hitDone){this.again=2;this.vy=-60;this.go('windup')}else{this.go('rise');this.again=false}}}
   else if(s==='rise'){this.vx=approach(this.vx,0,300*dt);this.vy=-70;if(this.t>0.6||this.y<this.homeY){this.state='idle';this.cd=rand(.8,1.8);this.homeY=clamp(p.y-50,roomBounds(G.room).y+20,p.y-30)}}
   else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,0,300*dt);if(this.t>0.35){this.go('rise')}}}
+ ai_dawnguard(dt,dx,adx,face,p){const s=this.state;if(this.guard<40)this.guard=Math.min(40,this.guard+6*dt);
+  if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
+  else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
+   if(adx<40&&this.cd<=0){this.vx=0;this.combo=Math.random()<.45?2:1;this.go('windup');return}
+   if(adx>70&&adx<130&&this.cd<=0&&this.onGround&&Math.random()<dt*.8){this.vx=0;this.go('lungeW');return}
+   if(adx>30)this.walk(this.face,this.D.spd);else this.vx=0}
+  else if(s==='windup'){this.vx=0;if(this.t>.5){this.go('attack');this.safeDash(this.face,120);SFX.thrust()}}
+  else if(s==='attack'){this.vx=approach(this.vx,0,500*dt);this.strike({x:this.face>0?this.cx:this.cx-36,y:this.y+7,w:36,h:10},this.D.dmg);if(this.t>.16){if(--this.combo>0){face();this.go('windup',.22)}else this.go('recover')}}
+  else if(s==='lungeW'){this.vx=0;face();if(this.t>.6){this.go('lunge');SFX.dash()}}
+  else if(s==='lunge'){this.safeDash(this.face,260);this.strike({x:this.face>0?this.cx:this.cx-34,y:this.y+7,w:34,h:10},Math.round(this.D.dmg*1.2));if(this.t>.42||this.vx===0||this.hitDone){this.vx=0;this.go('recover',-.25)}}
+  else if(s==='recover'){this.vx=approach(this.vx,0,800*dt);if(this.t>.65){this.state='chase';this.cd=rand(.5,1.1)}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);if(this.t>.6)this.state='chase'}}
+ ai_warden(dt,dx,adx,face,p){const s=this.state;if(this.guard<40)this.guard=Math.min(40,this.guard+5*dt);if(this.cd2>0)this.cd2-=dt;
+  if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
+  else if(s==='chase'){face();this.vx=0;if(!this.aggro){this.state='idle';return}
+   if(adx<34&&!(this.cd2>0)){this.go('kickW');return}
+   if(this.cd<=0&&adx<250&&Math.abs(p.cy-this.cy)<60)this.go('aim')}
+  else if(s==='aim'){face();this.vx=0;if(this.t>.85){G.proj.push({x:this.cx+this.face*8,y:this.y+8,w:10,h:2,vx:this.face*320,vy:0,g:0,dmg:this.D.dmg,life:1.6,friendly:false,kind:'bolt'});SFX.bow();this.go('reload')}}
+  else if(s==='reload'){if(this.t>.9){this.state='chase';this.cd=rand(1,1.6)}}
+  else if(s==='kickW'){this.vx=0;face();if(this.t>.32){this.go('kick');SFX.heavy()}}
+  else if(s==='kick'){this.strike({x:this.face>0?this.cx:this.cx-20,y:this.y+10,w:20,h:12},10);if(this.t>.2){this.cd2=1.4;this.go('reload',.3)}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);if(this.t>.6)this.state='chase'}}
+ ai_wisp(dt,dx,adx,face,p){const s=this.state,dy=p.cy-this.cy,d=Math.hypot(dx,dy);
+  if(s==='idle'){this.vx=approach(this.vx,0,100*dt);this.vy=Math.sin(this.anim*2)*8+(this.homeY-this.y)*1.2;if(this.aggro)this.state='chase'}
+  else if(s==='chase'){if(!this.aggro){this.state='idle';return}face();const a=Math.atan2(dy,dx);
+   this.vx=approach(this.vx,Math.cos(a)*this.D.spd+Math.sin(this.anim*3)*14,120*dt);this.vy=approach(this.vy,Math.sin(a)*this.D.spd+Math.cos(this.anim*2.4)*10,120*dt);
+   if(d<44&&this.cd<=0)this.go('flare')}
+  else if(s==='flare'){this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,0,300*dt);if(this.t>.75){
+    if(!p.dead&&ov({x:this.cx-28,y:this.cy-28,w:56,h:56},p))p.takeHit(this.D.dmg,this.cx,1.2,this);SFX.fire();G.addShake(3);
+    Parts.burst(this.cx,this.cy,26,{c:['#ff8a2a','#ffd080','#fff0c0'],sp0:40,sp1:170,l0:.2,l1:.6,s:2});G.save.killed[this.key]=true;this.dead=true}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,0,300*dt);if(this.t>.35)this.state='chase'}}
  ai_knight(dt,dx,adx,face,p){const s=this.state;if(this.guard<40&&s!=='windup')this.guard=Math.min(40,this.guard+8*dt);
   if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
   else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
@@ -1692,6 +1919,7 @@ function updateProj(dt){const p=G.player;
  G.proj=G.proj.filter(q=>q.life>0)}
 function drawProj(t){for(const q of G.proj){const x=Math.round(q.x),y=Math.round(q.y);
  if(q.kind==='arrow'){ctx.save();ctx.translate(x+q.w/2,y+1);ctx.rotate(Math.atan2(q.vy,q.vx));R(-6,0,10,1,q.friendly?'#e8dcc0':'#b8a888');R(3,-1,3,3,'#d8d8e0');R(-7,-1,2,3,'#8a2a2a');ctx.restore()}
+ else if(q.kind==='bolt'){ctx.save();ctx.translate(x+q.w/2,y+1);ctx.rotate(Math.atan2(q.vy,q.vx));R(-6,-.5,12,1.2,q.friendly?'#e8dcc0':'#5a5048');poly([6,-1.8,9.5,0,6,1.8],'#c8c8d0');R(-7,-1.4,2,2.8,'#7a1b24');ctx.restore()}
  else if(q.kind==='sheep'){const b=Math.abs(Math.sin((q.t||0)*18+q.ph))*2,d=q.vx>0?1:-1;ctx.save();ctx.translate(x+7,y+13);ctx.scale(d,1);ctx.globalCompositeOperation='lighter';
   for(let i=0;i<4;i++){const f=Math.sin((q.t||0)*30+i*2)*1.5;R(-7+i*3,-15-f-b,2,6+f,i%2?'#ff6a1a':'#ffb040')}ctx.globalCompositeOperation='source-over';
   circ(-1,-7-b,5.2,'#3a2a22');circ(-3,-8-b,3.6,'#d8ccb4');circ(1,-8.4-b,3.4,'#e8dcc4');circ(-1,-6-b,3.4,'#cfc2a8');circ(5,-8.4-b,2.4,'#2a1e18');R(6,-9-b,.8,.8,'#ffb040');
@@ -1709,6 +1937,7 @@ function updateHaz(dt){const p=G.player;
   if(active&&!p.dead&&ov(h,p)&&!h.hit){if(p.takeHit(h.dmg,h.x+h.w/2,1,null,{unblock:true}))h.hit=!h.multi}
   if(h.kind==='fire'&&h.hit&&h.multi)h.hit=false;
   if(active&&h.kind==='ember'&&!h.boomed){h.boomed=true;SFX.fire();Parts.burst(h.x+h.w/2,h.y+h.h,14,{c:['#ff8a2a','#ffd080','#ff4a1a'],sp0:30,sp1:120,a0:Math.PI,a1:Math.PI*2,g:300})}
+  if(active&&h.kind==='bolt'&&!h.boomed){h.boomed=true;SFX.thrust()}
   if(active&&h.kind==='rock'&&!h.boomed){h.boomed=true;SFX.boom();G.shake=Math.max(G.shake,3);Parts.burst(h.x+h.w/2,h.y+h.h,12,{c:['#4a4038','#6a5a4a'],sp0:30,sp1:100,a0:Math.PI,a1:Math.PI*2,g:400})}
   if(h.kind==='root'&&active&&!h.boomed){h.boomed=true;SFX.magic()}
   if(h.t>h.warn+h.act)h.done=true}
@@ -1723,6 +1952,7 @@ function drawHaz(t){for(const h of G.haz){const x=Math.round(h.x),y=Math.round(h
   for(let i=0;i<4;i++)strand(-4.5+i*3,-8.5,Math.PI+(i-1.5)*.22,hh*.4,3,i%2?'#3a1a4a':'#4a2260',(i-1.5)*-.5,4);strand(6,-4,Math.PI*.62,hh*.22,2.6,'#3a1a4a',-.6,3);
   ctx.globalCompositeOperation='lighter';circ(0,-5,5,'rgba(176,112,255,.25)');ctx.globalCompositeOperation='source-over';ctx.restore()}
  else if(h.kind==='ember'){ctx.globalCompositeOperation='lighter';const fy=y-120+Math.min(1,k*5)*120;R(x+h.w/2-3,fy,6,h.h,'#ff6a1a');R(x+h.w/2-1,fy,2,h.h,'#fff0c0');ctx.globalCompositeOperation='source-over'}
+ else if(h.kind==='bolt'){const fy=y-130+Math.min(1,k*6)*130;R(x+3,fy,1.4,h.h,'#5a5048');poly([x+1.4,fy+h.h-3,x+3.7,fy+h.h+2,x+6,fy+h.h-3],'#c8c8d0');R(x+1.6,fy,4,2,'#7a1b24')}
  else if(h.kind==='rock'){const fy=y-110+Math.min(1,k*5)*110;R(x,fy,h.w,h.h,'#4a4038');R(x,fy,h.w,3,'#6a5a4a')}
  else if(h.kind==='fire'){ctx.globalCompositeOperation='lighter';for(let i=0;i<h.w;i+=3){const fh=4+Math.sin(t*14+i)*3+3;R(x+i,y+h.h-fh,3,fh,i%6?'#ff6a1a':'#ffb040')}ctx.globalCompositeOperation='source-over'}}}
 // ================= BOSSES =================
@@ -1730,7 +1960,8 @@ const BOSSDEF={
  brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:900,shards:420},
  sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:580,shards:620,fly:true},
  ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:20,h:44,hp:620,shards:520},
- gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:700,shards:520}
+ gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:700,shards:520},
+ captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:980,shards:560}
 };
 class Boss{
  constructor(id,x,y){const D=BOSSDEF[id];Object.assign(this,{id,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,active:false,dead:false,deathT:0,
@@ -1747,7 +1978,7 @@ class Boss{
  spare(){this.spared=true;this.deathT=0}
  go(s){this.state=s;this.t=0;this.hitDone=false;if(this.perilous&&this.perilous(s))G.peril(this)}
  face2(){this.face=G.player.cx<this.cx?-1:1}
- strike(hb,dmg){if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this))this.hitDone=true}}
+ strike(hb,dmg,o){if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this,o))this.hitDone=true}}
  fhb(ox,oy,w,h){return{x:this.face>0?this.cx+ox:this.cx-ox-w,y:this.by+oy,w,h}}
  update(dt){this.anim+=dt;this.t+=dt;if(this.flash>0)this.flash-=dt;this.hpGhost=this.hpGhost>this.hp?Math.max(this.hp,this.hpGhost-dt*60):this.hp;
   if(this.dead){this.deathT+=dt;this.alpha=Math.max(0,1-this.deathT/2.2);if(Math.random()<.5)Parts.burst(this.cx+rand(-this.w/2,this.w/2),this.cy+rand(-this.h/2,this.h/2),3,{c:['#ff8a2a','#ffd080','#2a1a1a'],sp0:20,sp1:80,g:-40,l0:.4,l1:1,s:2,keep:1});
@@ -1987,12 +2218,76 @@ class Gnasher extends Boss{
    {ph:b.anim*(s==='charge'?17:8),run:run?1:0,crouch:(s==='charge'&&b.t<.65*b.spd)||(s==='pounce'&&b.t<.45*b.spd)?4:b.kneel?6:0,jaw:(s==='bite'&&(b.sw||b.sw2))||s==='howl'||(s==='breath'&&b.t>.4*b.spd),fire:s==='breath'&&b.t>.3*b.spd,headY:s==='stun'?5:b.kneel?6:s==='breath'&&b.t<.65*b.spd?-3:0,tilt:s==='pounce'&&b.jumped?(b.vy<0?.25:-.2):0});
   ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:4})}
 }
-function makeBoss(id,x,y){return new({brann:Brann,sallow:Sallow,ossian:Ossian,gnasher:Gnasher}[id])(id,x,y)}
+// ---------- Captain Garran, the Bridge-Ward ----------
+// A towering Loyalist officer: horned crown great-helm, crimson crest and cape, tower shield, halberd, and a fist
+// closed around his oath-coal. Shield Wall blocks frontal hits (heavy attacks break through); three blocked hits earn a counter-charge.
+class Captain extends Boss{
+ perilous(s){return s==='bash'||s==='horn'||s==='brand'}
+ hurt(dmg,dir,o={}){if(this.state==='wall'&&dir===-this.face&&!o.brk&&this.active&&!this.kneel){SFX.clang();this.flash=.05;this.walled=(this.walled||0)+1;
+   Parts.burst(this.cx+this.face*16,this.cy-8,10,{c:['#fff0c0','#ffb060'],sp0:40,sp1:140,l0:.1,l1:.25});return 'block'}return super.hurt(dmg,dir,o)}
+ ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room);
+  switch(this.state){
+  case 'idle':case 'walk':this.face2();this.vx=adx>60?this.face*(this.phase>1?72:58):0;this.cool-=dt;
+   if(this.cool<=0){const o=adx<80?['thrust','thrust','sweep','wall','bash']:['bash','horn','thrust','wall'];if(this.phase>1)o.push('brand','sweep');this.ci=0;this.go(pick(o));this.vx=0}break;
+  case 'thrust':{const n=this.phase>1?3:2,wd=(this.ci?.3:.48)*k;this.vx=approach(this.vx,0,700*dt);
+   if(this.t<wd){if(this.t<dt*1.5)this.face2()}else if(this.t<wd+.14){if(!this.sw){this.sw=1;this.hitDone=false;SFX.thrust();this.vx=this.face*170}this.strike(this.fhb(0,-30,64,14),22)}
+   else if(this.t>wd+.26){this.sw=0;this.ci++;if(this.ci>=n){this.go('recover');this.rt=.6}else this.t=0}break}
+  case 'sweep':this.vx=0;if(this.t<.7*k){if(this.t<dt*1.5)SFX.rise()}else if(this.t<.7*k+.2){if(!this.sw){this.sw=1;SFX.heavy();G.addShake(3)}this.strike(this.fhb(-20,-56,84,56),28)}else if(this.t>.7*k+.8){this.sw=0;this.go('recover');this.rt=.4}break;
+  case 'bash':if(this.t<.5*k){this.vx=0;this.face2()}else if(this.t<.5*k+.42){if(!this.sw){this.sw=1;SFX.heavy()}this.vx=this.face*280;this.strike(this.fhb(-4,-44,30,44),20,{unblock:true});if(this.hitWall)this.t=.5*k+.42}
+   else{this.sw=0;this.vx=approach(this.vx,0,900*dt);if(this.t>.5*k+1.1){this.go('recover');this.rt=.3}}break;
+  case 'horn':this.vx=0;if(this.t<dt*1.5)SFX.horn();if(this.t>.9&&!this.blown){this.blown=1;const fy=floorY();for(let i=0;i<(this.phase>1?7:5);i++){const x=clamp(p.cx+rand(-140,140),b.x+40,b.x+b.w-52);G.haz.push({kind:'bolt',x:x-4,y:fy-22,w:8,h:22,warn:.6+i*.16,act:.15,t:0,dmg:16})}}
+   if(this.t>2.2){this.blown=0;this.go('recover');this.rt=.2}break;
+  case 'wall':this.vx=0;if(this.t<dt*1.5){this.walled=0;SFX.clank()}if(this.walled>=3||this.t>1.8){const c=this.walled>=3;this.walled=0;if(c){this.go('bash');this.t=.25*k}else{this.go('recover');this.rt=.1}}break;
+  case 'brand':this.vx=0;if(this.t<.8*k){if(this.t<dt*1.5)SFX.roar()}else if(!this.branded){this.branded=1;SFX.boom();G.addShake(9);const fy=floorY();
+    for(let i=1;i<=7;i++)for(const d of[-1,1]){const x=this.cx+d*i*26-12;if(x>b.x+20&&x<b.x+b.w-40)G.haz.push({kind:'fire',x,y:fy-12,w:24,h:12,warn:.08*i,act:.9,t:0,dmg:14})}this.strike(this.fhb(-10,-40,60,40),26)}
+   else if(this.t>.8*k+1.2){this.branded=0;this.go('recover');this.rt=.4}break;
+  case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.1,.4):rand(.35,.8)}
+ onPhase2(){SFX.roar();G.addShake(6);Parts.burst(this.cx-this.face*6,this.cy,30,{c:['#ff8a2a','#ffd080'],sp0:30,sp1:140,l0:.4,l1:1})}
+ draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel,hot=b.phase>1&&!kn;sprite(this.cx,this.by,190,120,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
+  const walk=Math.abs(b.vx)>10&&s==='walk',ph=b.anim*7;let a=.45;
+  if(s==='thrust'){const wd=(b.ci?.3:.48)*k;a=b.t<wd?-.35:0}else if(s==='sweep')a=b.t<.7*k?-2.6:lerp(-2.6,1.2,Math.min(1,(b.t-.7*k)/.2));else if(s==='brand')a=b.t<.8*k?-2.4:1.5;else if(s==='bash'||s==='wall')a=.9;else if(s==='horn')a=.5;
+  const shieldUp=s==='wall'||s==='bash'||kn===false&&s==='thrust'&&b.t<.1;
+  const P={k:1.8,hs:1.4,bob:kn?6:walk?-Math.abs(Math.sin(ph))*1.2:0,lean:kn?.55:s==='bash'&&b.sw?.4:s==='wall'?.18:.06,legF:kn?[1.5,2.6]:walk?[Math.sin(ph)*.6,.3+Math.max(0,-Math.cos(ph))*.8]:s==='wall'?[.6,.5]:[.4,.35],legB:kn?[-.2,.2]:walk?[Math.sin(ph+3.1)*.6,.3]:[-.45,.3],
+   armF:s==='thrust'?[a+1.57,0]:[a+Math.PI/2,.15],armB:s==='horn'?[2.7,2.2]:shieldUp?[1.3,.3]:[.3,1.4],shieldFront:shieldUp,headTilt:kn?.5:s==='horn'?-.3:0,
+   cape:(n)=>{const sw=Math.sin(t*2.6)*2-(walk?6:0);blob([n[0]-5,n[1]-2,n[0]+2,n[1],n[0]-4,n[1]+26,n[0]-20+sw,n[1]+44,n[0]-24+sw,n[1]+16],'#6e1820');blob([n[0]-5,n[1]-2,n[0]-1,n[1],n[0]-7,n[1]+26,n[0]-20+sw,n[1]+44,n[0]-24+sw,n[1]+16],'#4a0e16');
+    for(let i=0;i<6;i++)strand(n[0]-23+i*3+sw,n[1]+36+i*1.4,-.3+Math.sin(t*3+i)*.15,10-i*.8,4.4,i%2?'#4a0e16':'#6e1820',.3,4)},
+   collar:(n,sh)=>{for(const d of[0,1]){blob([n[0]-6.5+d*1.5,n[1]+1+d,n[0]-3,n[1]-3.5+d,n[0]+5,n[1]-2.5+d,n[0]+6.5,n[1]+2.5+d,n[0]-1,n[1]+5+d],d?'#4a505e':'#3a3f4a')}ctx.strokeStyle='#b8902a';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(n[0],n[1]+1.5,6,3.4,6);ctx.stroke()},
+   head:()=>{for(let i=0;i<6;i++)strand(-1.4-i*.45,-9.2+i*.7,-1.95-i*.12+Math.sin(t*4+i)*.12-(walk?.35:0),11-i*.8,2.4,i%2?'#7a1820':'#3a0a10',.8,5);
+    blob([-4,.2,-4.6,-6.2,-1,-9.4,3.3,-8.6,5,-4.6,4.6,.2],'#454b58');blob([-4,.2,-4.6,-6.2,-1.6,-9,-.6,.2],'#2c313c');
+    R(.8,-5,4,1.1,'#100c10');glow(2.8,-4.5,1.4,['bash','horn','brand','wall'].includes(s)?1:.6,'255,70,40');
+    R(-4,-8,8.2,1.5,'#c8a03a');R(-4,-8,8.2,.5,'#f0d27a');for(let i=0;i<4;i++)poly([-3.2+i*2.2,-7.9,-2.5+i*2.2,-10.6,-1.8+i*2.2,-7.9],'#c8a03a');
+    strand(-2.8,-7.6,-2.5,8,2.6,'#e6dac0',1.3,6);strand(3,-7.8,2.75,7.4,2.4,'#e6dac0',-1.25,6)},
+   backItem:hb=>{if(s==='horn'){ctx.save();ctx.translate(hb[0],hb[1]);ctx.rotate(-.6);strand(0,0,1.9,9,3.2,'#d8c8a0',-.9,6);R(-.6,-1,1.6,1.6,'#b8902a');ctx.restore();return}
+    if(shieldUp){ctx.save();ctx.translate(hb[0]+5,hb[1]-6);blob([-4,-12,7,-12.4,7.4,8,1.6,15,-4.4,8],'#24262e');blob([-3,-11,6,-11.4,6.4,7.2,1.6,13.4,-3.4,7.2],'#5a2026');
+     ctx.strokeStyle='#c8a03a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-3,-11);ctx.lineTo(6,-11.4);ctx.lineTo(6.4,7.2);ctx.lineTo(1.6,13.4);ctx.lineTo(-3.4,7.2);ctx.closePath();ctx.stroke();
+     R(.4,-4,2.6,2,'#e0bc60');strand(.6,-4,-2.6,4,1.2,'#e0bc60',.9,3);strand(2.8,-4,2.6,4,1.2,'#e0bc60',-.9,3);R(1.1,-2,1.2,4,'#e0bc60');ctx.restore()}
+    // the fist around the oath-coal
+    ctx.save();ctx.translate(hb[0],hb[1]);circ(0,0,2.2,'#3a3f4a');glow(.4,-.4,2.6+Math.sin(t*7)*.4,.9,'255,110,30');if(Math.random()<.3)Parts.add(b.cx+b.face*hb[0],b.by+hb[1]-2,{c:'rgba(90,80,80,.6)',vy:-20,vx:rand(-5,5),life:.8,s:1});ctx.restore()},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);ctx.rotate(a);R(-16,-1.2,62,2.4,'#4a3424');R(-16,-1.2,62,.7,'#6a4a30');
+    ctx.fillStyle='#9aa0ac';ctx.beginPath();ctx.moveTo(38,-1);ctx.quadraticCurveTo(42,-11,50,-10);ctx.quadraticCurveTo(46,-4,47,0);ctx.lineTo(38,1.4);ctx.fill();R(38,-10.4,12,.8,'#e8ecf2');
+    poly([44,-1.4,56,0,44,1.4],'#c8ccd6');poly([38,1,34,6,40,2],'#9aa0ac');R(36,-2,3,4,'#b8902a');
+    if(hot||s==='brand'){ctx.globalCompositeOperation='lighter';for(let i=0;i<5;i++){const f=Math.sin(t*12+i*1.9);strand(40+i*3,-6+f,Math.PI+f*.2,6+f*2,3,i%2?'#ff6a1a':'#ffb040',f*.3,3)}ctx.globalCompositeOperation='source-over'}ctx.restore()}};
+  const H=humanoid(P,{limb:'#3b3f4a',limbDk:'#2a2d36',body:'#4a4f5c',bodyDk:'#353944',bodyHi:'#c8a03a',tabard:'#7a1b24',belt:'#2a1a12',buckle:'#c8a03a',pauldron:'#5a6070',hand:'#3b3f4a',fore:'#4a505c',shin:'#4a505c',boot:'#22252c'});
+  // ring of toll-keys at the belt, tabard tails
+  ctx.save();ctx.translate(H.hip[0]-1.5*P.k,H.hip[1]+.6*P.k);ctx.rotate(Math.sin(t*5)*(walk?.4:.1));ctx.strokeStyle='#9a8050';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(0,2.2,2,0,7);ctx.stroke();for(let i=0;i<3;i++)R(-1.4+i*1.2,3.6,.6,3+i%2,'#b8a060');ctx.restore();
+  for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.8:-.4)*P.k,H.hip[1]+.4,(i?.05:-.25)-P.lean*.6+Math.sin(t*3+i*2)*.08-(walk?.25:0),14,5,i?'#7a1b24':'#5a141c',.1,4);
+  ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:8})}
+}
+function makeBoss(id,x,y){return new({brann:Brann,sallow:Sallow,ossian:Ossian,gnasher:Gnasher,captain:Captain}[id])(id,x,y)}
 // ================= STORY =================
 // Frame: the player believes they are Aldren, the Dawnblade, returning from death.
 // Truth (revealed in the castle, not here): they are Prince Varek.
 const N=(t)=>({who:'',text:t});
 const LORE={
+ chapel_hymn:['A hymnal left open on the balcony rail, its pages soft with handling.','"Every soul a spark. Every spark a coal of the First Fire. And when the body fails, the spark flies home, and the Hearth is warmer for it."','In the margin, in a careful hand: "Then where are they all going now?"'],
+ chapel_hearth:['The altar of the First Fire. The great brazier on it has been cold for years.','Carved around its base: THE HEARTH REMEMBERS EVERY SPARK THAT COMES HOME.','Scratched beneath it, small and recent: NOT ANY MORE.'],
+ under_note:['A monk\'s last notes, written by candlelight:','"The sparks are not going home. They gather down here instead, among the bones they came from, and they will not be still."','"Brother Halvard says it is the Prince\'s fire holding them. I think they are lost. I think the way home has been closed."'],
+ under_urns:['Shelves of ash urns, row on row, each with a name painted on the lid.','Some of the urns are cracked from the inside, as though something burned its way out.','The ash in those is cold and grey. The ash in the others is still warm.'],
+ camp_orders:['Orders nailed to a tent pole, weathered almost blank:','"Vanguard: hold the hill and watch the bridge. If the Loyalists cross, send word to the mill road. Do not engage their captain. I will deal with him myself. A."','No one ever came to deal with him.'],
+ camp_tent:['A command tent, its canvas scorched. Inside: a camp cot, a folding desk, a cold lamp.','On the desk lies an unsent letter: "Mother. The war is nearly done. When it is, I will come home and help Father with the barrels, and you can stop lighting candles for me. Your loving son."','Rain has smudged the signature. Only the first letter is clear: A.'],
+ bridge_plaque:['A bronze plaque set into the bridge\'s first pier:','"EDMAR\'S BRIDGE. RAISED SO THAT NO ONE IN THE MARCH NEED WAIT ON THE FERRY TO SEE THEIR KIN IN CORRAN."','Below it, newer, burned into the stone: ROAD CLOSED BY ORDER OF THE CROWN. NO ONE LEAVES THE MARCH.'],
+ bridge_ledger:['The toll-keeper\'s ledger, kept in a soldier\'s blunt hand:','"Turned back: a cart of grain. A family of six. A priest. A boy with a dog. A woman who said her husband was dying in Corran."','The last line: "Captain says the Prince will come back across this bridge one day, and it must be held until he does. So we hold."'],
  warden_mask:['A pale mask lies in the road, carved from birch and painted white. It has no mouth. The eyeholes are scorched from the inside.','Burned into the back are the horned crown and a warden\'s oath: I GIVE MY FACE TO THE CROWN. LET NO ONE KNOW ME BUT HIM.','The straps have rotted through. It is the only one you have seen come off.'],
  loyalist_oath:['A soldier\'s oath-book, its pages fused together by heat. Only the first can still be read:','"I take the Prince\'s fire into my hand, and I will not let it go. While it burns, I serve. When it is out, I serve."','The page carries a scorch mark in the shape of a palm.'],
  tomb:['A stone sarcophagus, its lid cracked in two from the inside.','The name carved into it has been chiselled away. Not by weather. By many hands, many times.','On the underside of the broken lid, scratched from within: tally marks. Hundreds of them.','Whoever buried you did not want you found.'],
@@ -2027,7 +2322,7 @@ const LORE={
  chapter2:['The road east is drowned. Black water stretches to the horizon, broken only by the spires of a sunken town.','Beyond it, on a cliff above the sea, the Prince\'s castle waits. Whatever was taken from you, the rest of it lies that way.','— CHAPTER II: THE DROWNED COAST — is not yet written. You may keep exploring the March.'],
  road_boat:['A small boat tied to a drowned fence post. Inside lies a Dawnguard cloak, folded with care, and a whetstone still warm from someone\'s hand.','Bootprints lead from the boat into the black water, heading east.','Someone came through here not long ago. Someone in a hurry.']
 };
-const LORE_META={warden_mask:["Warden's Mask",'mask'],loyalist_oath:["Loyalist's Oath-Book",'book'],tomb:['Cracked Sarcophagus','tomb'],crypt_offering:['Grave Offerings','offering'],crypt_epitaph:['Defaced Epitaph','tablet'],names:['Names on the Wall','tablet'],cata_hearth:['Carving of the Hearth','tablet'],cata_ledger:['Ossuary Ledger','book'],
+const LORE_META={chapel_hymn:['The Open Hymnal','book'],chapel_hearth:['Altar of the First Fire','tablet'],under_note:["A Monk's Last Notes",'book'],under_urns:['Ash Urns','urns'],camp_orders:['Vanguard Orders','sign'],camp_tent:['The Command Tent','tent'],bridge_plaque:["Edmar's Plaque",'tablet'],bridge_ledger:["Toll-Keeper's Ledger",'book'],warden_mask:["Warden's Mask",'mask'],loyalist_oath:["Loyalist's Oath-Book",'book'],tomb:['Cracked Sarcophagus','tomb'],crypt_offering:['Grave Offerings','offering'],crypt_epitaph:['Defaced Epitaph','tablet'],names:['Names on the Wall','tablet'],cata_hearth:['Carving of the Hearth','tablet'],cata_ledger:['Ossuary Ledger','book'],
  vil_board:['Notice Board','board'],vil_chair:['The Empty Chair','chair'],vil_memorial:['Wenhollow Memorial','memorial'],proclaim:['Royal Proclamation','sign'],fields_scarecrow:['The Dawn Scarecrow','scarecrow'],fields_cart:['Overturned Cart','cart'],
  shepherd:["A Child's Drawing",'sign'],fields_pen:['Burned Sheep Pen','posts'],brann_bell:["Shepherd's Bell",'smallbell'],bellnote:["Bellringer's Log",'book'],tower_portrait:['Slashed Portrait','portrait'],belfry_bell:['The Coronation Bell','tablet'],
  wish:['Wishing Coins','note'],well_toy:['Wooden Knight','toy'],kennellog:["Kennelmaster's Ledger",'book'],kennel_collar:['Great Collar','collar'],pit_bones:['Gnawed Shields','bones'],road_vanguard:['Fallen Vanguard','bones'],road_sign:['Crossroads Sign','sign'],
@@ -2035,9 +2330,15 @@ const LORE_META={warden_mask:["Warden's Mask",'mask'],loyalist_oath:["Loyalist's
 const EXTRA_LORE={crypt:[['crypt_offering',8],['crypt_epitaph',27]],catacombs:[['cata_hearth',5],['cata_ledger',43]],village:[['vil_board',14],['vil_chair',25],['vil_memorial',58]],
  tower:[['tower_portrait',16]],belfry:[['belfry_bell',6]],well:[['well_toy',12]],kennels:[['kennel_collar',46]],pit:[['pit_bones',8]],fields1:[['fields_scarecrow',33],['fields_cart',52]],
  fields2:[['fields_pen',8],['loyalist_oath',22]],brann:[['brann_bell',6]],millroad:[['road_vanguard',7],['warden_mask',27],['road_sign',46]],mill:[['mill_loft',6],['mill_contract',28]],sallow:[['sallow_lullaby',6]],roadsend:[['road_boat',10]]};
-const NPCNAME={halvard:'Brother Halvard',maren:'Maren',tobin:'Tobin',dace:'Sergeant Dace',pell:'Pell the Peddler',wynn:'Corporal Wynn',brann:'Brann',ossian:'Ser Ossian',gnasher:''};
+const NPCNAME={agna:'Sister Agna',captain:'Captain Garran',halvard:'Brother Halvard',maren:'Maren',tobin:'Tobin',dace:'Sergeant Dace',pell:'Pell the Peddler',wynn:'Corporal Wynn',brann:'Brann',ossian:'Ser Ossian',gnasher:''};
 // Each stage: [first conversation, repeat 1, repeat 2, ...]. Repeats cycle.
 const NPCTALK={
+ agna:[[["Footsteps. Heavy ones. A knight?","I am Sister Agna. I keep the last Hearth in Wenhollow. The fire up there is Halvard's; this one is older.","Come closer. My eyes are gone, but I can feel a spark from across a room. Yours is... very loud."],
+   ["The undercroft below is full of sparks that cannot go home. They drift. Do not let them near you; they are confused, and they burn."],
+   ["The Hearth teaches that every spark returns to the First Fire. I have kept this flame for sixty years, waiting to see one do it."],["Rest by my fire if you like. It does not ask who you are."]],
+  [["The Shepherd's spark came home. I felt it go. Only it did not go home to the Hearth. It went to you.","...I do not know what that means. I am an old woman."],["Halvard says you are the Dawnblade. Halvard believes what he needs to."]],
+  [["Two sparks now, and the witch's among them. Your fire is growing.","When the Prince was a boy, King Edmar brought him down here to light a candle for his mother. He held it so carefully. He was afraid of burning the wax.","Strange, the things one remembers."],["Go carefully east. The road there is drowned, and the drowned do not rest."]]],
+ captain:[[["You leave me my oath. Then I will keep the bridge a while longer.","No one has crossed it in three years. Not one. I did my duty."],["My hand? It has not opened since Corran. I am not sure it still can."],["When he comes back across this bridge, I will be here. Someone must be."]]],
  halvard:[
   [["A knight, walking out of the ossuary on his own two feet. Gods. I have waited three years to see something like that.","I am Brother Halvard. I keep the Ember Shrine. Rest at one and its flame will mend you. Bring it Ash Shards and it will make you stronger.","The flame leans toward you, friend. It has never done that for anyone.","They say that when the Dawnblade fell at Corran, his light was scattered, and the Prince's creatures took the pieces. I wonder."],
    ["The Hearth teaches that every soul carries a spark of the First Fire. When we die, the spark flies home.","Or it did. The Prince's fire holds the sparks of the dead fast. That is why they walk. They are trying to get home, and they cannot."],
@@ -2100,6 +2401,8 @@ const NPCTALK={
 };
 // ---------- Journal ----------
 const PEOPLE={
+ agna:{name:'Sister Agna',bio:['The blind keeper of the old Hearth chapel beneath Wenhollow. She has tended its flame for sixty years, and says she can feel a soul\'s spark from across a room.']},
+ captain:{name:'Captain Garran, the Bridge-Ward',bio:['A Loyalist captain who closed Edmar\'s Bridge by order of the crown, so that no one could leave the March for Corran.','Spared, he keeps the bridge still, with his fist closed around a coal that went out long ago.']},
  aldren:{name:'Aldren, the Dawnblade',bio:['Hero of the Dawnguard. A cooper\'s son from outside Corran who rose to command the order of the rising sun.','At the siege of Corran he met Prince Varek on the castle wall. Both fell into the smoke. Neither was ever found.','The people of the March believe he will return.'],
   bio2:['A stranger in golden armour has been seen on the Drowned Road, wearing the Dawnguard\'s sun, riding east toward the Prince\'s castle.']},
  varek:{name:'Prince Varek',bio:['Son of King Edmar. Crowned at nineteen to the seventeen strokes of the coronation bell. Within a year, the March was burning.','He led his armies himself. No one living has seen his face.','He fell at Corran with the Dawnblade. His creatures still hold the March, each guarding a flame he gave them.']},
@@ -2113,6 +2416,10 @@ const PEOPLE={
  ossian:{name:'Ser Ossian',bio:['Knight of the old king\'s household, sworn to keep the coronation bell silent forever.']}
 };
 const FOES={
+ dawnguard:{name:'Fallen Dawnguard',desc:'Soldiers of the order of the rising sun, fallen on the hill above the bridge and raised again by the Prince\'s fire. They still march in step. They still hold the line.'+'\n\n'+'The gilt on their shields has blistered in the heat that keeps them standing. The fire inside them does not care whose side they died on. Break their guard with a heavy blow, or get behind it.'},
+ warden:{name:'Toll-Warden',desc:'Loyalist crossbowmen who man Edmar\'s Bridge behind tall pavises painted with the horned crown. They turned back every cart and every family that tried to leave the March.'+'\n\n'+'Their oath was the same as every Loyalist\'s: a coal held in the hand until it died. They wind their crossbows slowly. Dodge the bolt, then close in before the next.'},
+ wisp:{name:'Ember Wisp',desc:'A stray spark of the dead, drifting through the undercroft where its body lies. The Prince\'s fire will not let it fly home, and it cannot rest.'+'\n\n'+'When something living comes near, it flares and bursts, as if trying to get warm. Put it out before it does, and it rises, just for a moment, like it remembers which way home is.'},
+ captain:{name:'Captain Garran, the Bridge-Ward',desc:'The Loyalist captain who closed Edmar\'s Bridge by order of the crown, so that no one could leave the March for Corran. He has held it ever since.'+'\n\n'+'He swore his oath on a coal from the Prince\'s fire, like all his men, and has never once opened his hand. The coal has long since burned through the gauntlet, and into the palm beneath.',take:'He set down the halberd as if it weighed nothing at all.',spare:'He keeps the bridge still. He lets you pass without a word.'},
  husk:{name:'Ashen Husk',desc:'The dead of the March, raised by the Prince\'s fire. The spark that once lived in them is held fast; what remains remembers only hunger, and the shape of old chores.\n\nThe spark they cannot set free smoulders on inside them, and shows through the cracks in their ash-grey skin. When a husk raises its arms to strike, the fire rises with it.'},
  hound:{name:'Cinder Hound',desc:'Bred in the royal kennels to hunt by scent. They were taught one smell to love, and every other to hate.\n\nThe Prince fed them embers from his own gauntleted hand, so that his fire would run in their blood. It still does. Their manes have smouldered since they were pups.'},
  archer:{name:'Hollow Archer',desc:'Once the poachers and wardens of the March. Now they guard its roads for a master they never met.\n\nWhen the wardens took the Prince\'s coin, they took his masks too, so that the March would not know its own people. The masks never came off. Behind them now there is only dark, and a single coal where an eye should be.'},
@@ -2132,12 +2439,17 @@ const ARMS=[
  {id:'draught',name:'Ember Draught',have:s=>true,desc:'A measure of shrine-fire, carried in a clay flask. Drinking it mends the body. The shrines refill them when you rest.'},
  {id:'fragment',name:'Ember Fragment',have:s=>Object.keys(s.items).some(k=>k.startsWith('frag')),desc:'A sliver of old fire, warm as a heartbeat. Each one found adds an Ember Draught.'},
  {id:'ascent',name:'Ember of Ascent',have:s=>s.hasDJ,desc:'Taken back from the Shepherd. Your legs remember a lightness you never learned.\nDouble jump.'},
- {id:'shadow',name:'Ember of Shadow',have:s=>s.hasDash,desc:'Taken back from the Witch. Shadow answers you like an old servant.\nAir dash, and pass through Shadow Veils.'}];
+ {id:'shadow',name:'Ember of Shadow',have:s=>s.hasDash,desc:'Taken back from the Witch. Shadow answers you like an old servant.\nAir dash, and pass through Shadow Veils.'},
+ {id:'oathember',name:'Oath-Ember',have:s=>s.oathEmber,desc:'From the Bridge-Ward\'s fist. A coal that has been held so long it no longer knows how to go out.\nBlocking drains less stamina; every parry restores 12 stamina.'}];
 const SHOP=[
  {id:'vessel',name:'Ember Vessel',desc:'+1 Ember Draught (healing charge)',cost:320},
  {id:'charm',name:'Ashen Charm',desc:'+15 max stamina',cost:380},
  {id:'whet',name:'Dawnsteel Whetstone',desc:'+12% damage with all weapons',cost:520}];
 const BOSSLINES={
+ captain:{intro:[['Captain Garran','Halt. This bridge is closed, by order of the crown.'],['Captain Garran','Three years I have held it. No one leaves the March. No one comes in.'],['Captain Garran','He told me to hold it until he came back across. I will hold.']],
+  kneel:[['Captain Garran','...You fight like the old guard did. Like the men who taught me.'],['Captain Garran','Finish it, or don\'t. The bridge is yours either way.']],
+  take:[['Captain Garran','Then... I am relieved of my post.'],['','His fire leaves him like a held breath. His fist opens for the first time in three years. The coal inside it is cold.']],
+  spare:[['Captain Garran','You would leave me my oath?'],['Captain Garran','Then I will keep the bridge a while longer. Go on. I will not stop you.'],['','He presses something into your hand: a coal, still warm. He keeps the one in his fist.']]},
  brann:{intro:[['Brann','My flock... all burned. Every one.'],['Brann','I smell it on you. Smoke and iron. The smell of that night.'],['Brann','You\'ve come for the flame. Then take it, if you can!']],
   kneel:[['Brann','Ahh. You\'re strong. Stronger than I remember.'],['Brann','Go on, then. The flame inside me is yours. It always was.']],
   take:[['Brann','It goes back... to where it came from...'],['','The fire inside Brann rises and flows into your chest. It does not feel stolen. It feels returned.']],
@@ -2156,6 +2468,7 @@ const BOSSLINES={
   spare:[['','You leave it be. The hound watches you with its old, burning eyes, and does not follow.']]}
 };
 const REWARDS={
+ captain:{name:'Oath-Ember',desc:'A coal from the Prince\'s fire, kept burning in a soldier\'s fist for three years. It will not go out.',gain:'OATH-EMBER: blocking drains less stamina, and every parry restores 12 stamina.',take:'+20 max HP, +8% damage',takeApply(s){s.bonusHp+=20;s.bonusDmg=(s.bonusDmg||0)+.08},apply(s){s.oathEmber=true}},
  brann:{name:'Ember of Ascent',desc:'Your legs remember a lightness you never learned.',gain:'DOUBLE JUMP: press Jump again in mid-air.',take:'+20 max HP',takeApply(s){s.bonusHp+=20},apply(s){s.hasDJ=true}},
  sallow:{name:'Ember of Shadow',desc:'Shadow answers you like an old servant.',gain:'SHADOW DASH: press Roll in mid-air. Dash or roll through Shadow Veils.',take:'+15 stamina, +8% damage',takeApply(s){s.bonusSt+=15;s.bonusDmg=(s.bonusDmg||0)+.08},apply(s){s.hasDash=true}},
  ossian:{name:'Tollbreaker',desc:'A greatsword forged from the cracked coronation bell. Slow and crushing. It breaks shields.',gain:'New weapon (Swap Weapon to change). Skill: Cinder Quake.',take:'+1 Ember Draught',takeApply(s){s.maxFlasks++;s.flasks=s.maxFlasks},apply(s){if(!s.weapons.includes('greatsword'))s.weapons.push('greatsword')}},
@@ -2234,7 +2547,7 @@ const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[]
 // Red "!" over an attacker: the move it is starting cannot be blocked. Roll.
 G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
 G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
-function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,hasDJ:false,hasDash:false,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
+function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,oathEmber:false,hasDJ:false,hasDash:false,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
  weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0}}
 function readMeta(){try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(e){return{}}}
 function writeMeta(m){try{localStorage.setItem(META_KEY,JSON.stringify(m))}catch(e){}}
@@ -2264,10 +2577,10 @@ function enterRoom(r,quiet){const s=G.save,prev=G.room,first=!s.visited[r.id];G.
  if(r.shrine)G.objs.push({kind:'shrine',x:r.shrine.x,y:r.shrine.y});
  for(const n of r.npcList)G.objs.push({kind:'npc',id:n.id,x:n.x,y:n.y});
  for(const l of r.loreList)G.objs.push({kind:'lore',id:l.id,x:l.x,y:l.y});
- for(const it of r.itemList)if(!s.items[it.id])G.objs.push({kind:'item',id:it.id,type:it.type,x:it.x,y:it.y});
+ for(const it of r.itemList)if(!s.items[it.id])G.objs.push({kind:'item',id:it.id,type:it.type,n:it.n,x:it.x,y:it.y});
  if(s.echo&&s.echo.room===r.id)G.objs.push({kind:'echo',x:s.echo.x,y:s.echo.y});
  if(r.boss){if(!s.bosses[r.boss])G.boss=makeBoss(r.boss,r.bossPos.x,r.bossPos.y);
-  else if(s.mercy[r.boss]==='spare'&&r.boss!=='sallow'){const b=makeBoss(r.boss,r.bossPos.x,r.bossPos.y);b.kneel=r.boss!=='ossian';G.objs.push({kind:'npc',id:r.boss,x:r.bossPos.x,y:r.bossPos.y,boss:b})}}
+  else if(s.mercy[r.boss]==='spare'&&r.boss!=='sallow'){const b=makeBoss(r.boss,r.bossPos.x,r.bossPos.y);b.kneel=!['ossian','captain'].includes(r.boss);G.objs.push({kind:'npc',id:r.boss,x:r.bossPos.x,y:r.bossPos.y,boss:b})}}
  Music.set(AREAS[r.area].music);Amb.set(r.area);spawnCritters(r);
  if(!quiet){if(first||!prev||prev.area!==r.area)G.banner={text:r.name,t:0};G.fade=Math.max(G.fade,.5);if(first&&TIPS[r.id])showTip(r.id)}
  if(G.player&&prev&&prev!==r)G.player.safe=null;
@@ -2297,7 +2610,7 @@ function MercyMenu(b){const Rw=REWARDS[b.id];return Menu('Their flame is yours',
  {label:'Spare them',sub:'They live. Your choice will be remembered.',act:()=>{closeUI();b.spare()}}],{sub:true,w:640,noBack:true,header:()=>'What remains of their fire waits for your hand.'})}
 G.onBossDefeated=(b,choice)=>{const s=G.save,Rw=REWARDS[b.id];s.bosses[b.id]=true;s.seen[b.id]=1;s.mercy[b.id]=choice;G.room.fight=false;G.boss=null;
  G.addShards(choice==='take'?b.D.shards:Math.round(b.D.shards*.5),b.cx,b.cy);Rw.apply(s);if(choice==='take')Rw.takeApply(s);s.tp++;saveGame();
- if(choice==='spare'&&b.id!=='sallow'){const nb=makeBoss(b.id,G.room.bossPos.x,G.room.bossPos.y);nb.kneel=b.id!=='ossian';G.objs.push({kind:'npc',id:b.id,x:G.room.bossPos.x,y:G.room.bossPos.y,boss:nb})}
+ if(choice==='spare'&&b.id!=='sallow'){const nb=makeBoss(b.id,G.room.bossPos.x,G.room.bossPos.y);nb.kneel=!['ossian','captain'].includes(b.id);G.objs.push({kind:'npc',id:b.id,x:G.room.bossPos.x,y:G.room.bossPos.y,boss:nb})}
  G.white=.6;SFX.pickup();Parts.burst(G.player.cx,G.player.cy,40,{c:['#ffd080','#ff8a2a','#fff0c0'],sp0:30,sp1:140,l0:.4,l1:1.1,keep:1});
  const pop=Object.assign({},Rw,{gain:Rw.gain+(choice==='take'?'\n'+Rw.take:'')+'\n+1 Talent point'});
  openUI(Dialog(BOSSLINES[b.id][choice],()=>openUI(Popup(pop,()=>{Music.set(AREAS[G.room.area].music);G.card={big:choice==='take'?'FLAME RECLAIMED':'MERCY SHOWN',t:0};
@@ -2319,8 +2632,9 @@ function touchObj(o){const s=G.save;
   G.ftxt.push({x:o.x,y:o.y-20,text:'RECLAIMED',t:0,c:'#ffd080'});saveGame()}
  else if(o.kind==='item'){o.gone=true;s.items[o.id]=true;SFX.pickup();
   if(o.type==='fragment'){s.maxFlasks++;s.flasks++;openUI(Popup({name:'Ember Fragment',desc:'A sliver of old fire, warm as a heartbeat.',gain:'+1 Ember Draught (healing charge)'}))}
+  else if(o.type==='ashes'){G.addShards(o.n||200,o.x,o.y-10);openUI(Popup({name:'Pouch of Ash',desc:'A soldier\'s savings, kept for after the war.',gain:`+${o.n||200} Ash Shards`}))}
   else if(o.type==='bow'){s.hasBow=true;openUI(Popup({name:"Hunter's Bow",desc:'A Dawnguard longbow, its string still taut. Its owner did not need it any more.',gain:fmtBinds('Fire arrows with {bow}. Costs a little stamina.')}))}saveGame()}}
-function chapterEnd(){const s=G.save,left=['ossian','gnasher'].filter(b=>!s.bosses[b]).length,sp=Object.values(s.mercy).filter(v=>v==='spare').length;
+function chapterEnd(){const s=G.save,left=['ossian','gnasher','captain'].filter(b=>!s.bosses[b]).length,sp=Object.values(s.mercy).filter(v=>v==='spare').length;
  return['CHAPTER I: THE CINDER MARCH\nComplete','The Shepherd and the Witch are fallen. Their flames burn in you now, and you are more yourself than you have been since Corran.',
   `You have shown mercy ${sp} time${sp===1?'':'s'}. The March will remember.`,'East lies the Drowned Coast. Beyond it, the Prince\'s castle. And somewhere on that road, a stranger in golden armour wears your colours.\n\nYou follow.',
   left?`Chapters II and III are not yet written.\nYou may keep exploring the March. ${left===2?'Two hidden guardians still wait':'One hidden guardian still waits'} for you.`:'Chapters II and III are not yet written.\nEvery guardian of the March has fallen.']}
@@ -2495,8 +2809,8 @@ function OptionsUI(back){const tabs=['Display','Audio','Controls','Gameplay'];
 // ---------- Journal ----------
 function journalEntries(tab){const s=G.save,st=stage();
  if(tab===0){const out=[];for(const r of ROOM_LIST)for(const l of r.loreList)out.push({title:s.lore[l.id]?LORE_META[l.id][0]:'???',sub:s.visited[r.id]?r.name:'Unexplored',body:s.lore[l.id]?LORE[l.id].join('\n\n'):'Not yet found.',has:!!s.lore[l.id]});return out}
- if(tab===1){const ids=['aldren','varek','halvard','maren','tobin','dace','pell','wynn','brann','ossian'];return ids.filter(id=>id==='aldren'||id==='varek'||s.met[id]||(s.mercy[id]==='spare')).map(id=>{const P=PEOPLE[id];let b=P.bio.join('\n\n');if(id==='aldren'&&st>=2)b+='\n\n'+P.bio2.join(' ');if(id==='wynn'&&s.flags.wynn)b+='\n\nHe died on the mill road, holding the line.';return{title:P.name,sub:'',body:b,has:true}})}
- if(tab===2){const ids=['husk','hound','archer','crow','knight','brann','sallow','ossian','gnasher'];return ids.map(id=>{const F=FOES[id],k=!!s.seen[id];let b=F.desc;if(k&&s.mercy[id])b+='\n\n'+(s.mercy[id]==='take'?'Flame taken. ':'Spared. ')+F[s.mercy[id]];return{title:k?F.name:'???',sub:['brann','sallow','ossian','gnasher'].includes(id)?'Guardian':'',body:k?b:'Defeat this foe to learn more.',has:k}})}
+ if(tab===1){const ids=['aldren','varek','halvard','maren','tobin','dace','pell','wynn','agna','brann','ossian','captain'];return ids.filter(id=>id==='aldren'||id==='varek'||s.met[id]||(s.mercy[id]==='spare')).map(id=>{const P=PEOPLE[id];let b=P.bio.join('\n\n');if(id==='aldren'&&st>=2)b+='\n\n'+P.bio2.join(' ');if(id==='wynn'&&s.flags.wynn)b+='\n\nHe died on the mill road, holding the line.';return{title:P.name,sub:'',body:b,has:true}})}
+ if(tab===2){const ids=['husk','hound','archer','crow','knight','dawnguard','warden','wisp','brann','sallow','ossian','gnasher','captain'];return ids.map(id=>{const F=FOES[id],k=!!s.seen[id];let b=F.desc;if(k&&s.mercy[id])b+='\n\n'+(s.mercy[id]==='take'?'Flame taken. ':'Spared. ')+F[s.mercy[id]];return{title:k?F.name:'???',sub:['brann','sallow','ossian','gnasher','captain'].includes(id)?'Guardian':'',body:k?b:'Defeat this foe to learn more.',has:k}})}
  return ARMS.filter(a=>a.have(s)).map(a=>({title:a.name,sub:'',body:a.desc,has:true}))}
 function JournalUI(back){const tabs=['Lore','People','Foes','Arms'];return{tab:0,sel:0,scroll:0,
  update(){const M=Input.menu,list=journalEntries(this.tab),h=hover();
@@ -2517,7 +2831,7 @@ function JournalUI(back){const tabs=['Lore','People','Foes','Arms'];return{tab:0
   hit(UW/2-60,500,120,26,{back:1});txt(Input.usedPad?'◀ ▶ tabs   B back':'◀ ▶ tabs   Esc back',x+w-40,500,{align:'right',c:'#6a5a4a'})}}}
 
 // ---------- Save slots ----------
-function slotSummary(i){const s=loadSlot(i);if(!s)return null;const n=['brann','sallow','ossian','gnasher'].filter(b=>s.bosses[b]).length;
+function slotSummary(i){const s=loadSlot(i);if(!s)return null;const n=['brann','sallow','ossian','gnasher','captain'].filter(b=>s.bosses[b]).length;
  return{s,area:s.roomName||'The Nameless Tomb',line:`Level ${s.level}  ·  ${n}/4 guardians  ·  ${fmtTime(s.time)}`,date:s.savedAt?new Date(s.savedAt).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}}
 function SlotsUI(mode){const self={sel:0,
  pick(i){const sum=slotSummary(i);
@@ -2673,9 +2987,9 @@ function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  for(const [vx,vy] of r.veils){drawVeil(vx,vy,t);lights.push({x:vx*TILE+8,y:vy*TILE+8,r:22,i:.5,c:'rgba(120,50,170,.25)'})}
  for(const d of r.decor){if(d.k==='T'){drawTorch(d,t);lights.push({x:d.x,y:d.y-28,r:80+Math.sin(t*9+d.x)*4,c:'rgba(255,140,60,.28)'})}if(d.k==='F'){drawFire(d,t);lights.push({x:d.x,y:d.y-8,r:120+Math.sin(t*7)*6,c:'rgba(255,120,40,.35)'})}}
  for(const o of G.objs){if(o.kind==='shrine'){drawShrine(o,t,G.save.shrine.room===r.id);lights.push({x:o.x,y:o.y-26,r:110,c:'rgba(255,150,70,.35)'})}
-  else if(o.kind==='npc'){if(o.boss){o.boss.face=p.cx<o.x?-1:1;o.boss.anim=t;o.boss.draw(t)}else drawNPC(o,t);if(o.id==='halvard')lights.push({x:o.x+6,y:o.y-10,r:50,c:'rgba(255,190,100,.2)'})}
+  else if(o.kind==='npc'){if(o.boss){o.boss.face=p.cx<o.x?-1:1;o.boss.anim=t;o.boss.draw(t)}else drawNPC(o,t);if(o.id==='halvard'||o.id==='agna')lights.push({x:o.x+6,y:o.y-12,r:50,c:'rgba(255,190,100,.2)'})}
   else if(o.kind==='lore'){drawLore(o,t);lights.push({x:o.x,y:o.y-24,r:30,i:.6})}
-  else if(o.kind==='item'){drawOrb(o.x,o.y,t,o.type==='bow'?'#e8dcb0':'#ff9a4a','#ff6a1a');lights.push({x:o.x,y:o.y-10,r:50,c:'rgba(255,150,70,.3)'})}
+  else if(o.kind==='item'){drawOrb(o.x,o.y,t,o.type==='bow'?'#e8dcb0':o.type==='ashes'?'#d8c8a0':'#ff9a4a',o.type==='ashes'?'#8a7a60':'#ff6a1a');lights.push({x:o.x,y:o.y-10,r:50,c:'rgba(255,150,70,.3)'})}
   else if(o.kind==='echo'){drawOrb(o.x,o.y,t,'#ffd080','#c86a2a',3);lights.push({x:o.x,y:o.y-10,r:40,c:'rgba(255,200,120,.25)'})}}
  drawCritters(t,lights);drawTufts(r,t,cx);
  for(const e of G.enemies)drawEnemy(e);
