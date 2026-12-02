@@ -163,6 +163,7 @@ class Player{
    else{this.noGrav=false;this.skillInv=false;this.vx=approach(this.vx,0,1300*dt);if(t>0.5)this.state='normal'}}
   if(this.state==='normal'){this.noGrav=false;this.skillInv=false;this.skillFx=null}}
  takeHit(dmg,sx,kb=1,src=null,o={}){if(this.dead||G.ui)return false;
+  if(G.boss&&G.boss.active&&!G.boss.dead&&G.boss.D.dm)dmg=Math.round(dmg*G.boss.D.dm); // per-boss damage tuning (BOSSDEF.dm)
   if(SET.dmgTaken!==100)dmg=Math.max(1,Math.round(dmg*SET.dmgTaken/100)); // assist
   if(this.isInv()){if(this.rollIF()&&!this.pdDone&&this.inv<=0){this.pdDone=true;G.slowT=.18;if(T('h4'))this.pdT=2;Parts.burst(this.cx,this.cy,10,{c:['#b070ff','#fff0d8'],sp0:20,sp1:60,l0:.2,l1:.4})}return false}
   const front=(sx-this.cx)*this.face>0;

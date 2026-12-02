@@ -1747,6 +1747,7 @@ class Player{
    else{this.noGrav=false;this.skillInv=false;this.vx=approach(this.vx,0,1300*dt);if(t>0.5)this.state='normal'}}
   if(this.state==='normal'){this.noGrav=false;this.skillInv=false;this.skillFx=null}}
  takeHit(dmg,sx,kb=1,src=null,o={}){if(this.dead||G.ui)return false;
+  if(G.boss&&G.boss.active&&!G.boss.dead&&G.boss.D.dm)dmg=Math.round(dmg*G.boss.D.dm); // per-boss damage tuning (BOSSDEF.dm)
   if(SET.dmgTaken!==100)dmg=Math.max(1,Math.round(dmg*SET.dmgTaken/100)); // assist
   if(this.isInv()){if(this.rollIF()&&!this.pdDone&&this.inv<=0){this.pdDone=true;G.slowT=.18;if(T('h4'))this.pdT=2;Parts.burst(this.cx,this.cy,10,{c:['#b070ff','#fff0d8'],sp0:20,sp1:60,l0:.2,l1:.4})}return false}
   const front=(sx-this.cx)*this.face>0;
@@ -1966,11 +1967,11 @@ function drawHaz(t){for(const h of G.haz){const x=Math.round(h.x),y=Math.round(h
  else if(h.kind==='fire'){ctx.globalCompositeOperation='lighter';for(let i=0;i<h.w;i+=3){const fh=4+Math.sin(t*14+i)*3+3;R(x+i,y+h.h-fh,3,fh,i%6?'#ff6a1a':'#ffb040')}ctx.globalCompositeOperation='source-over'}}}
 // ================= BOSSES =================
 const BOSSDEF={
- brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:800,shards:420},
- sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:580,shards:620,fly:true},
- ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:20,h:44,hp:620,shards:520},
- gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:700,shards:520},
- captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:980,shards:560}
+ brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:740,shards:420},
+ sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:700,shards:620,fly:true,dm:1.15},
+ ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:20,h:44,hp:760,shards:520,dm:1.1},
+ gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:860,shards:520,dm:1.15},
+ captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:1080,shards:560,dm:1.1}
 };
 class Boss{
  constructor(id,x,y){const D=BOSSDEF[id];Object.assign(this,{id,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,active:false,dead:false,deathT:0,
@@ -2036,7 +2037,7 @@ class Brann extends Boss{
    if(this.fq<=0&&this.t>this.fnext+.4)this.end();break}
   case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break;
   case 'roar':this.vx=0;if(this.t>1.3)this.end();break}}
- end(){this.go('walk');this.cool=this.phase>1?rand(.05,.35):rand(.3,.7)}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.12,.42):rand(.35,.75)}
  onPhase2(){this.go('roar');SFX.roar();G.addShake(8);Parts.burst(this.cx,this.cy,40,{c:['#ff8a2a','#ffd080'],sp0:40,sp1:160,l0:.4,l1:.9})}
  draw(t){const s=this.state,k=this.spd,b=this;sprite(this.cx,this.by,240,150,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
   const walk=s==='walk'&&Math.abs(b.vx)>5,ph=b.anim*5.5,kn=b.kneel;let a=0.35;
@@ -2106,7 +2107,7 @@ class Sallow extends Boss{
    if(!this.raised&&this.t>1.1&&G.enemies.filter(e=>!e.dead).length<2){this.raised=1;for(const d of[-1,1]){const x=clamp(this.cx+d*rand(70,120),b.x+40,b.x+b.w-40),e=new Enemy('husk',x,fy,'summon');e.summon=true;e.aggro=true;e.state='chase';G.enemies.push(e);
      Parts.burst(x,fy-6,14,{c:['#2a0e3a','#7a3aaa','#6e6252'],sp0:20,sp1:70,a0:Math.PI,a1:Math.PI*2,g:200})}}
    if(this.rq<=0&&this.t>this.rnext+.5)this.end();break}}}
- end(c){this.go('float');this.cool=c??(this.phase>1?rand(.3,.8):rand(.7,1.3))}
+ end(c){this.go('float');this.cool=c??(this.phase>1?rand(.22,.6):rand(.55,1.05))}
  onPhase2(){SFX.roar();G.addShake(5);this.go('tele')}
  draw(t){const b=this,s=this.state,cast=s==='volley'||s==='roots'||s==='crows'||s==='beam'||s==='lullaby',ph2=b.phase>1&&!b.kneel;sprite(this.cx,this.by,110,120,()=>{ctx.save();ctx.translate(b.cx,b.by+(b.kneel?6:0));ctx.scale(b.face,1);ctx.scale(1.25,1.25);
   // phase 2: shadow arms unfold from her back
@@ -2166,7 +2167,7 @@ class Ossian extends Boss{
   case 'spin':if(this.t<.55*k){this.vx=0;this.face2();if(this.t<dt*1.5)SFX.rise()}else if(this.t<.55*k+1.1){const ph=Math.floor((this.t-.55*k)/.28);if(ph!==this.sph){this.sph=ph;this.hitDone=false;SFX.swing()}
    this.face2();this.vx=this.face*95;this.strike({x:this.cx-46,y:this.by-44,w:92,h:44},20)}else{this.vx=approach(this.vx,0,900*dt);if(this.t>.55*k+1.9){this.sph=-1;this.go('recover');this.rt=.2}}break;
   case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
- end(){this.go('walk');this.cool=this.phase>1?rand(.1,.4):rand(.4,.9)}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.05,.3):rand(.3,.7)}
  onPhase2(){Parts.burst(this.cx,this.cy,24,{c:['#ffd080','#fff0c0'],sp0:30,sp1:120})}
  // A towering knight of the old king: steel plate with gold trim, a bronze bell-helm, a greatsword of bell-bronze
  draw(t){const b=this,s=this.state,k=b.spd;sprite(this.cx,this.by,180,120,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
@@ -2220,7 +2221,7 @@ class Gnasher extends Boss{
     for(let i=0;i<4;i++)G.haz.push({kind:'rock',x:clamp(p.cx+rand(-120,120),b.x+40,b.x+b.w-52),y:floorY()-12,w:12,h:12,warn:.8+i*.2,act:.2,t:0,dmg:16})}
    if(this.t>1.8){this.howled=0;this.end()}break;
   case 'recover':this.vx=approach(this.vx,0,900*dt);if(this.t>this.rt)this.end();break}}
- end(){this.go('prowl');this.cool=this.phase>1?rand(.2,.6):rand(.5,1.1)}
+ end(){this.go('prowl');this.cool=this.phase>1?rand(.12,.45):rand(.35,.85)}
  onPhase2(){this.go('howl')}
  draw(t){const b=this,s=this.state;sprite(this.cx,this.by,180,96,()=>{ctx.save();ctx.translate(b.cx,b.by+(b.kneel?4:0));ctx.scale(b.face,1);
   const run=(s==='charge'&&b.t>.65*b.spd)||(s==='prowl'&&Math.abs(b.vx)>5);quad(b,2.75,{body:'#2a201c',dk:'#181210',mane:'#2e1a14',maneTip:b.phase>1?'#ff7a2a':'#a8401c',collar:'#4a3220',eye:s==='stun'||b.kneel?'#6a5a4a':'#ff7a2a',barding:'#3a3c46',trim:'#b8902a',muzzle:'#4e505a',chain:'#5e5e66',hot:b.phase>1&&!b.kneel},
@@ -2251,7 +2252,7 @@ class Captain extends Boss{
     for(let i=1;i<=7;i++)for(const d of[-1,1]){const x=this.cx+d*i*26-12;if(x>b.x+20&&x<b.x+b.w-40)G.haz.push({kind:'fire',x,y:fy-12,w:24,h:12,warn:.08*i,act:.9,t:0,dmg:14})}this.strike(this.fhb(-10,-40,60,40),26)}
    else if(this.t>.8*k+1.2){this.branded=0;this.go('recover');this.rt=.4}break;
   case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
- end(){this.go('walk');this.cool=this.phase>1?rand(.1,.4):rand(.35,.8)}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.05,.3):rand(.28,.65)}
  onPhase2(){SFX.roar();G.addShake(6);Parts.burst(this.cx-this.face*6,this.cy,30,{c:['#ff8a2a','#ffd080'],sp0:30,sp1:140,l0:.4,l1:1})}
  draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel,hot=b.phase>1&&!kn;sprite(this.cx,this.by,190,120,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
   const walk=Math.abs(b.vx)>10&&s==='walk',ph=b.anim*7;let a=.45;

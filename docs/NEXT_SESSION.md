@@ -51,5 +51,5 @@ sparks and screen flashes; boss arenas no longer stay sealed after a death; Wind
 2. More attack animation variety per weapon (dash attack, directional variants, smear shapes per weapon).
 3. Gear (look, protection, weight classes) and charms, as new field-menu tabs.
 4. Steam demo pieces: end-of-demo screen, credits, achievements, Steam Deck check.
-5. Balance from the owner's hand-play (Brann has 800 HP, aim for a hard first boss (~10 tries); check the first-room enemy pressure).
+5. Balance from the owner's hand-play (Brann 740 HP; the owner's target is ~10 tries per boss; check the first-room enemy pressure).
 6. Chapter II: the Drowned Coast.
