@@ -509,7 +509,8 @@ addEventListener('blur',()=>{if(G.state==='play'&&!G.ui&&G.player&&!G.player.dea
 resize();initRooms();applyDisplay();
 let last=performance.now(),acc=0,lastDraw=0,fc=0,fT=0;
 function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let n=0;
- try{while(acc>=DT&&n<6){update(DT);Input.endFrame();acc-=DT;n++}if(n>=6)acc=0;
+ try{if(window.__manual)acc=0;  // the agent harness steps the game itself
+  while(acc>=DT&&n<6){update(DT);Input.endFrame();acc-=DT;n++}if(n>=6)acc=0;
   const lim=SET.fps==='vsync'?0:1000/(+SET.fps);if(!lim||now-lastDraw>=lim-1){lastDraw=now;draw(clamp(acc/DT,0,1));fc++}}
  catch(e){console.error(e);window.__err=String(e&&e.stack||e)}
  fT+=dt;if(fT>=1){G.fps=fc;fc=0;fT=0}

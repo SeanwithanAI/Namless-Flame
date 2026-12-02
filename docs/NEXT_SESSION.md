@@ -12,6 +12,10 @@ Read this, `CLAUDE.md` and `docs/DESIGN.md` before changing anything.
 - **Checks:** `./build.sh`, then `node tools/validate.js`, `node tools/reach.js`, `node tools/lorepos.js`,
   `node tools/feel.js`, `node tools/playtest.js` (every room and every boss, Take and Spare),
   and `node tools/gallery.js out.png 4 Brann,Captain` to review character art.
+- **Agent harness:** `node tools/agent.js run report.md` has a combat bot play Chapter I (rooms are reached by
+  teleport, all fighting is played) and writes deaths, damage taken, draughts used and boss HP left per room.
+  `node tools/agent.js serve` runs the game headless and frame-stepped for an AI to drive over HTTP.
+  The bot is weaker than a good player: read its numbers as *relative* difficulty between rooms and bosses.
 
 ## What the owner has decided (keep to these)
 - Death's Gambit is the reference for *feel and readability*, never for copied characters: big bosses with one

@@ -17,6 +17,8 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
     python3 tools/playtest.py                    # older Python version (needs Python playwright)
     node tools/feel.js                           # combat feel: frames between actions (cancel windows, buffer)
     node tools/gallery.js [out.png] [scale] [rows]  # every character in key poses, enlarged, for art review
+    node tools/agent.js run [report.md]          # a combat bot plays Chapter I in order and writes a balance/bug report
+    node tools/agent.js serve [port]             # headless game you drive over HTTP (/state, /act, /eval), for AI agents
 
 `window.__api` and `window.__G` expose internals for the playtest; keep them.
 
