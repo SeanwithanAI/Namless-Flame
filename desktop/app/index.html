@@ -1966,7 +1966,7 @@ function drawHaz(t){for(const h of G.haz){const x=Math.round(h.x),y=Math.round(h
  else if(h.kind==='fire'){ctx.globalCompositeOperation='lighter';for(let i=0;i<h.w;i+=3){const fh=4+Math.sin(t*14+i)*3+3;R(x+i,y+h.h-fh,3,fh,i%6?'#ff6a1a':'#ffb040')}ctx.globalCompositeOperation='source-over'}}}
 // ================= BOSSES =================
 const BOSSDEF={
- brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:900,shards:420},
+ brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:800,shards:420},
  sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:580,shards:620,fly:true},
  ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:20,h:44,hp:620,shards:520},
  gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:700,shards:520},
@@ -2084,7 +2084,7 @@ class Sallow extends Boss{
   const hoverY=fy-this.h-8+Math.sin(this.anim*2.2)*4;
   switch(this.state){
   case 'idle':case 'float':{this.face2();const tx=p.cx+(this.cx<p.cx?-1:1)*120;this.vx=approach(this.vx,clamp((tx-this.cx)*1.2,-70,70),200*dt);this.y=lerp(this.y,hoverY,.08);this.cool-=dt;
-   if(this.cool<=0){let o=['volley','roots','volley','tele'];if(G.enemies.filter(e=>!e.dead).length<2)o.push('crows');o.push('lullaby');if(this.phase>1)o.push('beam','beam','lullaby');this.go(pick(o));this.vx=0}break}
+   if(this.cool<=0){let o=['volley','roots','volley','tele'];if(G.enemies.filter(e=>!e.dead).length<2)o.push('crows');o.push('lullaby');if(this.phase>1)o.push('beam','volley');this.go(pick(o));this.vx=0}break}
   case 'volley':this.vx=0;this.face2();this.y=lerp(this.y,hoverY,.08);if(this.t<dt*1.5)SFX.magic();
    if(this.t>=.6*k&&!this.fired){this.fired=1;const n=this.phase>1?5:3,a0=Math.atan2(p.cy-(this.y+14),p.cx-this.cx);
     for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*0.2;G.proj.push({x:this.cx-3,y:this.y+12,w:6,h:6,vx:Math.cos(a)*165,vy:Math.sin(a)*165,g:0,dmg:15,life:3,friendly:false,kind:'thorn'})}}

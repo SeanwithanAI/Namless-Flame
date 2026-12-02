@@ -129,7 +129,7 @@ async function run(reportPath) {
   await pg.evaluate(() => { const A = __api, G = __G; G.slot = 1; G.save = A.newSave(); A.startPlay('crypt', A.ROOMS.crypt.start.x, A.ROOMS.crypt.start.y); G.ui = null });
   for (const [what, where] of ROUTE) {
     const boss = what === 'BOSS', id = boss ? where : what;
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    for (let attempt = 1; attempt <= (+process.env.TRIES || 3); attempt++) {
       const r = await pg.evaluate(([boss, id, where]) => { const A = __api, G = __G, s = G.save, H = __H;
         const room = boss ? A.ROOM_LIST.find(r => r.boss === id) : A.ROOMS[id];
         if (boss && s.bosses[id]) return { skip: true };
