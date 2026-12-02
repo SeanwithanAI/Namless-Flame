@@ -232,6 +232,9 @@ const ELDA_CALLS=['Little one? Have you eaten?','There, there. The light is on. 
 const TIPS={
  soul:'Hits fill your Soul. Spend it on your weapon skill: {skill}',
  drop:'Hold {down} and press {jump} to drop through planks.',
+ cold:'The wind up here freezes. It wears you down and stops your stamina from coming back. Keep moving.',
+ climb:'Hold toward a wall in mid-air to cling to it, and press {jump} to leap off it.',
+ shield:'Your ember shield melts ice and turns the freezing wind.',
  deep:'The water is too deep. Without a way to dive, it throws you back to the surface.',
  grapple:'Press {grapple} near an iron ring to haul yourself to it. Press {jump} to let go early.',
  dive:'Hold {down} to dive and swim. {dodge} is a burst of speed underwater.',

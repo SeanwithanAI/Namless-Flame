@@ -5,7 +5,7 @@ const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[]
 // Red "!" over an attacker: the move it is starting cannot be blocked. Roll.
 G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
 G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
-function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,oathEmber:false,hasDJ:false,hasDash:false,hasGrapple:false,hasDive:false,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
+function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,oathEmber:false,hasDJ:false,hasDash:false,hasGrapple:false,hasDive:false,hasClimb:false,hasShield:false,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
  weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0}}
 function readMeta(){try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(e){return{}}}
 function writeMeta(m){try{localStorage.setItem(META_KEY,JSON.stringify(m))}catch(e){}}
@@ -493,7 +493,8 @@ function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  for(const e of G.enemies)drawEnemy(e);
  if(G.boss){G.boss.draw(t);lights.push(G.boss.light?G.boss.light():G.boss.id==='brann'&&G.boss.phase>1?{x:G.boss.cx,y:G.boss.cy,r:110,c:'rgba(255,100,30,.3)'}:{x:G.boss.cx,y:G.boss.cy,r:G.boss.id==='gnasher'?110:75,i:.8})}
  if(p.state==='grapple'){const a=p.gp,k=Math.min(1,p.t/.1),hx=p.cx+p.face*4,hy=p.cy-6;ctx.strokeStyle='#5a544a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+(a.x-hx)*k,hy+(a.y-hy)*k);ctx.stroke();ctx.strokeStyle='#a89e8a';ctx.lineWidth=.6;ctx.stroke()}
- drawPlayer(p);drawProj(t);drawHaz(t);Parts.draw();if(r.water)drawWater(r,t,cx,cy);
+ if(G.save.hasShield&&(r.cold||r.ice)&&!p.dead){drawShield(p,t);lights.push({x:p.cx,y:p.cy,r:70,c:'rgba(255,150,70,.25)'})}
+ drawPlayer(p);drawProj(t);drawHaz(t);Parts.draw();if(r.water)drawWater(r,t,cx,cy);if(r.ice||r.cold)drawIce(r,t,cx,cy);
  for(const q of G.proj)if(q.kind!=='arrow')lights.push({x:q.x+q.w/2,y:q.y+q.h/2,r:28,c:q.kind==='thorn'?'rgba(170,90,255,.3)':q.kind==='note'?'rgba(120,190,240,.3)':'rgba(255,120,40,.3)'});
  for(const h of G.haz)if(h.kind==='fire'||h.kind==='ember')lights.push({x:h.x+h.w/2,y:h.y+h.h/2,r:36,c:'rgba(255,110,30,.25)'});
  vT();drawLighting(lights,A.dark,cx,cy);

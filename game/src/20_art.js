@@ -320,6 +320,7 @@ function playerPose(p){const st=p.state==='spiked'?'hurt':p.state,t=p.anim,P={k:
  else if(!p.onGround){if(p.vy<-60){P.legF=[.9,1.5];P.legB=[-.1,.7];P.armB=[-1,.5];P.armF=[1.1,.8];P.wa=-.2}else{P.legF=[.45,.5];P.legB=[-.35,.4];P.armB=[-1.4,.4];P.armF=[1.3,.5];P.wa=.2}P.lean=.12}
  else{P.bob=Math.sin(t*2.4)*.5;P.armF=[.35+Math.sin(t*2.4)*.04,.6]}
  if(p.swim&&(st==='normal'||st==='swimdash')){const k=Math.sin(t*(st==='swimdash'?16:7));P.lean=Math.abs(p.vx)>20||st==='swimdash'?.75:.25;P.legF=[.5+k*.35,.4];P.legB=[-.2-k*.35,.4];P.armF=[1.2+k*.3,.3];P.armB=[-1.1-k*.3,.3];P.bob=Math.sin(t*2)*1;P.wa=.5}
+ if(p.wallT>0&&!p.onGround&&st==='normal'){P.lean=-.25;P.armF=[2.6,.3];P.armB=[2.2,.5];P.legF=[.9,1];P.legB=[.4,.8]}
  if(st==='grapple'){P.armF=[2.2,.1];P.armB=[-.6,.6];P.legF=[.6,.9];P.legB=[-.3,.6];P.lean=.2}
  if(st==='block'){P.shieldFront=true;P.armB=[1.45,.3];P.legF=[.35,.55];P.legB=[-.35,.4];P.bob+=1;P.lean=.12;P.armF=[.1,1.2];P.wa=1.5}
  if(st==='attack'){const d=p.atk,tt=p.t,w=d.w,a=d.a,arc=d.arc;const q=tt<w?0:tt<w+a?(tt-w)/a:1,e=1-(1-q)**3,pre=Math.min(1,tt/Math.max(.01,w));
@@ -393,6 +394,13 @@ function drawPlayerBody(p){const C=PC;const P=playerPose(p);const W=G.save.weapo
   {limb:C.pants,limbDk:C.pantsDk,shin:C.boot,shinDk:shade(C.boot,-.2),body:C.tunic,bodyDk:C.tunicDk,bodyHi:C.tunicHi,belt:C.belt,buckle:C.ember,boot:'#1e1612',
    fore:C.wrap,foreDk:C.wrapDk,hand:C.skin,armUp:C.tunic,armUpDk:C.tunicDk,scarf:C.cape,scarfDk:C.capeDk});
  ctx.restore()}
+// Ice walls (until the ember shield) and freezing wind, drawn over the room each frame
+function drawIce(r,t,cx,cy){const x0=Math.max(r.ox,Math.floor(cx/TILE)),x1=Math.min(r.ox+r.w-1,Math.floor((cx+VW)/TILE)),y0=Math.max(r.oy,Math.floor(cy/TILE)),y1=Math.min(r.oy+r.h-1,Math.floor((cy+VH)/TILE)),shield=G.save.hasShield;
+ for(let ty=y0;ty<=y1;ty++){const row=r.t[ty-r.oy];for(let tx=x0;tx<=x1;tx++){const c=row[tx-r.ox],X=tx*TILE,Y=ty*TILE;
+  if(c==='Y'&&!shield){ctx.fillStyle='#9ac8e0';ctx.fillRect(X,Y,TILE,TILE);ctx.fillStyle='#d8f0ff';ctx.fillRect(X+2,Y+2,3,TILE-4);ctx.fillRect(X+8,Y+1,2,6);ctx.fillStyle='rgba(60,110,150,.5)';ctx.fillRect(X+11,Y+6,4,9);ctx.fillStyle='#e8f8ff';if(hash2(tx,ty)<.5)ctx.fillRect(X+5,Y+10,1,4)}
+  else if(c==='Z'){ctx.fillStyle=shield?'rgba(255,190,120,.05)':'rgba(220,240,255,.07)';ctx.fillRect(X,Y,TILE,TILE);ctx.fillStyle='rgba(235,245,255,.45)';for(let i=0;i<2;i++){const k=(t*(1.6+hash2(tx,i))+hash2(ty,tx+i))%1;ctx.fillRect(X+TILE-k*TILE,Y+3+i*7+hash2(tx+i,ty)*3,4,1)}}}}}
+// The ember shield: a ring of fire around the player in the cold
+function drawShield(p,t){ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<10;i++){const a=t*3+i*.63,r=13+Math.sin(t*7+i)*1.5;ctx.fillStyle=i%2?'rgba(255,150,60,.5)':'rgba(255,210,120,.45)';ctx.fillRect(p.cx+Math.cos(a)*r-1,p.cy-2+Math.sin(a)*r*1.2-1,2,2)}ctx.restore()}
 // Iron grapple ring on a bracket; it glints when it is the one the grapple would take.
 function drawAnchor(a,t,hot){const x=a.x,y=a.y;ctx.fillStyle='#2a2622';ctx.fillRect(x-1,y-10,2,6);ctx.strokeStyle=hot?'#ffe0a0':'#8a8478';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,4.5,0,7);ctx.stroke();
  ctx.strokeStyle='#3a342c';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.stroke();if(hot){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,200,120,${.25+Math.sin(t*6)*.1})`;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();ctx.restore()}}

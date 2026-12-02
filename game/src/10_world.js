@@ -4,6 +4,7 @@
 // g fallen dawnguard  w toll-warden  e ember wisp  s drowned deckhand  q choir acolyte  l lamprey  u dawnguard sentry
 // n npc  L lore  I item  B boss  T torch  F campfire  b banner  + grave
 // ~ water (deep: needs Dive to go under)  O grapple anchor (needs the grapple)
+// Y ice wall (solid until the ember shield melts it)  Z freezing wind (hurts without the ember shield)
 const ROOM_DEFS=[
 {id:'crypt',name:'The Nameless Tomb',area:'crypt',ox:0,oy:0,lore:['tomb'],map:[
 "########################################",
@@ -791,7 +792,7 @@ function initRooms(){
     const r=Object.assign({},d);r.h=d.map.length;r.w=d.map[0].length;r.t=[];r.spawns=[];r.npcList=[];r.loreList=[];r.itemList=[];r.decor=[];r.gates=[];r.anchors=[];r.shrine=null;r.start=null;r.bossPos=null;
     let ni=0,li=0,ii=0;
     for(let y=0;y<r.h;y++){let row='';for(let x=0;x<r.w;x++){const c=d.map[y][x]||'#';const wx=(r.ox+x)*TILE+8,wy=(r.oy+y+1)*TILE;
-      if('#-^GHV~'.includes(c)){row+=c;if(c==='G'||c==='H')r.gates.push({x:r.ox+x,y:r.oy+y,c});continue}
+      if('#-^GHV~YZ'.includes(c)){row+=c;if(c==='G'||c==='H')r.gates.push({x:r.ox+x,y:r.oy+y,c});continue}
       row+='.';
       if('hdackgwesqlu'.includes(c))r.spawns.push({type:{h:'husk',d:'hound',a:'archer',c:'crow',k:'knight',g:'dawnguard',w:'warden',e:'wisp',s:'deckhand',q:'acolyte',l:'lamprey',u:'sentry'}[c],x:wx,y:wy});
       else if(c==='P')r.start={x:wx,y:wy};
@@ -803,7 +804,7 @@ function initRooms(){
       else if(c==='O')r.anchors.push({x:wx,y:wy-8});
       else if('TFb+'.includes(c))r.decor.push({k:c,x:wx,y:wy});
     }r.t.push(row)}
-    r.water=r.t.some(row=>row.includes('~'));
+    r.water=r.t.some(row=>row.includes('~'));r.ice=r.t.some(row=>row.includes('Y'));r.cold=r.t.some(row=>row.includes('Z'));
     for(const [id,col] of (EXTRA_LORE[r.id]||[])){for(let y=r.h-2;y>=1;y--){if(r.t[y][col]==='.'&&r.t[y-1][col]==='.'&&'#-'.includes(r.t[y+1][col])){r.loreList.push({id,x:(r.ox+col)*TILE+8,y:(r.oy+y+1)*TILE});break}}}
     const XI=typeof EXTRA_ITEMS!=='undefined'?EXTRA_ITEMS:{};for(const [id,col,row] of (XI[r.id]||[]))r.itemList.push({id,type:'sigil',x:(r.ox+col)*TILE+8,y:(r.oy+row+1)*TILE});
     ROOMS[r.id]=r;ROOM_LIST.push(r);
@@ -819,6 +820,7 @@ function rawTile(tx,ty){const r=roomAt(tx,ty);if(!r)return '#';return r.t[ty-r.o
 function tileAt(tx,ty){const r=roomAt(tx,ty);if(!r)return '#';const c=r.t[ty-r.oy][tx-r.ox];
   if(c==='G')return r.fight?'#':'.';
   if(c==='H')return (G.save&&G.save.bosses[r.boss])?'.':'#';
+  if(c==='Y')return (G.save&&G.save.hasShield)?'.':'#';
   return c}
 function solidTile(c,e){return c==='#'||(c==='V'&&!(e&&e.isPlayer&&e.shadow()))}
 function groundTile(c){return c==='#'||c==='-'||c==='V'}

@@ -5,12 +5,12 @@ eval((XI?'const EXTRA_ITEMS='+XI[1]+';':'')+src+';globalThis.init=initRooms;glob
 init();
 // a: {dj, dash, grapple, dive, hOpen}. Tile-level flood fill of where the player can stand (or swim).
 function run(a){
- const {dj,dash,grapple,dive,hOpen}=a;
+ const {dj,dash,grapple,dive,hOpen,climb,shield}=a;
  const wat=(x,y)=>raw(x,y)==='~';
- const solid=(x,y)=>{const c=raw(x,y);return c==='#'||c==='H'&&!hOpen||c==='V'&&!dash};
+ const solid=(x,y)=>{const c=raw(x,y);return c==='#'||c==='H'&&!hOpen||c==='V'&&!dash||c==='Y'&&!shield};
  // without Dive the surface of deep water holds you up like a floor
- const ground=(x,y)=>{const c=raw(x,y);return c==='#'||c==='-'||c==='V'||(c==='H'&&!hOpen)||(!dive&&c==='~'&&!wat(x,y-1))};
- const empty=(x,y)=>!solid(x,y)&&raw(x,y)!=='^'&&(dive||!wat(x,y));
+ const ground=(x,y)=>{const c=raw(x,y);return c==='#'||c==='-'||c==='V'||(c==='H'&&!hOpen)||(c==='Y'&&!shield)||(!dive&&c==='~'&&!wat(x,y-1))};
+ const empty=(x,y)=>!solid(x,y)&&raw(x,y)!=='^'&&(dive||!wat(x,y))&&(shield||raw(x,y)!=='Z');
  const stand=(x,y)=>empty(x,y)&&empty(x,y-1)&&ground(x,y+1)&&roomAt(x,y);
  const swimOK=(x,y)=>dive&&wat(x,y)&&roomAt(x,y);
  const s=ROOMS.crypt.start;const st=[Math.floor(s.x/16),Math.floor(s.y/16)-1];
@@ -33,6 +33,9 @@ function run(a){
   if(raw(x,y+1)==='-'){let yy=y+1;while(yy<y+60&&!ground(x,yy+1))yy++;push(x,yy)}
   if(swimOK(x,y+1))push(x,y+1);                           // dive in
   jumpsFrom(x,y);
+  // wall climb: cling to a wall and wall-jump up it, as high as the wall goes
+  if(climb)for(const d of[-1,1]){if(!(solid(x+d,y)||solid(x+d,y-1)))continue;for(let k=1;k<40;k++){const yy=y-k;if(!empty(x,yy)||!empty(x,yy-1))break;if(!solid(x+d,yy)&&!solid(x+d,yy-1))break;
+    const kk=x+','+yy+'g';if(seen.has(kk))continue;seen.add(kk);jumpsFrom(x,yy);fallFrom(x-d,yy,-d)}}
   // grapple: haul to any anchor in reach with a clear line, then jump or fall from there
   if(grapple)for(const [ax,ay] of anchors){const dx=ax-x,dy=ay-y;if(dx*dx+dy*dy>9.4*9.4||dy>3)continue;if(!clear(x,y-1,ax,ay))continue;
    const k=ax+','+(ay+1)+'g';if(seen.has(k))continue;seen.add(k);
@@ -40,7 +43,7 @@ function run(a){
  }
  const pts=[...seen].filter(k=>!k.endsWith('g'));
  // REACH_ROOM=id prints that room's map with reachable tiles marked '*' (for the last stage run)
- if(process.env.REACH_ROOM&&a.dive){const r=ROOMS[process.env.REACH_ROOM];for(let y=0;y<r.h;y++){let row='';for(let x=0;x<r.w;x++){const k=(r.ox+x)+','+(r.oy+y);row+=seen.has(k)?'*':seen.has(k+'g')?'@':r.t[y][x]}console.log(String(y).padStart(2),row)}}
+ if(process.env.REACH_ROOM&&a.shield){const r=ROOMS[process.env.REACH_ROOM];for(let y=0;y<r.h;y++){let row='';for(let x=0;x<r.w;x++){const k=(r.ox+x)+','+(r.oy+y);row+=seen.has(k)?'*':seen.has(k+'g')?'@':r.t[y][x]}console.log(String(y).padStart(2),row)}}
  const rooms={};for(const k of pts){const [x,y]=k.split(',').map(Number);const r=roomAt(x,y);if(r)rooms[r.id]=(rooms[r.id]||0)+1}
  const reachPt=(px,py)=>{const tx=Math.floor(px/16),ty=Math.floor(py/16)-1;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if(seen.has((tx+dx)+','+(ty+dy)))return true;return false};
  const items=[];for(const r of RL)for(const it of r.itemList){let ok=false;for(let dy=0;dy<4;dy++)if(reachPt(it.x,it.y+dy*16))ok=true;items.push(it.id+':'+ok)}
@@ -49,7 +52,8 @@ function run(a){
  const boss=RL.filter(r=>r.boss).map(r=>r.boss+':'+reachPt(r.bossPos.x,r.bossPos.y));
  return {rooms:Object.keys(rooms).join(' '),items:items.join(' '),shr:shr.join(' '),npc:npc.join(' '),boss:boss.join(' ')};
 }
-const STAGES=[['NONE',{}],['DJ',{dj:1}],['DJ+DASH',{dj:1,dash:1,hOpen:1}],['+GRAPPLE',{dj:1,dash:1,grapple:1,hOpen:1}],['+DIVE (all)',{dj:1,dash:1,grapple:1,dive:1,hOpen:1}]];
+const STAGES=[['NONE',{}],['DJ',{dj:1}],['DJ+DASH',{dj:1,dash:1,hOpen:1}],['+GRAPPLE',{dj:1,dash:1,grapple:1,hOpen:1}],['+DIVE',{dj:1,dash:1,grapple:1,dive:1,hOpen:1}],
+ ['+CLIMB',{dj:1,dash:1,grapple:1,dive:1,climb:1,hOpen:1}],['+SHIELD (all)',{dj:1,dash:1,grapple:1,dive:1,climb:1,shield:1,hOpen:1}]];
 let full;for(const [n,a] of STAGES){const r=run(a);console.log(n,r);full=r}
 // With every ability, the whole map must be reachable: every room, item, sigil, shrine, villager and boss.
 const bad=[],reached=new Set(full.rooms.split(' '));for(const r of RL)if(!reached.has(r.id))bad.push('room '+r.id);

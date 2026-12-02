@@ -212,12 +212,47 @@ the Admiral's Deck (Morrow) → Gull Cliffs (grapple) → Cathedral Nave (shrine
 the Drowned Nave (dive) → Tide Caves → the Smugglers' Grotto (★ Twins) → Harbour Floor (★ Gullet) → the Sea Gate →
 Lighthouse Stair (shrine) → the Lantern (Elda). Then the second memory and the end of Chapter II.
 
-### 3. The Frost Peaks (~3.5 h) — Hallowmere monastery
+### 3. The Frost Peaks (~3.5 h) — Hallowmere monastery — BUILDING (v0.7)
 - Abbot Kerrin, the Frozen Penitent → wall climb
 - The Rimehart Stag → ember shield
 - Lady Isolde, the White Widow (key mercy choice)
 - ★ Hroth the Frost-Giant
 - ★ The Hollow Sentinel
+
+**What happened here.** Above the lighthouse the coast road climbs into the Frost Peaks to Hallowmere, the
+monastery where the royal house made its confessions. The night before Corran the Prince rode up alone and
+confessed to Abbot Kerrin; no one knows what he said. The Dawnguard came through a month ago, Aldren at their head,
+and Aldren went to the Abbot too. Twist hints are **strong** here, but still never say it outright.
+- **Abbot Kerrin** (ice-blue): heard the Prince's last confession and absolved him. In penance he walked into the
+  glacier and let it close over him; the Prince's ember keeps him alive inside the ice. Fights with a censer on a
+  long chain and ice that grows from the floor. Phase 2 the ice cracks and he moves faster. Reward: **wall climb**
+  (cling to walls and wall-jump).
+- **The Rimehart Stag** (white and gold): the sacred stag of the peaks. As a boy on a royal hunt the Prince refused
+  to shoot it, and it followed the hunt home. Its antlers hold his ember and burn. Charges, antler sweeps, a stamp
+  that drops icicles, a leap. Reward: **ember shield** (a fire around you: melts ice walls, shrugs off the
+  freezing wind).
+- **Lady Isolde, the White Widow** (silver and black): she was to marry the Prince. She has kept vigil in the
+  bell-tower of Hallowmere in her wedding mourning ever since Corran. She knows you, and speaks in riddles:
+  "You wore it dark, once." The chapter's key mercy choice. Ends the chapter with the third memory.
+- ★ **Hroth the Frost-Giant**: an old giant under the glacier who held the high pass for the Prince's father, and
+  still does. Huge, slow, a fist that breaks the floor, boulders, a freezing breath.
+- ★ **The Hollow Sentinel**: an empty suit of the royal guard, filled with nothing but an ember. It guards the
+  reliquary where the Prince's boyhood things are kept: a wooden sword, a hunting horn, a small crown of paper.
+
+**Regular foes.** Penitent (a monk in chains: flail swings, self-flagellating rage), White Wolf (fast, hunts in
+pairs, a lunge and a circling feint), Rime Wraith (a flying cold spirit: shard volleys, a freezing touch), and
+Dawnguard Pathfinder (living, a crossbow and a hand-axe; they no longer hesitate. Their orders now say "Kill on sight").
+
+**Mechanics.** Freezing wind zones drain health and stop stamina until you have the ember shield; ice walls
+block the way until the ember shield melts them; tall shafts need wall climb.
+
+**People.** Sister Agna comes to Hallowmere's chapel ("this is where the old king's son was confessed"); spared
+Chapter II bosses appear as witnesses (Morrow at the foot of the pass, the Matron's children singing in the
+monastery choir). Tobin stays at the lighthouse and sends a letter up with a Dawnguard deserter.
+
+**Twist hints (strong).** Isolde's riddles; the Abbot: "I absolved you once. I will not do it twice." A
+portrait in the reliquary with the face scraped out but the hair left: dark. The Pathfinders' new orders. The third
+memory: the night before Corran, a confession you cannot hear, and your own hands, dark-haired, on the altar rail.
 
 ### 4. Castle Varek (~2 h)
 **The final scene (owner's request, 2026-12-02): lowering the sword.** Built on the in-engine cutscene system

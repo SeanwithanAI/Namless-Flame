@@ -1,6 +1,7 @@
 // ================= PLAYER =================
 const RUN=128,JUMPV=420,DJV=380,G_UP=1500,G_DOWN=2100,G_CUT=3200;
-const SWIM=100,SWIM_DASH=270,GRAPPLE_R=150,GRAPPLE_V=460; // swimming speed and burst; grapple reach and pull speed
+const SWIM=100,SWIM_DASH=270,GRAPPLE_R=150,GRAPPLE_V=460;
+const WALL_SLIDE=55,WALL_JUMP_X=125,WALL_JUMP_LOCK=.08; // wall climb: slide speed, wall-jump push and how long it ignores steering // swimming speed and burst; grapple reach and pull speed
 // Combat feel (seconds). Attack wind-ups stay committed; recovery, rolls and light hit-stun can be cancelled.
 const ROLL_T=0.30,ROLL_V=250,ROLL_IF=0.23,ROLL_IF_H1=0.28, // roll length, speed, i-frame end (base / Light Step)
  ROLL_ATK=0.16,ROLL_ACT=0.20,  // roll can turn into an attack / a roll, block or jump after this
@@ -41,12 +42,14 @@ class Player{
  canAct(){return this.st>0}
  useSt(n){this.st-=n;this.stCd=ST_DELAY}
  update(dt){const I=Input,s=G.save;this.anim+=dt;this.t+=dt;
-  for(const k of['inv','flash','dropT','parryFx','ripT','pdT','nsT'])if(this[k]>0)this[k]-=dt;
+  for(const k of['inv','flash','dropT','parryFx','ripT','pdT','nsT','wallT','wjT'])if(this[k]>0)this[k]-=dt;
   this.squash=approach(this.squash,0,dt*2.2);
   this.hpGhost=this.hpGhost>this.hp?Math.max(this.hp,this.hpGhost-dt*40):this.hp;
   if(this.dead){this.deadT+=dt;this.vx*=0.9;this.vy=Math.min(this.vy+G_DOWN*dt,MAXFALL);moveEntity(this,dt);return}
   if(this.stCd>0)this.stCd-=dt;else if(this.state!=='roll'&&this.state!=='dash')this.st=Math.min(this.maxSt(),this.st+(this.state==='normal'?70:this.state==='block'?22:32)*(T('h3')?1.25:1)*dt);
   this.inVeil=overlapsTile(this,'V',1);
+  this.cold=G.room&&G.room.cold&&!s.hasShield&&!this.dead&&overlapsTile(this,'Z',2);
+  if(this.cold){this.coldT=(this.coldT||0)+dt;this.stCd=Math.max(this.stCd,.1);if(this.coldT>.6){this.hp-=7*dt*SET.dmgTaken/100;if(this.hp<=0){this.hp=0;this.die();return}}if(Math.random()<dt*20)Parts.add(this.cx+rand(-8,8),this.y+rand(0,20),{c:'#e8f4ff',vx:rand(-60,-20),vy:rand(-10,10),life:.4,s:1});if(!s.flags.coldTip){s.flags.coldTip=1;showTip('cold')}}else this.coldT=0;
   // water: without Dive you float and can't go under; with it you swim freely
   const wasW=this.inWater;this.inWater=isWater(this.cx,this.cy);this.headUnder=isWater(this.cx,this.y+3);this.swim=this.inWater&&s.hasDive;
   if(this.inWater!==!!wasW&&Math.abs(this.vy)>60){SFX.splash();Parts.burst(this.cx,this.inWater?this.cy:this.by,10,{c:['#cfe6ee','#7aa6b8','#ffffff'],sp0:30,sp1:110,a0:Math.PI,a1:Math.PI*2,g:400,l0:.3,l1:.6})}
@@ -113,9 +116,13 @@ class Player{
    Parts.burst(a.x,a.y,8,{c:['#c8c0b0','#8a8070'],sp0:20,sp1:60,l0:.2,l1:.4})}}
  jump(){this.vy=-JUMPV;this.coyote=0;this.onGround=false;this.jumping=true;this.squash=-.14;SFX.jump();Parts.burst(this.cx,this.by,5,{c:'#7a6a5a',sp0:10,sp1:30,a0:Math.PI,a1:Math.PI*2})}
  normal(dt,mx){const I=Input,s=G.save;
-  const acc=this.onGround?(mx&&sign(mx)!==sign(this.vx)?3400:2300):1500;this.vx=approach(this.vx,mx*RUN,acc*dt);if(mx)this.face=mx;
+  const acc=this.onGround?(mx&&sign(mx)!==sign(this.vx)?3400:2300):1500;if(!(this.wjT>0)){this.vx=approach(this.vx,mx*RUN,acc*dt);if(mx)this.face=mx}
   if(this.onGround&&Math.abs(this.vx)>40&&Math.random()<dt*7)Parts.add(this.cx-this.face*3,this.by,{c:'#6a5a4a',life:.3,vy:-10,vx:-this.face*14});
   if(I.held.down&&this.onGround&&this.onOneWay()&&I.take('jump')){this.dropT=0.25;this.y+=2;this.onGround=false;return}
+  if(s.hasClimb&&!this.onGround&&mx&&!(this.wjT>0)&&this.touchWall(mx)){this.wallT=.12;this.wallDir=mx}
+  if(this.wallT>0&&!this.onGround){this.vy=Math.min(this.vy,WALL_SLIDE);if(Math.random()<dt*12)Parts.add(this.cx+this.wallDir*5,this.y+4,{c:'#cfc6b0',vy:-10,life:.3,s:1});
+   if(I.take('jump')){const d=this.wallDir;this.vx=-d*WALL_JUMP_X;this.vy=-JUMPV*.95;this.jumping=true;this.face=-d;this.wjT=WALL_JUMP_LOCK;this.wallT=0;this.jumps=0;this.airDash=true;this.airAtk=false;SFX.jump();
+    Parts.burst(this.cx+d*5,this.cy,8,{c:'#cfc6b0',sp0:20,sp1:60,l0:.2,l1:.4});return}}
   const canJ=this.onGround||this.coyote>0,canDJ=s.hasDJ&&this.jumps<1&&!canJ;
   if((canJ||canDJ)&&I.take('jump')){if(canJ)this.jump();else{this.jumps=1;this.vy=-DJV;this.jumping=true;this.squash=-.12;SFX.dj();Parts.burst(this.cx,this.by,14,{c:['#ffb45e','#ff7a2a','#fff0c0'],sp0:30,sp1:70,a0:0,a1:Math.PI,l0:.2,l1:.4})}}
   if(I.take('attack')&&this.canAct())return this.startAttack(false);
@@ -138,6 +145,7 @@ class Player{
  onOneWay(){const ty=Math.floor((this.by+1)/TILE);const a=tileAt(Math.floor(this.x/TILE),ty),b=tileAt(Math.floor((this.x+this.w-1)/TILE),ty);return(a==='-'||a==='.')&&(b==='-'||b==='.')&&(a==='-'||b==='-')}
  // Weapon skill without enough Soul: flash the Soul bar and say so (once in a while), so it never feels broken.
  noSoul(){G.soulWarn=0.8;SFX.no();if(!(this.nsT>0)){this.nsT=2.5;G.ftxt.push({x:this.cx,y:this.y-10,text:`Need ${T('c4')?30:40} Soul: land hits to fill it`,t:0,c:'#9ad8ff'})}}
+ touchWall(d){const x=d>0?this.x+this.w+1:this.x-1;for(const y of[this.y+4,this.y+this.h-6])if(solidTile(tileAt(Math.floor(x/TILE),Math.floor(y/TILE)),this))return true;return false}
  toBlock(){this.state='block';this.t=0;this.blockT=0}
  // Leave a recovery state early: roll (ground), air dash (air) or, unless dodgeOnly, jump.
  cancelInto(dodgeOnly){const I=Input;
