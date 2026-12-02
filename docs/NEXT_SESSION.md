@@ -124,6 +124,15 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
   **Not yet tested on a real device** (only an emulated touch screen): check performance, audio, the button layout, and
   the AYN Thor's button mapping (A/B positions).
 
+## v0.9.0 (release polish; itch.io)
+- Fixed: a comment had swallowed the roll-cancel into an attack (since the roll-turn change); restored, and the attack
+  faces the held direction. feel.js now prints `never` instead of a misleading number when an action never happens.
+- Sprites outline in one pass and are skipped off camera; 'Auto' render quality stops at 4x on phones and tablets.
+- A plain error screen (with a way back to the title) replaces a silent freeze if the game ever keeps failing.
+- Touch layout scales on 4:3 tablets; with touch controls the boss bar sits at the top. Version shown on the title.
+- **itch.io:** the release now includes `NamelessFlame-web.zip` (browser build). `docs/ITCH.md` has the upload steps,
+  embed settings and a spoiler-free page description; `itch/` holds the cover and screenshots (`node tools/itch.js`).
+
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
   block Q, skill E, heal R, interact F, bow C, grapple G (or middle click), map Tab, pause Esc. Weapons are equipped from the Inventory.

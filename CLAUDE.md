@@ -24,6 +24,7 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
     python3 tools/gen_ch4.py                     # regenerate the Chapter IV (Castle Varek) room maps; the bell-chamber's east gate is drawn in gen_ch3.py
     node tools/economy.js [--json out.json]      # progression budget along the route; expected saves for agent.js bosses (EXPECT=)
     node tools/achievements.js                   # Steam achievement icons (steam/achievements/, 256px) and docs/STEAM_ACHIEVEMENTS.md
+    node tools/itch.js                           # store images for itch.io (itch/: 630x500 cover, 1920x1080 screenshots); see docs/ITCH.md
 
 `window.__api` and `window.__G` expose internals for the playtest; keep them.
 
@@ -70,6 +71,8 @@ new APK installs over the last one (saves kept); a Play Store release needs its 
 - Saves: `namelessflame_slot_1..3` in localStorage; settings in `namelessflame_settings_v1`.
   New save fields must get defaults in `newSave()` (old saves are merged over it).
 - Keep everything working offline; no network requests, no external fonts.
+- Never end a line with a `//` comment when code follows it on the same line (minified one-line style): use `/* */`.
+  It has silently disabled code here more than once.
 - Credits name only **SCreativeStudio** and thank the players; nothing about Claude or AI tools (owner's rule).
 - True ending (*Ash and Dawn*): Saint Elda and Lady Isolde spared and at least half of the other guardians (`mercyMet`).
 - Achievements: defined once in `ACH` (50_story.js; `id` is the Steam API name, `hidden` ones never spoil the twist), checked in

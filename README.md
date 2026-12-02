@@ -23,7 +23,8 @@ Open this repository's **Releases** page and download the **latest build**:
 Windows may warn that the app is unrecognised because it is not code-signed: choose **More info**, then **Run anyway**.
 A new build is published automatically on every push.
 
-**Browser:** open `desktop/app/index.html` in any modern browser (touch controls appear on a touch screen).
+**Browser:** open `desktop/app/index.html` in any modern browser (touch controls appear on a touch screen), or unzip
+`NamelessFlame-web.zip` from the release. To put the game on itch.io, see `docs/ITCH.md`.
 
 Keyboard, mouse and controller (Xbox, PlayStation, Nintendo layouts detected automatically)
 are fully remappable in Options → Controls. F11 or Alt+Enter toggles fullscreen.
