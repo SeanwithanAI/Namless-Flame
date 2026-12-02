@@ -33,13 +33,18 @@ const DESKTOP=typeof window.desktop==='object'&&window.desktop;
 
 // ---------- Settings ----------
 const SET_KEY='namelessflame_settings_v1';
-const DEF_KEYS={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],jump:['Space','KeyZ'],attack:['KeyJ','Mouse0'],heavy:['KeyH','KeyC'],
- block:['KeyU','Mouse2'],dodge:['KeyK','ShiftLeft'],skill:['KeyL','KeyV'],bow:['KeyI','KeyB'],heal:['KeyF','KeyR'],swap:['KeyQ','Tab'],grapple:['KeyG','KeyO'],interact:['KeyE',''],map:['KeyM',''],pause:['Escape','KeyP']};
+// Keyboard and mouse (v0.6): everything sits under the left hand around WASD, the right hand stays on the mouse.
+// The second key of each action is a keyboard-only alternative for the right hand (J K L U H I O).
+const DEF_KEYS={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],jump:['Space','KeyZ'],attack:['Mouse0','KeyJ'],heavy:['Mouse2','KeyH'],
+ block:['KeyQ','KeyU'],dodge:['ShiftLeft','KeyK'],skill:['KeyE','KeyL'],bow:['KeyC','KeyI'],heal:['KeyR','KeyO'],swap:['KeyX','KeyB'],grapple:['KeyG','Mouse1'],interact:['KeyF','KeyN'],map:['Tab','KeyM'],pause:['Escape','KeyP']};
+// The defaults before v0.6. A saved binding that still equals its old default moves to the new layout; changed ones are kept.
+const OLD_KEYS={attack:['KeyJ','Mouse0'],heavy:['KeyH','KeyC'],block:['KeyU','Mouse2'],dodge:['KeyK','ShiftLeft'],skill:['KeyL','KeyV'],bow:['KeyI','KeyB'],heal:['KeyF','KeyR'],swap:['KeyQ','Tab'],grapple:['KeyG','KeyO'],interact:['KeyE',''],map:['KeyM','']};
 const DEF_PAD={jump:0,dodge:1,attack:2,heavy:3,swap:11,heal:4,bow:5,block:6,skill:7,map:8,pause:9,interact:12,grapple:10};
 function defSettings(){return{mode:'windowed',win:'1600x900',aspect:'auto',zoom:'close',dmgNums:true,scaling:'smooth',rscale:'auto',fps:'vsync',bright:0,light:'full',parts:'high',shake:'full',flash:true,showFps:false,
- vol:{master:8,music:6,sfx:8},bgMute:true,textSpeed:'normal',tips:true,dmgTaken:100,foeSpeed:100,parryWide:false,keepAsh:false,keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)}}
+ vol:{master:8,music:6,sfx:8},bgMute:true,textSpeed:'normal',tips:true,dmgTaken:100,foeSpeed:100,parryWide:false,keepAsh:false,keyLayout:2,keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)}}
 let SET=defSettings();
 try{const o=JSON.parse(localStorage.getItem(SET_KEY)||localStorage.getItem('cinderwake_settings_v1')||'null');if(o){const D=defSettings();SET=Object.assign(defSettings(),o);SET.vol=Object.assign(D.vol,o.vol||{});SET.keys=Object.assign(D.keys,o.keys||{});SET.pad=Object.assign(D.pad,o.pad||{}); // fresh defaults, so actions added later get their bindings
+ if(!o.keyLayout){for(const a in OLD_KEYS)if(JSON.stringify((o.keys||{})[a])===JSON.stringify(OLD_KEYS[a]))SET.keys[a]=DEF_KEYS[a].slice()}SET.keyLayout=2;
  if(o.pad&&o.pad.heavy===undefined){if(SET.pad.swap===3)SET.pad.swap=11;if(Object.entries(SET.pad).some(([a,i])=>a!=='heavy'&&i===3))SET.pad.heavy=-1}}}catch(e){} // v0.5 added Heavy attack on Y; swap moved to R3
 function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(SET))}catch(e){}}
 
@@ -86,11 +91,15 @@ const Input={down:{},taps:{},pad:{},padRaw:[],padPrevRaw:[],touch:{},touchTap:{}
  flush(){this.buf={};for(const a of ACTIONS)this.pressed[a]=false;for(const m in this.menu)this.menu[m]=false;this.mouse.click=false},
  confirm(){return this.menu.ok||this.mouse.click},
  back(){return this.menu.back||this.mouse.rclick},
- poll(){const pads=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const p of pads)if(p&&p.connected){gp=p;break}
-  this.pad={};this.padMenu={};this.padPrevRaw=this.padRaw;this.padRaw=[];if(!gp)return;
-  const b=i=>!!(gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>0.5));for(let i=0;i<gp.buttons.length;i++)this.padRaw[i]=b(i);
-  const id=(gp.id||'').toLowerCase();this.padType=/054c|playstation|dualsense|dualshock|wireless controller/.test(id)?'ps':/057e|nintendo|pro controller|joy-con/.test(id)?'nin':'xbox';
-  const ax=gp.axes[0]||0,ay=gp.axes[1]||0,P=this.pad;
+ // Every connected pad is read and merged, so it does not matter which one the system lists first. Steam (Steam Controller,
+ // Steam Deck, and any pad under Steam Input) shows up as a virtual Xbox-layout pad, sometimes beside the physical device.
+ poll(){const pads=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(p=>p&&p.connected&&p.mapping!=='xr-standard');
+  this.pad={};this.padMenu={};this.padPrevRaw=this.padRaw;this.padRaw=[];if(!pads.length)return;
+  const live=p=>p.buttons.some(q=>q&&(q.pressed||q.value>0.5))||p.axes.slice(0,4).some(v=>Math.abs(v)>.5);
+  const gp=pads.find(live)||this.lastPad&&pads.find(p=>p.index===this.lastPad)||pads[0];if(live(gp))this.lastPad=gp.index;
+  const b=i=>pads.some(p=>p.buttons[i]&&(p.buttons[i].pressed||p.buttons[i].value>0.5));for(let i=0;i<17;i++)this.padRaw[i]=b(i);
+  const id=(gp.id||'').toLowerCase();this.padType=/28de|steam|valve/.test(id)?'steam':/054c|playstation|dualsense|dualshock|wireless controller/.test(id)?'ps':/057e|nintendo|pro controller|joy-con/.test(id)?'nin':'xbox';
+  const ax=pads.reduce((m,p)=>Math.abs(p.axes[0]||0)>Math.abs(m)?p.axes[0]:m,0),ay=pads.reduce((m,p)=>Math.abs(p.axes[1]||0)>Math.abs(m)?p.axes[1]:m,0),P=this.pad;
   P.left=b(14)||ax<-0.4;P.right=b(15)||ax>0.4;P.up=b(12)||ay<-0.6;P.down=b(13)||ay>0.6;
   for(const a in SET.pad){const i=SET.pad[a];if(i>=0&&b(i))P[a]=true}
   this.padMenu={up:b(12)||ay<-0.6,down:b(13)||ay>0.6,left:b(14)||ax<-0.6,right:b(15)||ax>0.6,ok:b(0),back:b(1)||b(9)};
@@ -110,7 +119,7 @@ addEventListener('blur',()=>{Input.down={};Input.touch={};if(SET.bgMute)Snd.appl
 addEventListener('focus',()=>Snd.applyVol());
 function toUI(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*UW,(e.clientY-r.top)/r.height*UH]}
 cv.addEventListener('mousemove',e=>{const[x,y]=toUI(e);Input.mouse.x=x;Input.mouse.y=y;Input.mouse.moved=true;Input.mouseActive=true});
-cv.addEventListener('mousedown',e=>{Snd.init();cv.focus();const c='Mouse'+e.button;if(Input.capture){e.preventDefault();Input.capture(c);return}
+cv.addEventListener('mousedown',e=>{Snd.init();cv.focus();if(e.button===1)e.preventDefault();const c='Mouse'+e.button;if(Input.capture){e.preventDefault();Input.capture(c);return}
  Input.down[c]=true;Input.taps[c]=true;const[x,y]=toUI(e);Input.mouse.x=x;Input.mouse.y=y;if(e.button===0)Input.mouse.click=true;if(e.button===2)Input.mouse.rclick=true;Input.usedPad=false});
 addEventListener('mouseup',e=>{Input.down['Mouse'+e.button]=false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -270,12 +279,12 @@ function drawGlyph(a,x,y,h){const H=h||22;ctx.save();uiT();const cy=y;
   if(i>=0&&i<=3){const F=pt==='ps'?PS_FACE:pt==='nin'?NIN_FACE:XB_FACE;const [l,c]=F[i];ctx.fillStyle='#0a0608';ctx.beginPath();ctx.arc(x+H/2,cy,H/2,0,7);ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.arc(x+H/2,cy,H/2-2,0,7);ctx.fill();ctx.restore();
    if(pt==='ps'){ctx.save();uiT();ctx.strokeStyle='#120a0e';ctx.lineWidth=2;const r=H*.2,X=x+H/2;ctx.beginPath();if(i===0){ctx.moveTo(X-r,cy-r);ctx.lineTo(X+r,cy+r);ctx.moveTo(X+r,cy-r);ctx.lineTo(X-r,cy+r)}else if(i===1){ctx.arc(X,cy,r,0,7)}else if(i===2){ctx.rect(X-r,cy-r,r*2,r*2)}else{ctx.moveTo(X,cy-r);ctx.lineTo(X+r,cy+r*.8);ctx.lineTo(X-r,cy+r*.8);ctx.closePath()}ctx.stroke();ctx.restore()}
    else txt(l,x+H/2,cy,{align:'center',base:'middle',c:'#120a0e',sh:false});return H}
-  const lab=pt==='ps'?['','','','','L1','R1','L2','R2','Share','Options','L3','R3','↑','↓','←','→']:pt==='nin'?['','','','','L','R','ZL','ZR','−','+','LS','RS','↑','↓','←','→']:['','','','','LB','RB','LT','RT','View','Menu','LS','RS','↑','↓','←','→'];
+  const lab=pt==='ps'?['','','','','L1','R1','L2','R2','Share','Options','L3','R3','↑','↓','←','→']:pt==='nin'?['','','','','L','R','ZL','ZR','−','+','LS','RS','↑','↓','←','→']:pt==='steam'?['','','','','L1','R1','L2','R2','View','Menu','L3','R3','↑','↓','←','→']:['','','','','LB','RB','LT','RT','View','Menu','LS','RS','↑','↓','←','→'];
   const t=lab[i]||padLabel(i),w=i>=4&&i<=9?H*1.7:H;ctx.fillStyle='#0a0608';ctx.beginPath();ctx.roundRect(x,cy-H/2,w,H,i===6||i===7?[H/2,H/2,3,3]:H/2);ctx.fill();ctx.fillStyle='#d8ccb8';ctx.beginPath();ctx.roundRect(x+2,cy-H/2+2,w-4,H-4,i===6||i===7?[H/2,H/2,2,2]:H/2-2);ctx.fill();ctx.restore();
   txt(t,x+w/2,cy,{align:'center',base:'middle',c:'#120a0e',sh:false});return w}
  const c=(SET.keys[a]||[])[0]||(SET.keys[a]||[])[1];
  if(c&&c.startsWith('Mouse')){const w=H*.8;ctx.fillStyle='#0a0608';ctx.beginPath();ctx.roundRect(x,cy-H/2,w,H,w/2);ctx.fill();ctx.fillStyle='#d8ccb8';ctx.beginPath();ctx.roundRect(x+2,cy-H/2+2,w-4,H-4,w/2-2);ctx.fill();
-  ctx.fillStyle='#e8a860';const L=c==='Mouse0';ctx.fillRect(L?x+3:x+w/2,cy-H/2+3,w/2-3,H*.38);ctx.fillStyle='#120a0e';ctx.fillRect(x+w/2-1,cy-H/2+2,2,H*.42);ctx.restore();return w}
+  ctx.fillStyle='#e8a860';const L=c==='Mouse0';if(c==='Mouse1')ctx.fillRect(x+w/2-2,cy-H/2+4,4,H*.3);else ctx.fillRect(L?x+3:x+w/2,cy-H/2+3,w/2-3,H*.38);ctx.fillStyle='#120a0e';ctx.fillRect(x+w/2-1,cy-H/2+2,2,H*.42);ctx.restore();return w}
  const lab=keyLabel(c),w=Math.max(H,textW(lab,16)+12);ctx.fillStyle='#0a0608';ctx.beginPath();ctx.roundRect(x,cy-H/2,w,H,4);ctx.fill();ctx.fillStyle='#d8ccb8';ctx.beginPath();ctx.roundRect(x+2,cy-H/2+2,w-4,H-6,3);ctx.fill();
  ctx.fillStyle='#8a7e70';ctx.fillRect(x+2,cy+H/2-5,w-4,3);ctx.restore();txt(lab,x+w/2,cy-1.5,{align:'center',base:'middle',c:'#120a0e',sh:false});return w}
 function richParts(s){const out=[];const re=/\{(\w+)\}/g;let i=0,m;while((m=re.exec(s))){if(m.index>i)out.push({t:s.slice(i,m.index)});out.push({a:m[1]});i=m.index+m[0].length}if(i<s.length)out.push({t:s.slice(i)});return out}
@@ -2109,7 +2118,7 @@ class Player{
   else if(st==='block')this.blockUpd(dt,mx);
   else if(st==='attack')this.attackUpd(dt,mx);
   else if(st==='roll'){const k=this.t/ROLL_T;this.vx=this.face*ROLL_V*(1-k*k*.6);if(Math.random()<.5)Parts.add(this.cx-this.face*4,this.by,{c:'#6a5a4a',life:.3,vy:-12,vx:-this.face*30});
-   if(this.t>=ROLL_T){this.state='normal';this.vx=this.face*RUN*.7}else if(this.t>ROLL_ATK&&Input.buf.attack>0&&this.canAct()){I.take('attack');this.startAttack(false)}else if(this.t>ROLL_ATK&&Input.buf.heavy>0&&this.canAct()){I.take('heavy');this.startHeavy()}
+   if(this.t>=ROLL_T){this.state='normal';const mx=(I.held.right?1:0)-(I.held.left?1:0);if(mx&&mx!==this.face){this.face=mx;this.vx=mx*RUN*.5}else this.vx=this.face*RUN*.7}   // holding the other way: come out of the roll already turnedelse if(this.t>ROLL_ATK&&Input.buf.attack>0&&this.canAct()){I.take('attack');this.startAttack(false)}else if(this.t>ROLL_ATK&&Input.buf.heavy>0&&this.canAct()){I.take('heavy');this.startHeavy()}
    else if(this.t>ROLL_ACT&&this.onGround){if(Input.buf.dodge>0&&this.canAct()){I.take('dodge');this.startRoll()}else if(Input.buf.block>0){I.take('block');this.toBlock()}else if(Input.buf.jump>0)this.state='normal'}}
   else if(st==='dash'){this.vx=this.face*430;this.vy=0;Parts.add(this.cx,this.cy+rand(-8,8),{c:pick(['#6a2a8a','#2a0e3a','#b070ff']),life:.3,s:2,vx:-this.face*30});
    if(this.t>=0.17){this.state='normal';this.vx=this.face*RUN}}
@@ -2196,11 +2205,11 @@ class Player{
   if(air){if(this.airAtk)return;d=W.air;this.airAtk=true}
   else if(!chain&&Input.held.up&&W.rise){d=W.rise;this.step=W.combo.length-1}   // rising slash: catches what is above you
   else{this.step=chain?this.step+1:0;d=W.combo[this.step]}
-  const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;
+  const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx&&mx!==this.face&&!air)this.vx=0;if(mx)this.face=mx;   // turning into a hit kills the old momentum, so it lands where you face
   this.atkBonus=1;if(this.ripT>0){this.atkBonus*=1.6;this.ripT=0}if(this.pdT>0){this.atkBonus*=1.5;this.pdT=0}
   this.useSt(d.st);this.state='attack';this.t=0;this.atk=d;this.atkAir=air;this.hitSet=new Set();this.queued=false;this.queuedH=false;this.queuedS=false;this.swung=false;this.lunged=false;this.quaked=false}
  // Heavy attack: a slower, committed swing that hits harder and breaks guards. In the air it becomes a plunge.
- startHeavy(){const W=WEAPONS[G.save.weapon],mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;
+ startHeavy(){const W=WEAPONS[G.save.weapon],mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx&&mx!==this.face&&this.onGround)this.vx=0;if(mx)this.face=mx;
   this.atkBonus=1;if(this.ripT>0){this.atkBonus*=1.6;this.ripT=0}if(this.pdT>0){this.atkBonus*=1.5;this.pdT=0}
   if(!this.onGround&&!this.swim){if(this.airAtk)return;this.airAtk=true;this.useSt(W.plunge.st);this.state='plunge';this.t=0;this.vy=-60;this.hitSet=new Set();SFX.swing();return}
   const d=W.heavy;this.step=W.combo.length-1;this.useSt(d.st);this.state='attack';this.t=0;this.atk=d;this.atkAir=false;this.hitSet=new Set();this.queued=false;this.queuedH=false;this.queuedS=false;this.swung=false;this.lunged=false;this.quaked=false}

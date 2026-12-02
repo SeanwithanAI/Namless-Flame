@@ -17,13 +17,18 @@ const DESKTOP=typeof window.desktop==='object'&&window.desktop;
 
 // ---------- Settings ----------
 const SET_KEY='namelessflame_settings_v1';
-const DEF_KEYS={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],jump:['Space','KeyZ'],attack:['KeyJ','Mouse0'],heavy:['KeyH','KeyC'],
- block:['KeyU','Mouse2'],dodge:['KeyK','ShiftLeft'],skill:['KeyL','KeyV'],bow:['KeyI','KeyB'],heal:['KeyF','KeyR'],swap:['KeyQ','Tab'],grapple:['KeyG','KeyO'],interact:['KeyE',''],map:['KeyM',''],pause:['Escape','KeyP']};
+// Keyboard and mouse (v0.6): everything sits under the left hand around WASD, the right hand stays on the mouse.
+// The second key of each action is a keyboard-only alternative for the right hand (J K L U H I O).
+const DEF_KEYS={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],jump:['Space','KeyZ'],attack:['Mouse0','KeyJ'],heavy:['Mouse2','KeyH'],
+ block:['KeyQ','KeyU'],dodge:['ShiftLeft','KeyK'],skill:['KeyE','KeyL'],bow:['KeyC','KeyI'],heal:['KeyR','KeyO'],swap:['KeyX','KeyB'],grapple:['KeyG','Mouse1'],interact:['KeyF','KeyN'],map:['Tab','KeyM'],pause:['Escape','KeyP']};
+// The defaults before v0.6. A saved binding that still equals its old default moves to the new layout; changed ones are kept.
+const OLD_KEYS={attack:['KeyJ','Mouse0'],heavy:['KeyH','KeyC'],block:['KeyU','Mouse2'],dodge:['KeyK','ShiftLeft'],skill:['KeyL','KeyV'],bow:['KeyI','KeyB'],heal:['KeyF','KeyR'],swap:['KeyQ','Tab'],grapple:['KeyG','KeyO'],interact:['KeyE',''],map:['KeyM','']};
 const DEF_PAD={jump:0,dodge:1,attack:2,heavy:3,swap:11,heal:4,bow:5,block:6,skill:7,map:8,pause:9,interact:12,grapple:10};
 function defSettings(){return{mode:'windowed',win:'1600x900',aspect:'auto',zoom:'close',dmgNums:true,scaling:'smooth',rscale:'auto',fps:'vsync',bright:0,light:'full',parts:'high',shake:'full',flash:true,showFps:false,
- vol:{master:8,music:6,sfx:8},bgMute:true,textSpeed:'normal',tips:true,dmgTaken:100,foeSpeed:100,parryWide:false,keepAsh:false,keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)}}
+ vol:{master:8,music:6,sfx:8},bgMute:true,textSpeed:'normal',tips:true,dmgTaken:100,foeSpeed:100,parryWide:false,keepAsh:false,keyLayout:2,keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)}}
 let SET=defSettings();
 try{const o=JSON.parse(localStorage.getItem(SET_KEY)||localStorage.getItem('cinderwake_settings_v1')||'null');if(o){const D=defSettings();SET=Object.assign(defSettings(),o);SET.vol=Object.assign(D.vol,o.vol||{});SET.keys=Object.assign(D.keys,o.keys||{});SET.pad=Object.assign(D.pad,o.pad||{}); // fresh defaults, so actions added later get their bindings
+ if(!o.keyLayout){for(const a in OLD_KEYS)if(JSON.stringify((o.keys||{})[a])===JSON.stringify(OLD_KEYS[a]))SET.keys[a]=DEF_KEYS[a].slice()}SET.keyLayout=2;
  if(o.pad&&o.pad.heavy===undefined){if(SET.pad.swap===3)SET.pad.swap=11;if(Object.entries(SET.pad).some(([a,i])=>a!=='heavy'&&i===3))SET.pad.heavy=-1}}}catch(e){} // v0.5 added Heavy attack on Y; swap moved to R3
 function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(SET))}catch(e){}}
 
@@ -70,11 +75,15 @@ const Input={down:{},taps:{},pad:{},padRaw:[],padPrevRaw:[],touch:{},touchTap:{}
  flush(){this.buf={};for(const a of ACTIONS)this.pressed[a]=false;for(const m in this.menu)this.menu[m]=false;this.mouse.click=false},
  confirm(){return this.menu.ok||this.mouse.click},
  back(){return this.menu.back||this.mouse.rclick},
- poll(){const pads=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const p of pads)if(p&&p.connected){gp=p;break}
-  this.pad={};this.padMenu={};this.padPrevRaw=this.padRaw;this.padRaw=[];if(!gp)return;
-  const b=i=>!!(gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>0.5));for(let i=0;i<gp.buttons.length;i++)this.padRaw[i]=b(i);
-  const id=(gp.id||'').toLowerCase();this.padType=/054c|playstation|dualsense|dualshock|wireless controller/.test(id)?'ps':/057e|nintendo|pro controller|joy-con/.test(id)?'nin':'xbox';
-  const ax=gp.axes[0]||0,ay=gp.axes[1]||0,P=this.pad;
+ // Every connected pad is read and merged, so it does not matter which one the system lists first. Steam (Steam Controller,
+ // Steam Deck, and any pad under Steam Input) shows up as a virtual Xbox-layout pad, sometimes beside the physical device.
+ poll(){const pads=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(p=>p&&p.connected&&p.mapping!=='xr-standard');
+  this.pad={};this.padMenu={};this.padPrevRaw=this.padRaw;this.padRaw=[];if(!pads.length)return;
+  const live=p=>p.buttons.some(q=>q&&(q.pressed||q.value>0.5))||p.axes.slice(0,4).some(v=>Math.abs(v)>.5);
+  const gp=pads.find(live)||this.lastPad&&pads.find(p=>p.index===this.lastPad)||pads[0];if(live(gp))this.lastPad=gp.index;
+  const b=i=>pads.some(p=>p.buttons[i]&&(p.buttons[i].pressed||p.buttons[i].value>0.5));for(let i=0;i<17;i++)this.padRaw[i]=b(i);
+  const id=(gp.id||'').toLowerCase();this.padType=/28de|steam|valve/.test(id)?'steam':/054c|playstation|dualsense|dualshock|wireless controller/.test(id)?'ps':/057e|nintendo|pro controller|joy-con/.test(id)?'nin':'xbox';
+  const ax=pads.reduce((m,p)=>Math.abs(p.axes[0]||0)>Math.abs(m)?p.axes[0]:m,0),ay=pads.reduce((m,p)=>Math.abs(p.axes[1]||0)>Math.abs(m)?p.axes[1]:m,0),P=this.pad;
   P.left=b(14)||ax<-0.4;P.right=b(15)||ax>0.4;P.up=b(12)||ay<-0.6;P.down=b(13)||ay>0.6;
   for(const a in SET.pad){const i=SET.pad[a];if(i>=0&&b(i))P[a]=true}
   this.padMenu={up:b(12)||ay<-0.6,down:b(13)||ay>0.6,left:b(14)||ax<-0.6,right:b(15)||ax>0.6,ok:b(0),back:b(1)||b(9)};
@@ -94,7 +103,7 @@ addEventListener('blur',()=>{Input.down={};Input.touch={};if(SET.bgMute)Snd.appl
 addEventListener('focus',()=>Snd.applyVol());
 function toUI(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*UW,(e.clientY-r.top)/r.height*UH]}
 cv.addEventListener('mousemove',e=>{const[x,y]=toUI(e);Input.mouse.x=x;Input.mouse.y=y;Input.mouse.moved=true;Input.mouseActive=true});
-cv.addEventListener('mousedown',e=>{Snd.init();cv.focus();const c='Mouse'+e.button;if(Input.capture){e.preventDefault();Input.capture(c);return}
+cv.addEventListener('mousedown',e=>{Snd.init();cv.focus();if(e.button===1)e.preventDefault();const c='Mouse'+e.button;if(Input.capture){e.preventDefault();Input.capture(c);return}
  Input.down[c]=true;Input.taps[c]=true;const[x,y]=toUI(e);Input.mouse.x=x;Input.mouse.y=y;if(e.button===0)Input.mouse.click=true;if(e.button===2)Input.mouse.rclick=true;Input.usedPad=false});
 addEventListener('mouseup',e=>{Input.down['Mouse'+e.button]=false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());

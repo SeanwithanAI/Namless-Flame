@@ -18,7 +18,7 @@ const URL = 'file://' + path.resolve(__dirname, '../desktop/app/index.html');
 
 // ---------- in-page library: state readout, stepping, and the combat bot ----------
 const LIB = String.raw`(() => {
-const A = __api, G = __G, K = { left: 'KeyA', right: 'KeyD', jump: 'Space', attack: 'KeyJ', heavy: 'KeyH', block: 'KeyU', dodge: 'KeyK', heal: 'KeyF', up: 'KeyW', interact: 'KeyE', down: 'KeyS' };
+const A = __api, G = __G, K = { left: 'KeyA', right: 'KeyD', jump: 'Space', attack: 'KeyJ', heavy: 'KeyH', block: 'KeyU', dodge: 'KeyK', heal: 'KeyR', up: 'KeyW', interact: 'KeyF', down: 'KeyS' };
 const H = window.__H = { log: [], anomalies: [], passed: {} };
 H.step = (hold = [], tap = [], frames = 1) => {
   for (let i = 0; i < frames; i++) { A.Input.down = {}; for (const k of hold) A.Input.down[k] = true; if (i === 0) for (const k of tap) { A.Input.down[k] = true; A.Input.taps[k] = true }
@@ -39,7 +39,9 @@ H.anomaly = m => { if (!H.anomalies.includes(m)) H.anomalies.push(m) };
 
 // --- the combat bot ---
 const BOSS_ATK = { brann: ['sweep', 'sweep2', 'slam', 'leap', 'hook', 'rain', 'flock'], sallow: ['volley', 'roots', 'beam', 'lullaby', 'crows'], ossian: ['combo', 'lunge', 'heavy', 'riposte', 'knell', 'spin', 'toll'],
-  gnasher: ['bite', 'charge', 'pounce', 'howl', 'breath', 'frenzy'], captain: ['thrust', 'sweep', 'bash', 'horn', 'brand'] };
+  gnasher: ['bite', 'charge', 'pounce', 'howl', 'breath', 'frenzy'], captain: ['thrust', 'sweep', 'bash', 'horn', 'brand'],
+  morrow: ['cutlass', 'anchor', 'chain', 'hook', 'broadside', 'surge'], matron: ['hymn', 'requiem', 'choir', 'high', 'swoop'], elda: ['swing', 'slam', 'beam', 'flare', 'wick'],
+  twins: ['throw', 'double', 'thrust'], gullet: ['bite', 'lure', 'gulp', 'spit', 'thrash'] };
 const E_TELL = ['windup', 'lungeW', 'snapW', 'kickW', 'bashW', 'sweepW', 'chargeW', 'attack', 'lunge', 'leap', 'snap', 'swoop', 'bash', 'sweep', 'charge', 'kick', 'flare'];
 H.brain = { t: 0, cdRoll: 0 };
 H.think = (focus) => { const p = G.player, b = G.boss && G.boss.active && !G.boss.kneel ? G.boss : null, B = H.brain, s = G.save; B.t++;
@@ -72,6 +74,9 @@ H.think = (focus) => { const p = G.player, b = G.boss && G.boss.active && !G.bos
   else if (E_TELL.includes(tg.state) && adx < (tg.type === 'wisp' ? 70 : 60) && Math.abs(ady) < 40) {
     if (tg.state === 'bashW' || tg.state === 'bash' || tg.type === 'wisp') { if (!roll(away(dx))) hold.push(away(dx)); return { hold, tap } }
     if (p.st > 12) { hold.push(K.block); return { hold, tap } } }
+  // underwater: swim level with the target; get away from Gullet's lure before it shuts
+  if (p.swim) { const vy = tg.cy - p.cy; if (vy < -10) hold.push(K.up); else if (vy > 10) hold.push(K.down);
+    if (b && (b.state === 'lure' || b.state === 'gulp')) { hold.push(away(dx)); if (b.state === 'lure' && b.t > 1.2) roll(away(dx)); return { hold, tap } } }
   // attack or approach
   const reach = G.save.weapon === 'spear' ? 50 : 38, open = b ? (!BOSS_ATK[b.id].includes(b.state) || b.stunT > 0) : (!E_TELL.includes(tg.state) || tg.stunT > 0);
   if (adx < reach && Math.abs(ady) < 50) { if (p.state === 'normal' || p.state === 'attack') { if (dx) hold.push(toward(dx));
@@ -180,7 +185,10 @@ async function run(reportPath) {
 
 // Fight one boss N times from the save the bot had at its door; reports the win rate.
 async function bosses(saveFile, id, n) {
-  const saves = JSON.parse(fs.readFileSync(saveFile, 'utf8')), b = await chromium.launch(), { pg } = await boot(b); let wins = 0; const left = []; await pg.evaluate(() => { __H.dmgBy = {} });
+  const saves = JSON.parse(fs.readFileSync(saveFile, 'utf8'));
+  // a boss the run never reached (Chapter II) fights from the last save the run had, with every ability
+  if (!saves[id]) { const s = JSON.parse(saves.gnasher || Object.values(saves).pop()); Object.assign(s, { hasDJ: true, hasDash: true, hasGrapple: true, hasDive: true, hasBow: true }); s.maxFlasks = Math.max(s.maxFlasks, 7); s.flasks = s.maxFlasks; saves[id] = JSON.stringify(s) }
+  const b = await chromium.launch(), { pg } = await boot(b); let wins = 0; const left = []; await pg.evaluate(() => { __H.dmgBy = {} });
   for (let i = 0; i < n; i++) {
     await pg.evaluate(([sv, lv]) => { const A = __api, G = __G; G.slot = 1; G.save = JSON.parse(sv); const s = G.save; while (s.level < lv) { s.level++; s[['vit', 'might', 'end'][s.level % 3]]++ } A.startPlay('crypt', A.ROOMS.crypt.start.x, A.ROOMS.crypt.start.y); G.ui = null; __H.passed = {};
       const P = G.player; if (!P._th) { P._th = P.takeHit; P.takeHit = function (d, ...r) { const hp = this.hp, out = this._th(d, ...r); if (G.boss && this.hp < hp) { const k = 'p' + G.boss.phase + ':' + G.boss.state; __H.dmgBy[k] = (__H.dmgBy[k] || 0) + Math.round(hp - this.hp) } return out } } }, [saves[id], +(process.env.LEVEL || 0)]);

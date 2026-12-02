@@ -63,7 +63,7 @@ class Player{
   else if(st==='block')this.blockUpd(dt,mx);
   else if(st==='attack')this.attackUpd(dt,mx);
   else if(st==='roll'){const k=this.t/ROLL_T;this.vx=this.face*ROLL_V*(1-k*k*.6);if(Math.random()<.5)Parts.add(this.cx-this.face*4,this.by,{c:'#6a5a4a',life:.3,vy:-12,vx:-this.face*30});
-   if(this.t>=ROLL_T){this.state='normal';this.vx=this.face*RUN*.7}else if(this.t>ROLL_ATK&&Input.buf.attack>0&&this.canAct()){I.take('attack');this.startAttack(false)}else if(this.t>ROLL_ATK&&Input.buf.heavy>0&&this.canAct()){I.take('heavy');this.startHeavy()}
+   if(this.t>=ROLL_T){this.state='normal';const mx=(I.held.right?1:0)-(I.held.left?1:0);if(mx&&mx!==this.face){this.face=mx;this.vx=mx*RUN*.5}else this.vx=this.face*RUN*.7}   // holding the other way: come out of the roll already turnedelse if(this.t>ROLL_ATK&&Input.buf.attack>0&&this.canAct()){I.take('attack');this.startAttack(false)}else if(this.t>ROLL_ATK&&Input.buf.heavy>0&&this.canAct()){I.take('heavy');this.startHeavy()}
    else if(this.t>ROLL_ACT&&this.onGround){if(Input.buf.dodge>0&&this.canAct()){I.take('dodge');this.startRoll()}else if(Input.buf.block>0){I.take('block');this.toBlock()}else if(Input.buf.jump>0)this.state='normal'}}
   else if(st==='dash'){this.vx=this.face*430;this.vy=0;Parts.add(this.cx,this.cy+rand(-8,8),{c:pick(['#6a2a8a','#2a0e3a','#b070ff']),life:.3,s:2,vx:-this.face*30});
    if(this.t>=0.17){this.state='normal';this.vx=this.face*RUN}}
@@ -150,11 +150,11 @@ class Player{
   if(air){if(this.airAtk)return;d=W.air;this.airAtk=true}
   else if(!chain&&Input.held.up&&W.rise){d=W.rise;this.step=W.combo.length-1}   // rising slash: catches what is above you
   else{this.step=chain?this.step+1:0;d=W.combo[this.step]}
-  const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;
+  const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx&&mx!==this.face&&!air)this.vx=0;if(mx)this.face=mx;   // turning into a hit kills the old momentum, so it lands where you face
   this.atkBonus=1;if(this.ripT>0){this.atkBonus*=1.6;this.ripT=0}if(this.pdT>0){this.atkBonus*=1.5;this.pdT=0}
   this.useSt(d.st);this.state='attack';this.t=0;this.atk=d;this.atkAir=air;this.hitSet=new Set();this.queued=false;this.queuedH=false;this.queuedS=false;this.swung=false;this.lunged=false;this.quaked=false}
  // Heavy attack: a slower, committed swing that hits harder and breaks guards. In the air it becomes a plunge.
- startHeavy(){const W=WEAPONS[G.save.weapon],mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;
+ startHeavy(){const W=WEAPONS[G.save.weapon],mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx&&mx!==this.face&&this.onGround)this.vx=0;if(mx)this.face=mx;
   this.atkBonus=1;if(this.ripT>0){this.atkBonus*=1.6;this.ripT=0}if(this.pdT>0){this.atkBonus*=1.5;this.pdT=0}
   if(!this.onGround&&!this.swim){if(this.airAtk)return;this.airAtk=true;this.useSt(W.plunge.st);this.state='plunge';this.t=0;this.vy=-60;this.hitSet=new Set();SFX.swing();return}
   const d=W.heavy;this.step=W.combo.length-1;this.useSt(d.st);this.state='attack';this.t=0;this.atk=d;this.atkAir=false;this.hitSet=new Set();this.queued=false;this.queuedH=false;this.queuedS=false;this.swung=false;this.lunged=false;this.quaked=false}
