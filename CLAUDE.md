@@ -27,6 +27,11 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
 
 `window.__api` and `window.__G` expose internals for the playtest; keep them.
 
+Android: `android/` is a WebView app that loads the same `index.html` (copied into its assets at build time).
+`android/build-apk.sh` builds it locally (JDK 17+, Gradle 8.9+, Android SDK); the GitHub workflow builds it on every push
+and publishes `NamelessFlame-android.apk` with the Windows build. It is signed with `android/app/sideload.p12` so each
+new APK installs over the last one (saves kept); a Play Store release needs its own private key.
+
 ## Source files (concatenated in this order, all share one scope)
 
 | File | Responsibility |
@@ -43,6 +48,7 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
 | `40_bosses.js` | Boss base class (kneel → mercy flow, parry stagger, two or three phases) and all eighteen bosses (Aldren adds a last stand at 10%). New Game+ scaling: `BOSS_NG`, `ENEMY_NG`, `NG_DMG`. |
 | `50_story.js` | All text: lore, NPC dialogue by story stage, journal data, boss lines, rewards, talents, intro, tutorial prompts, the memories (`VISION`…`VISION4`), the three endings (`ENDINGS`) and the credits (`CREDITS`). |
 | `55_life.js` | Critters (fireflies, rats, birds, moths, bats) and reactive grass. |
+| `58_touch.js` | Touch controls (phones, tablets, the Android app): d-pad, action buttons, taps as clicks in menus, touch button prompts, the Android back/pause hooks. |
 | `60_game.js` | Game state `G`, save slots, rooms/camera, boss flow, every UI screen (dialog, menus, options, talents, journal, map, slots, title), update/draw loop. The finale: `startReveal`, `G.lowerSword`, `finale`, `CreditsUI`, `afterEnding`, `newGamePlus`; per-boss fight music in `BOSS_MUSIC`. |
 | `shell_bot.html` | Closes the IIFE. |
 

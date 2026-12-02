@@ -54,9 +54,9 @@ function uiRect(x,y,w,h,c){ctx.save();uiT();ctx.fillStyle=c;ctx.fillRect(x,y,w,h
 
 // ---------- Button glyphs (keyboard, Xbox, PlayStation, Nintendo) and rich text with {action} tokens ----------
 const PS_FACE=[['✕','#7a9ae8'],['○','#e8707a'],['□','#e890c8'],['△','#6ad0a8']],XB_FACE=[['A','#6ab04a'],['B','#d84a3a'],['X','#4a8ae0'],['Y','#e8c04a']],NIN_FACE=[['B','#c8c0b8'],['A','#c8c0b8'],['Y','#c8c0b8'],['X','#c8c0b8']];
-function glyphW(a,h){const H=h||22;if(Input.usedPad){const i=SET.pad[a];if(['left','right','up','down'].includes(a))return H;if(i>=4&&i<=9)return H*1.7;return H}
+function glyphW(a,h){const H=h||22;if(Input.usedTouch&&!Input.usedPad)return touchGlyphW(a,H);if(Input.usedPad){const i=SET.pad[a];if(['left','right','up','down'].includes(a))return H;if(i>=4&&i<=9)return H*1.7;return H}
  const c=(SET.keys[a]||[])[0]||(SET.keys[a]||[])[1];if(!c)return H;if(c.startsWith('Mouse'))return H*.8;return Math.max(H,textW(keyLabel(c),16)+12)}
-function drawGlyph(a,x,y,h){const H=h||22;ctx.save();uiT();const cy=y;
+function drawGlyph(a,x,y,h){const H=h||22;if(Input.usedTouch&&!Input.usedPad)return touchGlyph(a,x,y,H);ctx.save();uiT();const cy=y;
  if(Input.usedPad){const i=SET.pad[a],pt=Input.padType||'xbox';
   if(['left','right','up','down'].includes(a)){ctx.fillStyle='#1a1418';ctx.fillRect(x+H*.35,cy-H*.45,H*.3,H*.9);ctx.fillRect(x+H*.05,cy-H*.15,H*.9,H*.3);ctx.fillStyle='#e8dcc8';
    if(a==='left')ctx.fillRect(x+H*.05,cy-H*.15,H*.3,H*.3);if(a==='right')ctx.fillRect(x+H*.65,cy-H*.15,H*.3,H*.3);if(a==='up')ctx.fillRect(x+H*.35,cy-H*.45,H*.3,H*.3);if(a==='down')ctx.fillRect(x+H*.35,cy+H*.15,H*.3,H*.3);ctx.restore();return H}

@@ -602,10 +602,10 @@ function withInterp(a,fn){const L=[G.player,...G.enemies];if(G.boss)L.push(G.bos
  for(const e of L){if(e._px!==undefined&&Math.abs(e.x-e._px)<40&&Math.abs(e.y-e._py)<40){e.x=lerp(e._px,e.x,a);e.y=lerp(e._py,e.y,a)}}
  try{fn()}finally{L.forEach((e,i)=>{e.x=saved[i][0];e.y=saved[i][1]})}}
 function draw(alpha){HITS=[];ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.imageSmoothingEnabled=false;ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
- if(G.state==='title'){Title.draw();if(G.ui)G.ui.draw();overlayFade();drawAchPop();drawFps();return}
+ if(G.state==='title'){Title.draw();if(G.ui)G.ui.draw();overlayFade();drawTouch();drawAchPop();drawFps();return}
  withInterp(alpha,()=>drawWorld(alpha));
  if(G.bars>0){vT();const h=Math.round(VH*.12*G.bars*G.bars*(3-2*G.bars));ctx.fillStyle='#000';ctx.fillRect(0,0,VW,h);ctx.fillRect(0,VH-h,VW,h)}
- if(!G.cine)drawHUD();else drawCard();if(G.ui)G.ui.draw();overlayFade();drawAchPop();drawFps()}
+ if(!G.cine)drawHUD();else drawCard();if(G.ui)G.ui.draw();overlayFade();drawTouch();drawAchPop();drawFps()}
 function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  const sh=G.shake>.3?G.shake:0,camx=lerp(G.cam._x,G.cam.x,alpha),camy=lerp(G.cam._y,G.cam.y,alpha);
  const cx=camx+(sh?rand(-sh,sh)*.6:0),cy=camy+(sh?rand(-sh,sh)*.6:0);
@@ -661,16 +661,16 @@ function drawHUD(){const s=G.save,p=G.player,t=G.time;
  const hw=Math.round(Math.min(440,p.maxHp()*1.6)),sw=Math.round(Math.min(400,p.maxSt()*1.6));
  ornateBar(76,16,hw,14,p.hp/p.maxHp(),'#b3262b','#e04a44',p.hpGhost/p.maxHp());ornateBar(76,38,sw,8,Math.max(0,p.st)/p.maxSt(),p.st<=0?'#5a5a3a':'#7ab04a','#a8d870');
  const cost=T('c4')?30:40,sk=G.soulWarn>0&&Math.floor(t*12)%2;ornateBar(76,54,160,6,p.soul/100,p.soul>=cost?'#5ab0f0':'#2e5a80',sk?'#ff6a6a':'#9ad8ff');uiRect(76+160*cost/100,52,2,10,'#0a0608');uiRect(76+160*cost*2/100,52,2,10,'#0a0608');
- if(s.tp>0)txt(`◆ ${s.tp} talent point${s.tp>1?'s':''}`,76,82,{c:'#9ab4e0'});
- if(!G.ui){const by=UH-62;
+ if(s.tp>0)txt(`◆ ${s.tp} talent point${s.tp>1?'s':''}`,TOUCH.on?20:76,TOUCH.on?172:82,{c:'#9ab4e0'});
+ if(!G.ui){const by=TOUCH.on?96:UH-62;
   slot(20,by,'heal',()=>{const f=s.flasks>0;poly([-4,-12,4,-12,4,-8,9,-2,9,10,-9,10,-9,-2,-4,-8],'#0a0608');poly([-3,-11,3,-11,3,-7,8,-1,8,9,-8,9,-8,-1,-3,-7],f?'#ff8a2a':'#3a3230');if(f){poly([-6,1,6,1,6,8,-6,8],'#ffb45e');R(-5,-2,3,4,'#fff0c0')}},`${s.flasks}`,s.flasks<=0);
   if(s.lockedHeal){txt('+1',72,by+44,{c:'#c86a5a'})}
   slot(88,by,'skill',()=>{const W=s.weapon;ctx.save();ctx.scale(2,2);weaponShape(W,-.8,W==='spear'?12:W==='greatsword'?11:9);ctx.restore()},`${cost}`,p.soul<cost);
   if(s.hasBow)slot(156,by,'bow',()=>{ctx.save();ctx.scale(2,2);weaponShape('bow',0,0);ctx.restore()});
   if(G.weaponPop>0){const a=Math.min(1,G.weaponPop*2,(1.6-G.weaponPop)*6),nx=s.hasBow?214:146;txt(WEAPONS[s.weapon].name,nx+(1-a)*-8,by+30,{size:18,c:'#ffcf8a',a})}
-  ctx.save();uiT();ctx.translate(UW-150,UH-38);ctx.fillStyle='#ffd080';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,0);ctx.lineTo(0,10);ctx.lineTo(-7,0);ctx.fill();ctx.fillStyle='#fff0c0';ctx.fillRect(-2,-5,3,4);ctx.restore();
-  txt(`${s.shards}`,UW-132,UH-26,{size:24,c:'#ffe0b0'});if(G.shardPop)txt(`+${G.shardPop.n}`,UW-24,UH-60,{align:'right',c:'#ffb45e',a:Math.max(0,1-G.shardPop.t/2)})}
- const b=G.boss;if(b&&b.active&&!b.kneel&&!b.dead){const bw=Math.min(620,UW-420),bx=UW/2-bw/2,by=UH-40;txt(b.D.name+(b.D.title?'  ·  '+b.D.title:''),bx,by-12,{c:'#e8d0b0'});ornateBar(bx,by,bw,10,b.hp/b.maxHp,'#a8202a','#d84a4a',b.hpGhost/b.maxHp);
+  const sy=TOUCH.on?92:UH-38;ctx.save();uiT();ctx.translate(UW-150,sy);ctx.fillStyle='#ffd080';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,0);ctx.lineTo(0,10);ctx.lineTo(-7,0);ctx.fill();ctx.fillStyle='#fff0c0';ctx.fillRect(-2,-5,3,4);ctx.restore();
+  txt(`${s.shards}`,UW-132,sy+12,{size:24,c:'#ffe0b0'});if(G.shardPop)txt(`+${G.shardPop.n}`,UW-24,sy-22,{align:'right',c:'#ffb45e',a:Math.max(0,1-G.shardPop.t/2)})}
+ const b=G.boss;if(b&&b.active&&!b.kneel&&!b.dead){const bw=TOUCH.on?Math.min(620,UW-566):Math.min(620,UW-420),bx=TOUCH.on?236:UW/2-bw/2,by=UH-40;txt(b.D.name+(b.D.title?'  ·  '+b.D.title:''),bx,by-12,{c:'#e8d0b0'});ornateBar(bx,by,bw,10,b.hp/b.maxHp,'#a8202a','#d84a4a',b.hpGhost/b.maxHp);
   for(const f of b.D.phases===3?[.66,.33]:[.5])uiRect(bx+bw*f-1,by-3,2,16,b.hp/b.maxHp>f?'#e8d0b0':'#5a3a30');   // phase marks
   if(b.lowerOK){const k=Math.min(1,(b.lowerT||0)/1.1),a=.75+Math.sin(G.time*5)*.25;const py=UH*.37;uiRect(UW/2-170,py-26,340,52,'rgba(0,0,0,.45)');richTxt('Hold {interact}  Lower your sword',UW/2,py-2,{align:'center',c:'#fff0c0',a,size:20});uiRect(UW/2-120,py+12,240,3,'rgba(255,255,255,.15)');uiRect(UW/2-120,py+12,240*k,3,'#fff0c0')}}
  if(G.banner){const k=G.banner.t,a=k<.6?k/.6:k>2.4?Math.max(0,1-(k-2.4)/.8):1;txt(G.banner.text,UW/2,130,{size:34,align:'center',w:700,c:'#f0d8b0',a});uiRect(UW/2-150,144,300,1,`rgba(200,144,90,${a*.7})`)}
@@ -690,6 +690,6 @@ function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let
  fT+=dt;if(fT>=1){G.fps=fc;fc=0;fT=0}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__G=G;window.__api={newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
+window.__G=G;window.__api={touch:{T:TOUCH,buttons:()=>touchButtons(),ui:()=>[UW,UH]},newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
  // drawing hooks for tools/gallery.js
  art:{setCtx(c){const p=ctx;ctx=c;return p},drawEnemy,drawPlayer,drawNPC,updateCape,drawLore,weaponShape,drawOrb,glow},Ach,ACH};

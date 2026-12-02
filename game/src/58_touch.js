@@ -1,0 +1,53 @@
+// ================= TOUCH CONTROLS (phones and tablets; the Android build) =================
+// They appear the first time the screen is touched. Left thumb: a d-pad (it also drops through platforms and, pushed
+// up, talks and reads). Right thumb: Jump and Attack big, Roll, Heavy, Block, Skill and Heal around them, Bow and
+// Grapple once you have them, and a context button (Talk, Rest, Read, Lower) when there is something to do.
+// Map and Pause sit top right. In menus, cutscenes and on the title a tap works like a mouse click, and a Back
+// button appears top left (the Android back button does the same).
+const TOUCH={on:false,act:{},pad:null};
+function touchButtons(){const s=G.save||{},B=[],b=(a,x,y,r,l)=>B.push({a,x,y,r,l});
+ b('jump',UW-80,UH-90,46,'JUMP');b('attack',UW-190,UH-78,42,'ATK');b('dodge',UW-110,UH-200,34,'ROLL');b('heavy',UW-285,UH-100,32,'HVY');
+ b('block',UW-215,UH-185,30,'BLOCK');b('skill',UW-42,UH-210,26,'SKILL');b('heal',UW-290,UH-190,28,'HEAL');
+ if(s.hasBow)b('bow',UW-200,UH-270,22,'BOW');if(s.hasGrapple)b('grapple',UW-130,UH-290,22,'HOOK');
+ const ctxL=G.boss&&G.boss.lowerOK?'LOWER':G.near?(G.near.kind==='shrine'?'REST':G.near.kind==='npc'?'TALK':'READ'):null;if(ctxL)b('interact',UW-50,UH-300,28,ctxL);
+ b('map',UW-120,34,22,'MAP');b('pause',UW-50,34,22,'II');return B}
+const TPAD={x:140,r:78,get y(){return UH-150}};
+function touchMenuMode(){return G.state!=='play'||!!G.ui||!!G.cine||!G.player||G.player.dead}
+// rebuild Input.touch from every finger still down
+function touchApply(){const T={};for(const id in TOUCH.act){const c=TOUCH.act[id];if(c.a)T[c.a]=true;else if(c.pad){const dx=c.x-TPAD.x,dy=c.y-TPAD.y;
+  if(dx<-20)T.left=true;if(dx>20)T.right=true;if(dy<-34)T.up=true;if(dy>34)T.down=true}}Input.touch=T}
+function touchStart(e){e.preventDefault();Snd.init();TOUCH.on=true;Input.usedTouch=true;Input.usedPad=false;
+ for(const t of e.changedTouches){const[x,y]=toUI(t);
+  if(touchMenuMode()){Input.mouse.x=x;Input.mouse.y=y;Input.mouseActive=true;Input.mouse.moved=true;
+   if(x<120&&y<70&&G.ui){Input.taps.Escape=true;continue}   // the Back button
+   Input.mouse.click=true;continue}
+  let hitB=null;for(const b of touchButtons())if(Math.hypot(x-b.x,y-b.y)<b.r*1.2){hitB=b;break}
+  if(hitB){TOUCH.act[t.identifier]={a:hitB.a,x,y};Input.touchTap[hitB.a]=true}
+  else if(x<UW*.42&&y>UH*.3)TOUCH.act[t.identifier]={pad:true,x,y}}
+ touchApply()}
+function touchMove(e){e.preventDefault();for(const t of e.changedTouches){const c=TOUCH.act[t.identifier];const[x,y]=toUI(t);if(c){c.x=x;c.y=y}
+  else if(touchMenuMode()){Input.mouse.x=x;Input.mouse.y=y;Input.mouse.moved=true}}touchApply()}
+function touchEnd(e){e.preventDefault();for(const t of e.changedTouches)delete TOUCH.act[t.identifier];touchApply()}
+for(const [ev,f] of [['touchstart',touchStart],['touchmove',touchMove],['touchend',touchEnd],['touchcancel',touchEnd]])cv.addEventListener(ev,f,{passive:false});
+// the Android shell calls these (android/app/src/main/java/.../MainActivity.java)
+window.__androidBack=()=>{Input.taps.Escape=true};
+window.__androidPause=()=>{try{if(Snd.ac)Snd.ac.suspend()}catch(e){}TOUCH.act={};touchApply();if(G.state==='play'&&!G.ui&&!G.cine&&G.player&&!G.player.dead)openUI(PauseMenu())};
+window.__androidResume=()=>{try{if(Snd.ac)Snd.ac.resume()}catch(e){}};
+function drawTouch(){if(!TOUCH.on)return;ctx.save();uiT();
+ const ring=(x,y,r,on)=>{ctx.fillStyle=on?'rgba(255,190,110,.32)':'rgba(10,6,8,.34)';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=on?'rgba(255,224,170,.8)':'rgba(232,200,150,.45)';ctx.stroke()};
+ if(touchMenuMode()){if(G.ui){ring(52,36,24,false);ctx.restore();txt('BACK',52,36,{align:'center',base:'middle',size:14,c:'#e8dcc8'});return}ctx.restore();return}
+ // d-pad
+ const px=TPAD.x,py=TPAD.y,pc=Object.values(TOUCH.act).find(c=>c.pad);ring(px,py,TPAD.r,false);
+ ctx.fillStyle='rgba(232,200,150,.55)';for(const [dx,dy,a] of [[-1,0,'left'],[1,0,'right'],[0,-1,'up'],[0,1,'down']]){const on=Input.touch[a];ctx.fillStyle=on?'rgba(255,224,170,.9)':'rgba(232,200,150,.5)';
+  ctx.beginPath();const cx=px+dx*TPAD.r*.68,cy=py+dy*TPAD.r*.68;ctx.moveTo(cx+dx*10,cy+dy*10);ctx.lineTo(cx-dy*10-dx*4,cy+dx*10-dy*4);ctx.lineTo(cx+dy*10-dx*4,cy-dx*10-dy*4);ctx.fill()}
+ if(pc){const dx=pc.x-px,dy=pc.y-py,d=Math.hypot(dx,dy),m=Math.min(1,46/(d||1));ring(px+dx*m,py+dy*m,22,true)}
+ const B=touchButtons();for(const b of B)ring(b.x,b.y,b.r,!!Input.touch[b.a]);ctx.restore();
+ for(const b of B)txt(b.l,b.x,b.y,{align:'center',base:'middle',size:b.r>40?18:b.r>27?15:12,c:Input.touch[b.a]?'#fff4e0':'#e8dcc8',w:b.r>40?700:400})}
+// how {action} prompts look with touch: the d-pad, or the button's own label
+function touchGlyphW(a,H){if(['left','right','up','down'].includes(a))return H;const b=touchButtons().find(x=>x.a===a);return Math.max(H,textW(b?b.l:a.toUpperCase(),12)+12)}
+function touchGlyph(a,x,cy,H){ctx.save();uiT();
+ if(['left','right','up','down'].includes(a)){ctx.fillStyle='#1a1418';ctx.fillRect(x+H*.35,cy-H*.45,H*.3,H*.9);ctx.fillRect(x+H*.05,cy-H*.15,H*.9,H*.3);ctx.fillStyle='#e8dcc8';
+  if(a==='left')ctx.fillRect(x+H*.05,cy-H*.15,H*.3,H*.3);if(a==='right')ctx.fillRect(x+H*.65,cy-H*.15,H*.3,H*.3);if(a==='up')ctx.fillRect(x+H*.35,cy-H*.45,H*.3,H*.3);if(a==='down')ctx.fillRect(x+H*.35,cy+H*.15,H*.3,H*.3);ctx.restore();return H}
+ const b=touchButtons().find(q=>q.a===a),l=b?b.l:({interact:'TALK',grapple:'HOOK',bow:'BOW'}[a]||a.toUpperCase()),w=Math.max(H,textW(l,12)+12);
+ ctx.fillStyle='#0a0608';ctx.beginPath();ctx.roundRect(x,cy-H/2,w,H,H/2);ctx.fill();ctx.fillStyle='#d8ccb8';ctx.beginPath();ctx.roundRect(x+2,cy-H/2+2,w-4,H-4,H/2-2);ctx.fill();ctx.restore();
+ txt(l,x+w/2,cy,{align:'center',base:'middle',size:12,c:'#120a0e',sh:false});return w}

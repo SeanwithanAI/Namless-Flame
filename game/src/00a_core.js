@@ -97,14 +97,14 @@ function bindLabel(a){if(Input.usedPad)return padLabel(SET.pad[a]);const k=SET.k
 addEventListener('keydown',e=>{Snd.init();if(e.code==='F11'||(e.code==='Enter'&&e.altKey)){e.preventDefault();toggleFullscreen();return}
  if(Input.capture){e.preventDefault();Input.capture(e.code);return}
  if(e.code==='Tab'||e.code==='Space'||e.code.startsWith('Arrow')||e.code==='Backspace')e.preventDefault();
- if(!e.repeat)Input.taps[e.code]=true;Input.down[e.code]=true;Input.usedPad=false});
+ if(!e.repeat)Input.taps[e.code]=true;Input.down[e.code]=true;Input.usedPad=false;Input.usedTouch=false});
 addEventListener('keyup',e=>{Input.down[e.code]=false});
 addEventListener('blur',()=>{Input.down={};Input.touch={};if(SET.bgMute)Snd.applyVol(true)});
 addEventListener('focus',()=>Snd.applyVol());
 function toUI(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*UW,(e.clientY-r.top)/r.height*UH]}
 cv.addEventListener('mousemove',e=>{const[x,y]=toUI(e);Input.mouse.x=x;Input.mouse.y=y;Input.mouse.moved=true;Input.mouseActive=true});
 cv.addEventListener('mousedown',e=>{Snd.init();cv.focus();if(e.button===1)e.preventDefault();const c='Mouse'+e.button;if(Input.capture){e.preventDefault();Input.capture(c);return}
- Input.down[c]=true;Input.taps[c]=true;const[x,y]=toUI(e);Input.mouse.x=x;Input.mouse.y=y;if(e.button===0)Input.mouse.click=true;if(e.button===2)Input.mouse.rclick=true;Input.usedPad=false});
+ Input.down[c]=true;Input.taps[c]=true;Input.usedTouch=false;const[x,y]=toUI(e);Input.mouse.x=x;Input.mouse.y=y;if(e.button===0)Input.mouse.click=true;if(e.button===2)Input.mouse.rclick=true;Input.usedPad=false});
 addEventListener('mouseup',e=>{Input.down['Mouse'+e.button]=false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{Input.mouse.wheel+=sign(e.deltaY);e.preventDefault()},{passive:false});

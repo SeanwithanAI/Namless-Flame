@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.namelessflame.game'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.namelessflame.game'
+        minSdk 24
+        targetSdk 35
+        // CI sets VERSION_CODE to the run number, so every new build installs over the last one (keeping saves)
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
+        versionName '0.9'
+    }
+
+    // One fixed key, so each new APK installs over the previous one and keeps its saves.
+    // It is only for sharing builds directly; a Play Store release should use its own private key
+    // (put it in GitHub secrets and point this at it), never this one.
+    signingConfigs {
+        sideload {
+            storeFile file('sideload.p12')
+            storePassword 'namelessflame'
+            keyAlias 'sideload'
+            keyPassword 'namelessflame'
+            storeType 'pkcs12'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.sideload
+        }
+        debug {
+            signingConfig signingConfigs.sideload
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

@@ -7,7 +7,7 @@ Read this, `CLAUDE.md` and `docs/DESIGN.md` before changing anything.
   `main` has v0.4 plus the first v0.5 commit (PR #1 and PR #2 were merged); everything after that is
   only on the branch until it is merged.
 - **Play it:** GitHub → Releases → **latest** (Windows): extract the `.zip` and run `The Nameless Flame.exe`,
-  or run the portable `.exe`. The *Build Windows app* workflow rebuilds that release on every push
+  or run the portable `.exe`; Android: `NamelessFlame-android.apk`. The *Build Windows and Android apps* workflow rebuilds that release on every push
   (Linux CI builds were dropped at the owner's request). The browser build is `desktop/app/index.html`.
 - **Checks:** `./build.sh`, then `node tools/validate.js`, `node tools/reach.js`, `node tools/lorepos.js`,
   `node tools/feel.js`, `node tools/playtest.js` (every room and every boss, Take and Spare),
@@ -110,6 +110,15 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
   publish. Then test once from Steam: a fresh achievement should show Steam's own notification too.
 - **Final battle score** (`finale`): 186 bpm, a syncopated kick and backbeat, octave bass, off-beat chord stabs and a
   new lead that climbs to a sharpened leading tone each loop; layers added at 66%, 33% and the last stand.
+
+## v0.9.1 (Android)
+- **Touch controls** (`game/src/58_touch.js`) appear on the first touch: d-pad left; Jump, Attack, Roll, Heavy, Block,
+  Skill, Heal right (Bow and Grapple once owned; Talk/Rest/Read/Lower only when there is something to do); Map and
+  Pause top right. In menus a tap is a click and a Back button sits top left. Prompts show the touch button names.
+- **Android app** (`android/`): a full-screen landscape WebView around the same `index.html`; no permissions; back =
+  the game's Back/Pause; leaving the app pauses. The workflow builds `NamelessFlame-android.apk` on every push and
+  publishes it with the Windows build. Signed with the committed sideload key (fine for sharing; not for the Play Store).
+  **Not yet tested on a real phone** (only an emulated touch screen): check performance, audio and the button layout.
 
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,

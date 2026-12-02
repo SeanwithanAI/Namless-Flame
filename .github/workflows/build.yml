@@ -1,8 +1,8 @@
-name: Build Windows app
+name: Build Windows and Android apps
 
 # First runs the game's checks (map, reachability, lore placement, combat timing and a headless playtest of
-# every room and boss). Only if they all pass does it build the Windows game (a portable .exe and a .zip)
-# and, for pushes, publish it as the "latest" GitHub Release on the repository's Releases page.
+# every room and boss). Only if they all pass does it build the Windows game (a portable .exe and a .zip) and the
+# Android app (.apk), and, for pushes, publish them together as the "latest" GitHub Release on the Releases page.
 # Pull requests are checked and built too (download from the run's artifacts), but do not publish a release.
 
 on:
@@ -73,14 +73,52 @@ jobs:
           path: |
             desktop/release/*.exe
             desktop/release/*.zip
+
+  android:
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - name: Build the game file
+        run: ./build.sh
+      - name: Build the APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp desktop/app/index.html android/app/src/main/assets/index.html
+          gradle -p android assembleRelease --no-daemon
+          mkdir -p release && cp android/app/build/outputs/apk/release/app-release.apk release/NamelessFlame-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nameless-flame-android
+          path: release/NamelessFlame-android.apk
+
+  publish:
+    if: github.event_name != 'pull_request'
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
       - name: Publish the "latest" release
-        if: github.event_name != 'pull_request'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          ls -l dist
           gh release delete latest --cleanup-tag --yes || true
-          gh release create latest desktop/release/*.zip desktop/release/*.exe \
+          gh release create latest dist/*.zip dist/*.exe dist/*.apk \
             --title "The Nameless Flame: latest build" \
-            --notes "Built from ${GITHUB_REF_NAME} at ${GITHUB_SHA::7}. Download the .zip, extract it and run The Nameless Flame.exe, or run the single portable .exe. Windows may warn that the app is unrecognised (it is not code-signed): choose More info, then Run anyway." \
+            --notes "Built from ${GITHUB_REF_NAME} at ${GITHUB_SHA::7}. Windows: download the .zip, extract it and run The Nameless Flame.exe, or run the single portable .exe (Windows may warn that the app is unrecognised because it is not code-signed: choose More info, then Run anyway). Android: download NamelessFlame-android.apk on the phone and open it (allow installing from your browser or files app when asked). Saves carry over when you install a newer build over an older one." \
             --prerelease --target "$GITHUB_SHA"
