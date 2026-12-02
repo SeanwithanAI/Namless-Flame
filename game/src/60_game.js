@@ -767,6 +767,6 @@ function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let
  fT+=dt;if(fT>=1){G.fps=fc;fc=0;fT=0}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__G=G;window.__api={ARMOUR,WEIGHT,startHeroic,BOSSDEF,WEAPONS,view:()=>[VW,VH],touchObj,ShopMenu:()=>ShopMenu(),HeroicMenu:()=>HeroicMenu(),HEROIC_CH,touch:{T:TOUCH,buttons:()=>touchButtons(),ui:()=>[UW,UH]},newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
+window.__G=G;window.__api={SMP,ARMOUR,WEIGHT,startHeroic,BOSSDEF,WEAPONS,view:()=>[VW,VH],touchObj,ShopMenu:()=>ShopMenu(),HeroicMenu:()=>HeroicMenu(),HEROIC_CH,touch:{T:TOUCH,buttons:()=>touchButtons(),ui:()=>[UW,UH]},newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
  // drawing hooks for tools/gallery.js
  art:{setCtx(c){const p=ctx;ctx=c;return p},drawEnemy,drawPlayer,drawNPC,updateCape,drawLore,weaponShape,drawOrb,glow},Ach,ACH};

@@ -8,7 +8,8 @@ const Snd={ac:null,out:null,sfx:null,mus:null,verb:null,nb:null,muted:false,
   const len=(ac.sampleRate*2.4)|0,ir=ac.createBuffer(2,len,ac.sampleRate);
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.8)}
   this.verb=ac.createConvolver();this.verb.buffer=ir;const vg=ac.createGain();vg.gain.value=0.4;this.verb.connect(vg);vg.connect(this.out);
-  const nl=ac.sampleRate|0;this.nb=ac.createBuffer(1,nl,ac.sampleRate);const nd=this.nb.getChannelData(0);for(let i=0;i<nl;i++)nd[i]=Math.random()*2-1},
+  const nl=ac.sampleRate|0;this.nb=ac.createBuffer(1,nl,ac.sampleRate);const nd=this.nb.getChannelData(0);for(let i=0;i<nl;i++)nd[i]=Math.random()*2-1;
+  try{SMP.warm()}catch(e){}},
  applyVol(bg){if(!this.out)return;const v=SET.vol;this.out.gain.value=bg?0:(v.master/10)*0.9;this.sfx.gain.value=(v.sfx/10)*0.62;this.mus.gain.value=(v.music/10)*1.05},
  tone(f,d,o={}){const ac=this.ac;if(!ac)return;const t=ac.currentTime+(o.at||0);const os=ac.createOscillator(),g=ac.createGain();
   os.type=o.type||'square';os.frequency.setValueAtTime(f,t);if(o.slide)os.frequency.exponentialRampToValueAtTime(Math.max(20,f+o.slide),t+d);

@@ -9,44 +9,97 @@ function arpSeq(chords,pat,step){return chords.map(c=>pat.map(i=>c[i%c.length]+'
 function repSeq(tok,n){return Array(n).fill(tok).join(' ')}
 const hz=m=>440*Math.pow(2,(m-69)/12);
 
+// ---------- Sampled instruments, made here ----------
+// No audio files. Each "sample" is synthesised once into a buffer and then played back at a rate, as a sampler would:
+// harp and bass strings by Karplus-Strong (a plucked delay line), a hammered piano string with stretched partials and two
+// slightly detuned strings, a cast bell with paired partials that beat, a drum skin with its own modes. One sample covers
+// four semitones. Sustained voices (strings, cello, choir, brass) are a harmonic spectrum shaped by the body of the
+// instrument or by the vowel, played by a small detuned ensemble across the stereo field with a delayed vibrato.
+const SMP={SR:32000,bank:{},waves:{},wctx:null,
+ part(d,sr,fr,amp,tau,ph){if(fr>=sr*.47)return;const w=2*Math.PI*fr/sr,c=Math.cos(w),s=Math.sin(w),k=Math.exp(-1/(tau*sr)),n=Math.min(d.length,Math.ceil(tau*sr*7));
+  let x=Math.cos(ph||0),y=Math.sin(ph||0),e=amp;for(let i=0;i<n;i++){d[i]+=e*y;const nx=x*c-y*s;y=x*s+y*c;x=nx;e*=k}},
+ ks(d,f,sr,T,soft,pos){const N=Math.max(2,Math.round(sr/f-.5)),R=Math.min(.99995,Math.pow(.001,1/(f*T))/Math.cos(Math.PI*f/sr)),ex=new Float32Array(N);let s=0;
+  for(let i=0;i<N;i++){s+=((Math.random()*2-1)-s)*soft;ex[i]=s}const pp=Math.max(1,Math.round(N*pos));for(let i=0;i<N;i++)d[i]=ex[i]-ex[(i+pp)%N]*.75;
+  d[N]=R*d[0];for(let i=N+1;i<d.length;i++)d[i]=R*.5*(d[i-N]+d[i-N-1]);let x1=0,y1=0;for(let i=0;i<d.length;i++){const y=d[i]-x1+.995*y1;x1=d[i];d[i]=y1=y}return sr/(N+.5)},
+ GEN:{
+  harp(d,f,sr){return SMP.ks(d,f,sr,Math.min(4,.6+2.6*Math.pow(220/f,.45)),.5,.14)},
+  bassp(d,f,sr){return SMP.ks(d,f,sr,1.5,.22,.2)},
+  piano(d,f,sr){const B=.0001+.0004*Math.min(1,f/260),tau=Math.min(5,1+3*Math.pow(220/f,.5))/6.9;
+   for(let n=1;n<=18;n++){const fn=f*n*Math.sqrt(1+B*n*n),x=Math.PI*n/8,h=n===1?1:Math.abs(Math.sin(x)/x)*1.3,a=h*Math.pow(n,-.9)*(fn>4000?Math.pow(4000/fn,1.5):1),tn=tau/(1+.35*(n-1)),ph=Math.random()*6.3;
+    SMP.part(d,sr,fn*.9997,a*.45,tn,ph);SMP.part(d,sr,fn*1.0003,a*.45,tn,ph+.3);SMP.part(d,sr,fn,a*.12,tn*3,ph)}
+   let s=0;for(let i=0;i<sr*.03;i++){s+=((Math.random()*2-1)-s)*.25;d[i]+=s*.5*Math.exp(-i/(sr*.006))}},   /* the hammer */
+  bell(d,f,sr){for(const [r,a,T] of[[.5,.35,1.5],[1,.55,1.05],[1.19,.4,.8],[1.5,.22,.6],[2,.65,.55],[2.51,.22,.38],[2.66,.18,.34],[3.01,.2,.27],[4.16,.12,.17],[5.43,.08,.12],[6.8,.05,.08]]){
+    const ph=Math.random()*6.3;SMP.part(d,sr,f*r*.9994,a*.5,T,ph);SMP.part(d,sr,f*r*1.0006,a*.5,T,ph+1)}
+   let x1=0;for(let i=0;i<sr*.02;i++){const x=Math.random()*2-1;d[i]+=(x-x1)*.25*Math.exp(-i/(sr*.003));x1=x}},   /* the clapper */
+  taiko(d,f,sr){for(const [r,a,T] of[[1,1,.42],[1.59,.55,.22],[2.14,.4,.15],[2.3,.3,.13],[2.65,.22,.1],[2.92,.16,.08],[3.16,.12,.07]]){let ph=0;const k=Math.exp(-1/(T*sr));let e=a;
+    for(let i=0;i<d.length&&e>1e-4;i++){ph+=2*Math.PI*f*r*(1+.45*Math.exp(-i/(sr*.05)))/sr;d[i]+=e*Math.sin(ph);e*=k}}
+   let s=0;for(let i=0;i<sr*.08;i++){s+=((Math.random()*2-1)-s)*.3;d[i]+=s*.9*Math.exp(-i/(sr*.012))}}},   /* the skin's slap */
+ LEN:{harp:f=>Math.min(4,.8+2.6*Math.pow(220/f,.45)),bassp:()=>1.8,piano:f=>Math.min(4.5,1.4+3*Math.pow(220/f,.5)),bell:()=>4.6,taiko:()=>1.2},
+ get(name,m){const fix=name==='taiko',r=fix?0:Math.round(m/4)*4,B=this.bank[name]||(this.bank[name]={});if(B[r])return B[r];
+  const f=fix?62:hz(r),sr=this.SR,len=Math.ceil(this.LEN[name](f)*sr),d=new Float32Array(len),rf=this.GEN[name](d,f,sr)||f;
+  let pk=0;for(let i=0;i<len;i++)pk=Math.max(pk,Math.abs(d[i]));const k=pk>0?.9/pk:1,fo=sr*.08|0;
+  for(let i=0;i<len;i++)d[i]*=k*Math.min(1,i/48,(len-i)/fo);
+  const buf=Snd.ac.createBuffer(1,len,sr);buf.getChannelData(0).set(d);return B[r]={buf,rf:fix?0:rf}},
+ play(name,f,t,v,dest){const ac=Snd.ac,m=69+12*Math.log2(f/440),s=this.get(name,m),src=ac.createBufferSource(),g=ac.createGain();src.buffer=s.buf;
+  if(s.rf)src.playbackRate.value=f/s.rf;g.gain.value=v;src.connect(g);g.connect(dest);src.start(t);return src},
+ // spectra: harmonic n at x Hz
+ SPEC:{bow:(x,n)=>(.3+.9*SPK(x,280,.28)+.55*SPK(x,520,.22)+.5*SPK(x,1150,.28)+.6*SPK(x,2600,.32))/n*SRO(x,5200),
+  cello:(x,n)=>(.3+.6*SPK(x,110,.3)+.9*SPK(x,220,.28)+.7*SPK(x,420,.25)+.45*SPK(x,1000,.3)+.3*SPK(x,2200,.3))/n*SRO(x,3800),
+  ahF:(x,n)=>Math.pow(n,-.85)*(.025+SFM(x,800,120)+.5*SFM(x,1150,130)+.25*SFM(x,2900,170)+.12*SFM(x,3900,220)),
+  ahM:(x,n)=>Math.pow(n,-.85)*(.025+SFM(x,650,100)+.55*SFM(x,1080,120)+.25*SFM(x,2650,160)+.1*SFM(x,3500,200)),
+  brass:(x,n)=>Math.pow(n,-.55)*(.4+SPK(x,1200,.45))*SRO(x,4500)},
+ wave(kind,f){const ac=Snd.ac;if(this.wctx!==ac){this.wctx=ac;this.waves={}}const m=Math.round(69+12*Math.log2(f/440)),key=kind+m;if(this.waves[key])return this.waves[key];
+  const f0=hz(m),N=Math.max(2,Math.min(64,Math.floor(11000/f0))),re=new Float32Array(N+1),im=new Float32Array(N+1);for(let n=1;n<=N;n++)im[n]=this.SPEC[kind](n*f0,n);
+  return this.waves[key]=ac.createPeriodicWave(re,im)},
+ // an ensemble: one voice per detune (cents), each panned and sharing one vibrato at its own depth; returns the oscillators
+ ens(kind,f,t,stop,dets,pans,vib,dest,scoop){const ac=Snd.ac,w=this.wave(kind,f),oss=[],lfo=vib&&stop-t>.6?ac.createOscillator():null;if(lfo){lfo.frequency.value=4.7+Math.random()*.9;lfo.start(t);lfo.stop(stop)}   /* short notes have no time to waver */
+  
+  dets.forEach((dt,i)=>{const os=ac.createOscillator(),lg=ac.createGain(),dp=f*vib*[1,-.8,.9,-.7][i%4];os.setPeriodicWave(w);os.frequency.value=f;
+   const c=dt+(Math.random()-.5)*3;os.detune.setValueAtTime(c-(scoop||0),t);if(scoop)os.detune.linearRampToValueAtTime(c,t+.07);
+   if(lfo){lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(0,t+.25);lg.gain.linearRampToValueAtTime(dp,t+.7);lfo.connect(lg);lg.connect(os.frequency)}
+   let out=os;if(ac.createStereoPanner&&pans[i]){const pn=ac.createStereoPanner();pn.pan.value=pans[i];os.connect(pn);out=pn}out.connect(dest);os.start(t);os.stop(stop);oss.push(os)});return oss},
+ // render the samples the score will ask for, a few at a time, so no note waits on one
+ warm(){if(this.warmed||!Snd.ac)return;this.warmed=true;const want=[],MAP={pluck:'harp',keys:'piano',bell:'bell',taiko:'taiko',bass:'bassp'};
+  for(const k in SCORE)for(const p of SCORE[k].parts){const nm=MAP[p.inst];if(!nm)continue;for(const evs of p.ev)if(evs)for(const e of evs)for(const m of e.notes){const r=nm==='taiko'?0:Math.round(m/4)*4;if(!want.some(w=>w[0]===nm&&w[1]===r))want.push([nm,r])}}
+  const tick=()=>{for(let i=0;i<1&&want.length;i++){const [nm,r]=want.shift();try{this.get(nm,r)}catch(e){}}if(want.length)setTimeout(tick,30)};setTimeout(tick,200)}};
+const SPK=(x,F,w)=>Math.exp(-Math.pow(Math.log(x/F),2)/(2*w*w)),SFM=(x,F,B)=>1/(1+Math.pow((x-F)/B,2)),SRO=(x,F)=>1/(1+Math.pow(x/F,4));
+
 const INST={
- strings(f,t,d,v,o){const ac=Snd.ac,g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=o.lp||1500;lp.Q.value=.5;
-  for(const dt of[-7,7]){const os=ac.createOscillator();os.type='sawtooth';os.frequency.value=f;os.detune.value=dt;os.connect(lp);os.start(t);os.stop(t+d+1.6)}
+ strings(f,t,d,v,o){const ac=Snd.ac,g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=(o.lp||1500)*1.2;lp.Q.value=.5;
+  const short=d<.4,end=t+d+Math.max(.15,(o.r??.8)*2.2);SMP.ens('bow',f,t,end,short?[-7,7]:[-9,-1,8],short?[-.3,.3]:[-.4,.05,.4],.0045,lp);v*=IK.strings*(short?1.2:1);   /* a stab needs two desks, and stops once its release is done */
+  if(!short)Snd.noise(Math.min(.3,d*.5+.08),{ft:'bandpass',f:Math.min(6000,f*4),q:1.4,v:v*.1,a:.04,at:t-ac.currentTime,dest:g});
   const a=o.a??.35;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.setTargetAtTime(.0001,t+d,(o.r??.8)/3);lp.connect(g);return g},
- cello(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),lp=ac.createBiquadFilter(),os=ac.createOscillator(),lfo=ac.createOscillator(),lg=ac.createGain();
-  lp.type='lowpass';lp.frequency.value=f*3.2;lp.Q.value=.8;os.type='sawtooth';os.frequency.value=f;lfo.frequency.value=5.2;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.006,t+.4);
-  lfo.connect(lg);lg.connect(os.frequency);os.connect(lp);lp.connect(g);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.09);g.gain.setTargetAtTime(v*.8,t+.1,.3);g.gain.setTargetAtTime(.0001,t+d,.18);
-  os.start(t);lfo.start(t);os.stop(t+d+1);lfo.stop(t+d+1);return g},
- choir(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),m=ac.createGain();m.gain.value=1;
-  for(const dt of[-11,0,12]){const os=ac.createOscillator();os.type='sawtooth';os.frequency.value=f;os.detune.value=dt;os.connect(m);os.start(t);os.stop(t+d+2.5)}
-  for(const [ff,q,gv] of[[650,5,1],[1100,6,.6],[2500,8,.2]]){const b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=ff;b.Q.value=q;const bg=ac.createGain();bg.gain.value=gv;m.connect(b);b.connect(bg);bg.connect(g)}
-  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v*2.2,t+.7);g.gain.setTargetAtTime(.0001,t+d,.6);return g},
- bell(f,t,d,v){const ac=Snd.ac,g=ac.createGain();g.gain.value=1;
-  for(const [r,gv,dc] of[[1,1,3.2],[2.76,.45,1.6],[5.4,.22,.8],[.5,.3,4]]){const os=ac.createOscillator(),og=ac.createGain();os.type='sine';os.frequency.value=f*r;og.gain.setValueAtTime(.0001,t);og.gain.linearRampToValueAtTime(v*gv,t+.004);og.gain.exponentialRampToValueAtTime(.0001,t+dc);os.connect(og);og.connect(g);os.start(t);os.stop(t+dc+.1)}return g},
- pluck(f,t,d,v,o){const ac=Snd.ac,g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(o.bright||3500,t);lp.frequency.exponentialRampToValueAtTime(600,t+.5);
-  for(const [r,ty,gv] of[[1,'triangle',1],[2,'sine',.35],[1.003,'square',.08]]){const os=ac.createOscillator(),og=ac.createGain();os.type=ty;os.frequency.value=f*r;og.gain.value=gv;os.connect(og);og.connect(lp);os.start(t);os.stop(t+(o.dec||1.6)+.1)}
-  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+(o.dec||1.6));lp.connect(g);return g},
+ cello(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.max(1100,f*4.5);lp.Q.value=.6;
+  SMP.ens('cello',f,t,t+d+1,[-5,5],[-.18,.18],.006,lp,14);lp.connect(g);v*=IK.cello*Math.pow(f/110,-.3);
+  Snd.noise(.12,{ft:'bandpass',f:Math.min(4000,f*5),q:1.6,v:v*.22,a:.01,at:t-ac.currentTime,dest:g});
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.09);g.gain.setTargetAtTime(v*.8,t+.1,.3);g.gain.setTargetAtTime(.0001,t+d,.18);return g},
+ choir(f,t,d,v){const ac=Snd.ac,g=ac.createGain();v*=IK.choir;
+  SMP.ens(f<300?'ahM':'ahF',f,t,t+d+2.5,[-12,0,11],[-.35,0,.35],.005,g);
+  Snd.noise(.5,{ft:'bandpass',f:f<300?1400:2400,q:.9,v:v*.07,a:.25,at:t-ac.currentTime,dest:g});
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.7);g.gain.setTargetAtTime(.0001,t+d,.6);return g},
+ bell(f,t,d,v){const ac=Snd.ac,g=ac.createGain();g.gain.value=1;SMP.play('bell',f,t,v*IK.bell,g);return g},
+ pluck(f,t,d,v,o){const ac=Snd.ac,g=ac.createGain(),lp=ac.createBiquadFilter(),dec=o.dec||1.6;lp.type='lowpass';lp.frequency.setValueAtTime((o.bright||3500)*1.6,t);lp.frequency.exponentialRampToValueAtTime(1400,t+.6);
+  const src=SMP.play('harp',f,t,v*IK.pluck*Math.pow(f/150,.25),lp);src.stop(t+dec+.6);g.gain.setValueAtTime(1,t);g.gain.setTargetAtTime(.0001,t+dec*.7,dec*.12);lp.connect(g);return g},
  musicbox(f,t,d,v,o){const ac=Snd.ac,g=ac.createGain();for(const [r,gv] of[[1,1],[4,.18],[6.1,.05]]){const os=ac.createOscillator(),og=ac.createGain();os.type='sine';os.frequency.value=f*r;os.detune.value=(o.detune||0)+(Math.random()-.5)*8;
   og.gain.setValueAtTime(.0001,t);og.gain.linearRampToValueAtTime(v*gv,t+.003);og.gain.exponentialRampToValueAtTime(.0001,t+1.8/r**.3);os.connect(og);og.connect(g);os.start(t);os.stop(t+2)}return g},
  flute(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),os=ac.createOscillator(),lfo=ac.createOscillator(),lg=ac.createGain();os.type='sine';os.frequency.value=f;lfo.frequency.value=5;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.008,t+.35);
   lfo.connect(lg);lg.connect(os.frequency);const o2=ac.createOscillator();o2.type='triangle';o2.frequency.value=f*2;const g2=ac.createGain();g2.gain.value=.12;o2.connect(g2);g2.connect(g);os.connect(g);
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.1);g.gain.setTargetAtTime(.0001,t+d,.12);for(const x of[os,o2,lfo]){x.start(t);x.stop(t+d+.8)}
   Snd.noise(.12,{ft:'bandpass',f:f*2,q:2,v:v*.25,at:t-Snd.ac.currentTime,dest:g});return g},
- brass(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(300,t);lp.frequency.linearRampToValueAtTime(2400,t+.12);lp.frequency.setTargetAtTime(1300,t+.15,.2);
-  for(const dt of[-5,5]){const os=ac.createOscillator();os.type='sawtooth';os.frequency.value=f;os.detune.value=dt;os.connect(lp);os.start(t);os.stop(t+d+.6)}
+ brass(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(300,t);lp.frequency.linearRampToValueAtTime(2800,t+.1);lp.frequency.setTargetAtTime(1500,t+.15,.2);
+  SMP.ens('brass',f,t,t+d+.6,[-6,6],[-.22,.22],.003,lp,30);v*=IK.brass*Math.pow(f/262,-.4);
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.06);g.gain.setTargetAtTime(v*.75,t+.08,.2);g.gain.setTargetAtTime(.0001,t+d,.12);lp.connect(g);return g},
  organ(f,t,d,v){const ac=Snd.ac,g=ac.createGain();for(const [r,gv] of[[1,.6],[2,.3],[4,.12],[.5,.25]]){const os=ac.createOscillator(),og=ac.createGain();os.type='sine';os.frequency.value=f*r;og.gain.value=gv;os.connect(og);og.connect(g);os.start(t);os.stop(t+d+1)}
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.12);g.gain.setTargetAtTime(.0001,t+d,.3);return g},
- bass(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=500;for(const [ty,r,gv] of[['triangle',1,1],['sine',.5,.6]]){const os=ac.createOscillator(),og=ac.createGain();os.type=ty;os.frequency.value=f*r;og.gain.value=gv;os.connect(og);og.connect(lp);os.start(t);os.stop(t+d+.6)}
+ bass(f,t,d,v){v*=IK.bass;const ac=Snd.ac,g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=500;for(const [ty,r,gv] of[['triangle',1,.8],['sine',.5,.6]]){const os=ac.createOscillator(),og=ac.createGain();os.type=ty;os.frequency.value=f*r;og.gain.value=gv;os.connect(og);og.connect(lp);os.start(t);os.stop(t+d+.6)}
+  SMP.play('bassp',f,t,.5,g).stop(t+d+.6);   /* a plucked string over the round bass, for definition */
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setTargetAtTime(v*.7,t+.02,.2);g.gain.setTargetAtTime(.0001,t+d,.08);lp.connect(g);return g},
  drone(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=320;lp.Q.value=2;
   for(const [ty,r,dt] of[['sawtooth',1,-4],['sawtooth',1,4],['sine',.5,0]]){const os=ac.createOscillator();os.type=ty;os.frequency.value=f*r;os.detune.value=dt;os.connect(lp);os.start(t);os.stop(t+d+3)}
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+2.5);g.gain.setTargetAtTime(.0001,t+d,1);lp.connect(g);return g},
- keys(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(2600,t);lp.frequency.exponentialRampToValueAtTime(700,t+1.2);
-  for(const [ty,r,gv] of[['triangle',1,1],['sine',2,.3],['sine',3,.08]]){const os=ac.createOscillator(),og=ac.createGain();os.type=ty;os.frequency.value=f*r;og.gain.value=gv;os.connect(og);og.connect(lp);os.start(t);os.stop(t+2.6)}
-  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+2.4);lp.connect(g);return g},
- taiko(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),os=ac.createOscillator();os.type='sine';os.frequency.setValueAtTime(95,t);os.frequency.exponentialRampToValueAtTime(42,t+.35);os.connect(g);os.start(t);os.stop(t+.8);
-  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v*1.6,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.7);Snd.noise(.12,{f:400,v:v*.6,at:t-ac.currentTime,dest:g});return g},
+ keys(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(5200,t);lp.frequency.exponentialRampToValueAtTime(1600,t+1.4);
+  const src=SMP.play('piano',f,t,v*IK.keys*Math.pow(f/262,.15),lp);src.stop(t+Math.max(d,.2)+3);g.gain.setValueAtTime(1,t);g.gain.setTargetAtTime(.0001,t+Math.max(d,.2)+.9,.3);lp.connect(g);return g},
+ taiko(f,t,d,v){const ac=Snd.ac,g=ac.createGain();g.gain.value=1;SMP.play('taiko',f,t,v*IK.taiko,g);return g},
  kick(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),os=ac.createOscillator();os.type='sine';os.frequency.setValueAtTime(150,t);os.frequency.exponentialRampToValueAtTime(46,t+.09);os.connect(g);os.start(t);os.stop(t+.3);
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.24);Snd.noise(.02,{ft:'highpass',f:2500,v:v*.25,at:t-ac.currentTime,dest:g});return g},
  tom(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),os=ac.createOscillator();os.type='sine';os.frequency.setValueAtTime(190,t);os.frequency.exponentialRampToValueAtTime(90,t+.18);os.connect(g);os.start(t);os.stop(t+.4);
@@ -56,6 +109,8 @@ const INST={
  heart(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),os=ac.createOscillator();os.type='sine';os.frequency.setValueAtTime(62,t);os.frequency.exponentialRampToValueAtTime(38,t+.2);os.connect(g);os.start(t);os.stop(t+.4);
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.3);return g}
 };
+// loudness of each new voice against the synth it replaced (measured, so the mix stays as it was)
+const IK={strings:1,cello:.86,choir:.9,bell:2.3,pluck:2,keys:1.2,bass:1.12,taiko:1.93,brass:1.9};
 const P=(inst,v,seq,o={})=>Object.assign({inst,v,seq},o);
 // ---- the score. Leitmotif (the Nameless theme): D F E | D C D
 const DM=[50,53,57],BB=[46,50,53],GM=[43,46,50],AM=[45,49,52],CM=[48,52,55];

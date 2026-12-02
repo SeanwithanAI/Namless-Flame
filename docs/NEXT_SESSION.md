@@ -133,7 +133,7 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
 - **itch.io:** the release now includes `NamelessFlame-web.zip` (browser build). `docs/ITCH.md` has the upload steps,
   embed settings and a spoiler-free page description; `itch/` holds the cover and screenshots (`node tools/itch.js`).
 
-## v0.10 (Ember Arts; Heroic Echoes; rebalance)
+## v0.10 (Ember Arts; Heroic Echoes; rebalance; weapons; armour; boss animation; instruments)
 - **Ember Arts** (`35_arts.js`, data in `ARTS`): twelve active skills bought with talent points (cost 1/2/3, 23 points for
   all), learned and slotted in the field menu's Arts tab, used with the Art button alone / with up / with down (keys X or ;,
   pad R1 — the bow moved to the right stick press on old pad settings). Cooldowns follow damage (about 1 s per 6 damage,
@@ -166,6 +166,21 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
   bites less; Glacier Cellars), Bellwarden Plate (heavy; Pell, 2400 Ash in Chapter II), Loyalist Plate (heavy; Outer Bailey).
   Achievement `ARMOUR_ALL`. The boss balance numbers above were measured in the tunic.
 - Achievement checks can no longer stop the game on a save missing a newer field.
+- **Boss animation:** every boss's key poses now pass through in-between frames. `pz(owner,key,value)` (20_art.js) is a
+  spring on the owner's own clock: a pose change at the start of a state (the wind-up, or the settle back to rest) eases in
+  with a small overshoot and keeps coiling a little while held; a change mid-state (the strike) whips through with
+  follow-through. `pzP` eases a humanoid's lean, bob, legs and head; `pzA` an arm. Drawing only, hit timing never changes;
+  a still frame drawn twice (gallery, icons) shows the pose asked for, and a Heroic echo has its own springs.
+  Hroth's ground slam now raises both fists overhead and drives them down in front of him.
+- **Richer instruments** (00e_music.js, still no audio files): `SMP` synthesises samples once into buffers and plays them
+  back at a rate, one per four semitones: harp (`pluck`) and a plucked bass layer (`bass`) by Karplus-Strong, a hammered
+  piano (`keys`) with stretched partials and two detuned strings, a cast bell with beating partial pairs (`bell`), a drum
+  skin with its own modes (`taiko`). Strings, cello, choir and brass are spectra shaped by body resonances or an 'ah' vowel
+  (men below middle C, women above), played by a small detuned ensemble spread across the stereo field with a delayed
+  vibrato, bow or breath noise, and a scoop into pitch for cello and brass. `IK` matches each voice's loudness to the synth
+  it replaced (measured note by note), so the mix stays as it was; CPU is about the same as before because short string
+  stabs now stop when their release ends (they used to run 1.6 s). `SMP.warm()` renders the needed samples a few at a time
+  after the first input.
 
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
