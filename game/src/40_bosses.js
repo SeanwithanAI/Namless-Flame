@@ -1,9 +1,9 @@
 // ================= BOSSES =================
 const BOSSDEF={
- brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:620,shards:420},
- sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:590,shards:620,fly:true,dm:1.15},
- ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:20,h:44,hp:680,shards:520,dm:1.2},
- gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:1000,shards:520,dm:1.2},
+ brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:580,shards:420,dm:.8},
+ sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:590,shards:620,fly:true},
+ ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:20,h:44,hp:700,shards:520,dm:1.2},
+ gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:1040,shards:520,dm:1.2},
  captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:1060,shards:560,dm:1.2}
 };
 class Boss{
@@ -59,7 +59,7 @@ class Brann extends Boss{
    else{this.strike(this,26);if(this.onGround&&this.t>.6*k){this.jumped=0;this.vx=0;SFX.boom();G.addShake(8);
      for(const d of[-1,1])G.proj.push({x:this.cx-5+d*16,y:this.by-14,w:10,h:14,vx:d*190,vy:0,g:0,dmg:18,life:1.6,friendly:false,kind:'wave',pierce:true,ground:true});
      if(this.phase>1&&!this.leap2&&Math.random()<.45){this.leap2=1;this.go('leap');this.t=.22*k}else{this.leap2=0;this.go('recover');this.rt=.5}}}break;
-  case 'hook':this.vx=0;if(this.t>=.6*k&&!this.thrown){this.thrown=1;SFX.swing();this.hook={x:this.cx+this.face*16,y:this.by-34,w:12,h:12,vx:this.face*360,vy:0,g:0,dmg:20,life:3,friendly:false,kind:'hook',pierce:false,owner:this};G.proj.push(this.hook)}
+  case 'hook':this.vx=0;if(this.t>=.6*k&&!this.thrown){this.thrown=1;SFX.swing();this.hook={x:this.cx+this.face*16,y:this.by-34,w:12,h:12,vx:this.face*360,vy:0,g:0,dmg:16,life:3,friendly:false,kind:'hook',pierce:false,owner:this};G.proj.push(this.hook)}
    if(this.thrown&&(this.hook.life<=0||!G.proj.includes(this.hook))){this.thrown=0;this.go('recover');this.rt=.35}break;
   case 'rain':this.vx=0;if(this.t<dt*1.5){SFX.roar();G.addShake(5)}if(this.t>.8&&!this.rainDone){this.rainDone=1;const b=roomBounds(G.room);for(let i=0;i<8;i++){const x=clamp(G.player.cx+rand(-150,150),b.x+36,b.x+b.w-48);G.haz.push({kind:'ember',x:x-7,y:floorY()-22,w:14,h:22,warn:.9+i*.12,act:.15,t:0,dmg:16})}}
    if(this.t>2){this.rainDone=0;this.end()}break;
@@ -135,8 +135,8 @@ class Sallow extends Boss{
     G.haz.push({kind:'scythe',x:dir>0?b.x-30:b.x+b.w-10,y:h.y,w:40,h:h.h,vx:dir*260,dmg:20,t:0});SFX.swing()}
    if(this.t>2.9){this.sc=0;this.end()}break}
   // Lullaby: she sings, rings of song roll outward (roll through them), and the dead get up
-  case 'lullaby':{this.vx=0;this.face2();this.y=lerp(this.y,hoverY-14,.06);if(this.t<dt*1.5){SFX.lullaby();this.rq=this.phase>1?4:3;this.rnext=.7;this.raised=0}
-   if(this.rq>0&&this.t>=this.rnext){this.rq--;this.rnext+=.6;G.haz.push({kind:'ring',col:'v',x:this.cx,y:this.cy,r:6,spd:125,max:300,dmg:18,t:0});SFX.magic()}
+  case 'lullaby':{this.vx=0;this.face2();this.y=lerp(this.y,hoverY-14,.06);if(this.t<dt*1.5){SFX.lullaby();this.rq=this.phase>1?3:2;this.rnext=.7;this.raised=0}
+   if(this.rq>0&&this.t>=this.rnext){this.rq--;this.rnext+=.8;G.haz.push({kind:'ring',col:'v',x:this.cx,y:this.cy,r:6,spd:125,max:300,dmg:15,t:0});SFX.magic()}
    if(!this.raised&&this.t>1.1&&G.enemies.filter(e=>!e.dead).length<2){this.raised=1;for(const d of[-1,1]){const x=clamp(this.cx+d*rand(70,120),b.x+40,b.x+b.w-40),e=new Enemy('husk',x,fy,'summon');e.summon=true;e.aggro=true;e.state='chase';G.enemies.push(e);
      Parts.burst(x,fy-6,14,{c:['#2a0e3a','#7a3aaa','#6e6252'],sp0:20,sp1:70,a0:Math.PI,a1:Math.PI*2,g:200})}}
    if(this.rq<=0&&this.t>this.rnext+.5)this.end();break}}}
