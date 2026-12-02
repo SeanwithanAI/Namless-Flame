@@ -149,7 +149,7 @@ const ATTEMPT = ([boss, id, where]) => { const A = __api, G = __G, s = G.save, H
         for (const o of G.objs) if (o.kind === 'item') { G.player.x = o.x - 5; G.player.y = o.y - 24; H.step([], [], 2); while (G.ui) H.step([], ['Enter'], 2) }
         if (!boss) { G.player.x = x - 5; G.player.y = y - 24 }
         const start = { hp: G.player.hp, maxHp: G.player.maxHp(), lvl: s.level, flasks: s.flasks };
-        const res = boss ? H.play(() => !!s.bosses[id] || G.player.dead, 240) : H.play(() => G.enemies.every(e => e.dead || Math.abs(e.cy - G.player.cy) > 90) || G.player.dead, 75);
+        const res = boss ? H.play(() => !!s.bosses[id] || G.player.dead, 480) : H.play(() => G.enemies.every(e => e.dead || Math.abs(e.cy - G.player.cy) > 90) || G.player.dead, 75);
         // let the death screen or the boss's mercy menu resolve
         for (let i = 0; i < 600 && (G.ui || G.player.dead); i++) H.step([], G.ui ? ['Enter'] : [], 1);
         const bh = boss ? (s.bosses[id] ? 0 : H.bossPct ?? null) : null; H.bossPct = null;
@@ -188,13 +188,13 @@ async function bosses(saveFile, id, n) {
   const saves = JSON.parse(fs.readFileSync(saveFile, 'utf8'));
   // a boss the run never reached (Chapter II) fights from the last save the run had, with every ability
   if (!saves[id]) { const s = JSON.parse(saves.gnasher || Object.values(saves).pop()); Object.assign(s, { hasDJ: true, hasDash: true, hasGrapple: true, hasDive: true, hasBow: true }); s.maxFlasks = Math.max(s.maxFlasks, 7); s.flasks = s.maxFlasks; saves[id] = JSON.stringify(s) }
-  const b = await chromium.launch(), { pg } = await boot(b); let wins = 0; const left = []; await pg.evaluate(() => { __H.dmgBy = {} });
+  const b = await chromium.launch(), { pg } = await boot(b); let wins = 0; const left = [], secs = []; await pg.evaluate(() => { __H.dmgBy = {} });
   for (let i = 0; i < n; i++) {
     await pg.evaluate(([sv, lv]) => { const A = __api, G = __G; G.slot = 1; G.save = JSON.parse(sv); const s = G.save; while (s.level < lv) { s.level++; s[['vit', 'might', 'end'][s.level % 3]]++ } A.startPlay('crypt', A.ROOMS.crypt.start.x, A.ROOMS.crypt.start.y); G.ui = null; __H.passed = {};
       const P = G.player; if (!P._th) { P._th = P.takeHit; P.takeHit = function (d, ...r) { const hp = this.hp, out = this._th(d, ...r); if (G.boss && this.hp < hp) { const k = 'p' + G.boss.phase + ':' + G.boss.state; __H.dmgBy[k] = (__H.dmgBy[k] || 0) + Math.round(hp - this.hp) } return out } } }, [saves[id], +(process.env.LEVEL || 0)]);
-    const r = await pg.evaluate(ATTEMPT, [true, id, '']); if (r.bossHpLeftPct === 0 && !r.deaths) wins++; left.push(r.bossHpLeftPct) }
+    const r = await pg.evaluate(ATTEMPT, [true, id, '']); if (r.bossHpLeftPct === 0 && !r.deaths) wins++; left.push(r.bossHpLeftPct); secs.push(r.deaths ? Math.round(r.secs) : -Math.round(r.secs)) }
   const lvl = Math.max(JSON.parse(saves[id]).level, +(process.env.LEVEL || 0));
-  console.log(JSON.stringify({ id, level: lvl, fights: n, wins, winRate: +(wins / n).toFixed(2), bossHpLeftPct: left, damageTakenBy: await pg.evaluate(() => Object.fromEntries(Object.entries(__H.dmgBy).sort((a, b) => b[1] - a[1]))) })); await b.close();
+  console.log(JSON.stringify({ id, level: lvl, fights: n, wins, winRate: +(wins / n).toFixed(2), bossHpLeftPct: left, secs, damageTakenBy: await pg.evaluate(() => Object.fromEntries(Object.entries(__H.dmgBy).sort((a, b) => b[1] - a[1]))) })); await b.close();
 }
 
 const [mode, arg] = process.argv.slice(2);
