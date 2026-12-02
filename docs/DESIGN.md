@@ -220,6 +220,22 @@ Lighthouse Stair (shrine) → the Lantern (Elda). Then the second memory and the
 - ★ The Hollow Sentinel
 
 ### 4. Castle Varek (~2 h)
+**The final scene (owner's request, 2026-12-02): lowering the sword.** Built on the in-engine cutscene system
+(letterbox bars, scripted camera, posed characters; `G.cine` in `60_game.js`).
+1. In phase 2 of the Aldren fight, after his first *Dawnbreak* (a full-screen white flash), a prompt appears under
+   his health bar for a few seconds at a time: *{block} Lower your sword*. Holding it makes Varek stop, plant the
+   blade point-down and kneel; Aldren's next blow is held at the last instant.
+2. The bars close in. The camera pulls in on the two of them in the rain on the broken wall, the same framing as
+   the first memory, but seen from the side now: the bright knight and the ash-haired one.
+3. **If you spared enough** (most bosses, *and* Saint Elda and Lady Isolde): Aldren lowers his blade too. He takes
+   off his helm. Neither speaks for a long moment. Then: "Varek." The bell (the Nameless theme, now plainly the
+   Prince's) plays once. Varek lays the sword on the stones and puts his hand on his own chest: the flames he
+   took rise out of him as sparks and drift out over the March, one per spared or taken boss, each in its colour.
+   The last one is his own. Fade to *Ash and Dawn*.
+4. **If not:** Aldren's blade comes down anyway. "You don't get to stop now." *The Second Fall*: the same fall from
+   the wall as the first memory, and the tomb lid closing.
+5. Never lowering the sword and winning the fight leads to *The Tyrant Returns*.
+Boss intros already use this system: every boss gets bars, a camera pan, its signature pose and its name card.
 - Seneschal Corvin, the Last Loyalist
 - The Crowned Shadow (false victory)
 - **FINAL:** Aldren, the Dawnblade

@@ -3492,7 +3492,7 @@ function showTip(k,force){if(!SET.tips&&!force)return;const t=TIPS[k];if(!t)retu
 function effMaxFlasks(){const s=G.save;return s.maxFlasks-(s.lockedHeal?1:0)}
 
 // A boss fight seals its arena (r.fight). Nothing may carry that seal past a death, a load or a new game.
-function unsealArenas(){for(const r of ROOM_LIST)r.fight=false}
+function unsealArenas(){for(const r of ROOM_LIST)r.fight=false;G.cine=null}
 function startPlay(roomId,x,y){unsealArenas();G.state='play';G.player=new Player(x,y);G.room=null;enterRoom(ROOMS[roomId]);camUpdate(1,true);G.fade=1}
 function newGame(slot){G.slot=slot;G.save=newSave();saveGame();Music.set('title');
  openUI(Cutscene(INTRO,()=>{const r=ROOMS.crypt;startPlay('crypt',r.start.x,r.start.y);G.fade=1;openUI(Dialog(WAKE.map(N)))}))}
@@ -3517,6 +3517,7 @@ function enterRoom(r,quiet){const s=G.save,prev=G.room,first=!s.visited[r.id];G.
 function camUpdate(dt,snap){const p=G.player,r=G.room;const rx=r.ox*TILE,ry=r.oy*TILE,rw=r.w*TILE,rh=r.h*TILE;
  G.look=lerp(G.look||0,p.face*26+clamp(p.vx*.12,-16,16),1-Math.exp(-dt*3));
  let tx=p.cx-VW/2+G.look,ty=p.cy-VH/2-14+(p.vy>250?30:0);
+ if(G.cine&&G.cine.b){const k=Math.min(1,G.cine.t/1.1),e=k*k*(3-2*k),b=G.cine.b;tx=lerp(tx,b.cx-VW/2,e*.85);ty=lerp(ty,b.cy-VH/2-10,e*.85)}
  tx=rw<=VW?rx+(rw-VW)/2:clamp(tx,rx,rx+rw-VW);ty=rh<=VH?ry+(rh-VH)/2:clamp(ty,ry,ry+rh-VH);
  if(snap){G.cam.x=tx;G.cam.y=ty;G.cam._x=tx;G.cam._y=ty}else{G.cam.x+=(tx-G.cam.x)*(1-Math.exp(-dt*9));G.cam.y+=(ty-G.cam.y)*(1-Math.exp(-dt*(p.vy>250?12:7)))}}
 
@@ -3531,8 +3532,18 @@ G.addShards=(n,x,y)=>{G.save.shards+=n;G.shardPop={n:(G.shardPop&&G.shardPop.t<1
  for(let i=0;i<Math.min(12,2+n/8);i++)Parts.add(x,y,{c:'#ffd080',vx:rand(-60,60),vy:rand(-120,-40),g:200,life:rand(.4,.8),s:1.5,keep:1});SFX.shard()};
 G.respawnSafe=()=>{const p=G.player,sf=p.safe;G.fade=1;if(sf&&sf.room===G.room.id){p.x=sf.x;p.y=sf.y}else{const r=ROOMS[G.save.shrine.room],sh=r.shrine;if(r!==G.room)enterRoom(r);p.x=sh.x+11;p.y=sh.y-p.h}
  p.vx=p.vy=0;p.state='normal';p.inv=1;p.cape=null;camUpdate(1,true)};
-function startBoss(){const b=G.boss,r=G.room;r.fight=true;SFX.boom();G.addShake(4);
- openUI(Dialog(BOSSLINES[b.id].intro,()=>{b.active=true;b.cool=1;G.card={name:b.D.name,title:b.D.title,t:0};Music.set('boss');SFX.roar()}))}
+// ---------- Boss intro cutscene ----------
+// The arena seals, black bars close in, the camera travels to the boss, it shows its signature move, its name comes up,
+// and it speaks. Then the bars open and the fight starts. Confirm or attack skips ahead to the dialogue.
+const INTRO_POSE={brann:['flock','bellshake'],sallow:['lullaby','lullaby'],ossian:['toll','bell'],gnasher:['howl','roar'],captain:['horn','horn'],
+ morrow:['anchor','chain'],matron:['requiem','note'],elda:['beam','rise'],twins:['throw','thrust'],gullet:['lure','magic']};
+function startBoss(){const b=G.boss,r=G.room;r.fight=true;SFX.boom();G.addShake(4);G.cine={b,t:0};G.bars=G.bars||0;Music.set(null);const p=G.player;p.vx=0;if(p.state!=='normal')p.state='normal'}
+function updateCine(dt){const c=G.cine,b=c.b;c.t+=dt;
+ if(c.t>.9&&!c.posed){c.posed=1;const pz=INTRO_POSE[b.id];if(pz){b.state=pz[0];b.t=0;b.hitDone=true;if(SFX[pz[1]])SFX[pz[1]]()}}
+ if(c.t>1.7&&!c.carded){c.carded=1;G.card={name:b.D.name,title:b.D.title,t:0};SFX.roar();G.addShake(5)}
+ if(c.t>3.6||(c.t>.4&&(Input.confirm()||Input.pressed.attack))){Input.flush();if(!c.carded)G.card={name:b.D.name,title:b.D.title,t:0};
+  openUI(Dialog(BOSSLINES[b.id].intro,()=>{G.cine=null;b.state=b.D.fly?'float':'walk';if(b.id==='gullet')b.state='swim';b.t=0;b.hitDone=false;b.active=true;b.cool=1;Music.set('boss')}))}}
+function startBossNow(){const b=G.boss;G.cine=null;b.active=true;b.cool=1}
 G.onBossKneel=b=>{openUI(Dialog(BOSSLINES[b.id].kneel,()=>openUI(MercyMenu(b))))};
 function MercyMenu(b){const Rw=REWARDS[b.id];return Menu('Their flame is yours',()=>[
  {label:'Take the flame',sub:`Full power: ${Rw.take}`,act:()=>{closeUI();b.take()}},
@@ -3877,6 +3888,8 @@ function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+
  Amb.update(rdt);if(G.lightning>0)G.lightning=Math.max(0,G.lightning-rdt*2.5);
  snapPrev();
  if(G.ui){G.ui.update(rdt);return}
+ G.bars=approach(G.bars||0,G.cine?1:0,rdt*2.5);
+ if(G.cine){updateCine(rdt);if(G.boss)G.boss.update(rdt);Parts.update(rdt);camUpdate(rdt,false);for(const k of['card'])if(G[k]){G[k].t+=rdt}return}
  if(G.hitstop>0){G.hitstop-=rdt;return}
  let dt=rdt;if(G.slowT>0){G.slowT-=rdt;dt=rdt*.3}
  const p=G.player,s=G.save;s.time+=rdt;
@@ -3923,7 +3936,8 @@ function withInterp(a,fn){const L=[G.player,...G.enemies];if(G.boss)L.push(G.bos
 function draw(alpha){HITS=[];ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.imageSmoothingEnabled=false;ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
  if(G.state==='title'){Title.draw();if(G.ui)G.ui.draw();overlayFade();drawFps();return}
  withInterp(alpha,()=>drawWorld(alpha));
- drawHUD();if(G.ui)G.ui.draw();overlayFade();drawFps()}
+ if(G.bars>0){vT();const h=Math.round(VH*.12*G.bars*G.bars*(3-2*G.bars));ctx.fillStyle='#000';ctx.fillRect(0,0,VW,h);ctx.fillRect(0,VH-h,VW,h)}
+ if(!G.cine)drawHUD();else drawCard();if(G.ui)G.ui.draw();overlayFade();drawFps()}
 function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  const sh=G.shake>.3?G.shake:0,camx=lerp(G.cam._x,G.cam.x,alpha),camy=lerp(G.cam._y,G.cam.y,alpha);
  const cx=camx+(sh?rand(-sh,sh)*.6:0),cy=camy+(sh?rand(-sh,sh)*.6:0);
@@ -3969,6 +3983,9 @@ function ornateBar(x,y,w,h,k,c,c2,ghost){uiRect(x-3,y-3,w+6,h+6,'#0a0608');uiRec
  uiRect(x+w+2,y-4,4,h+8,'#8a6a40');uiRect(x-6,y-4,4,h+8,'#8a6a40')}
 function slot(x,y,label,draw,count,dim){uiRect(x-2,y-2,48,48,'#0a0608');uiRect(x,y,44,44,'#5a4430');uiRect(x+2,y+2,40,40,dim?'#120c0c':'#1e1418');ctx.save();uiT();ctx.translate(x+22,y+22);draw();ctx.restore();
  if(count!==undefined)txt(String(count),x+40,y+42,{align:'right',c:'#fff0d8'});if(label){const gw=glyphW(label,18);drawGlyph(label,x+44-gw,y+2,18)}}
+function drawCard(){uiT();if(G.card){const k=G.card.t,a=k<.4?k/.4:k>2.8?Math.max(0,1-(k-2.8)/.8):1;
+  if(G.card.big)txt(G.card.big,UW/2,250,{size:48,align:'center',w:900,c:'#ffcf8a',a});
+  else{txt(G.card.name,UW/2,240,{size:56,align:'center',w:900,c:'#f0d8b0',a});txt(G.card.title,UW/2,282,{size:22,align:'center',c:'#c88a5a',a})}}}
 function drawHUD(){const s=G.save,p=G.player,t=G.time;
  uiRect(14,10,52,52,'#0a0608');uiRect(16,12,48,48,'#5a4430');uiRect(18,14,44,44,'#1a1014');ctx.save();uiT();ctx.translate(40,38);ctx.globalCompositeOperation='lighter';const fl=Math.sin(t*6)*1.5;
  ctx.fillStyle='#ff5a14';ctx.beginPath();ctx.ellipse(0,-2+fl*.3,9,14,0,0,7);ctx.fill();ctx.fillStyle='#ffb040';ctx.beginPath();ctx.ellipse(0,1,5,9,0,0,7);ctx.fill();ctx.fillStyle='#fff0c0';ctx.beginPath();ctx.ellipse(0,4,2,4,0,0,7);ctx.fill();ctx.restore();
@@ -3986,9 +4003,7 @@ function drawHUD(){const s=G.save,p=G.player,t=G.time;
   txt(`${s.shards}`,UW-132,UH-26,{size:24,c:'#ffe0b0'});if(G.shardPop)txt(`+${G.shardPop.n}`,UW-24,UH-60,{align:'right',c:'#ffb45e',a:Math.max(0,1-G.shardPop.t/2)})}
  const b=G.boss;if(b&&b.active&&!b.kneel&&!b.dead){const bw=Math.min(620,UW-420),bx=UW/2-bw/2,by=UH-40;txt(b.D.name+(b.D.title?'  ·  '+b.D.title:''),bx,by-12,{c:'#e8d0b0'});ornateBar(bx,by,bw,10,b.hp/b.maxHp,'#a8202a','#d84a4a',b.hpGhost/b.maxHp)}
  if(G.banner){const k=G.banner.t,a=k<.6?k/.6:k>2.4?Math.max(0,1-(k-2.4)/.8):1;txt(G.banner.text,UW/2,130,{size:34,align:'center',w:700,c:'#f0d8b0',a});uiRect(UW/2-150,144,300,1,`rgba(200,144,90,${a*.7})`)}
- if(G.card){const k=G.card.t,a=k<.4?k/.4:k>2.8?Math.max(0,1-(k-2.8)/.8):1;
-  if(G.card.big)txt(G.card.big,UW/2,250,{size:48,align:'center',w:900,c:'#ffcf8a',a});
-  else{txt(G.card.name,UW/2,240,{size:56,align:'center',w:900,c:'#f0d8b0',a});txt(G.card.title,UW/2,282,{size:22,align:'center',c:'#c88a5a',a})}}
+ drawCard();
  if(G.tip){const k=G.tip.t,a=k<.5?k*2:k>6?Math.max(0,1-(k-6)):1;const w=Math.min(UW-80,richW(G.tip.text)+40);uiRect(UW/2-w/2,164,w,32,`rgba(10,6,8,${a*.8})`);richTxt(G.tip.text,UW/2,187,{align:'center',c:'#eadfcf',a})}
  if(G.hbPulse>0&&p&&!p.dead){const g=ctx.createRadialGradient(UW/2,UH/2,UH*.35,UW/2,UH/2,UW*.7);g.addColorStop(0,'rgba(120,0,0,0)');g.addColorStop(1,`rgba(140,0,10,${.45*G.hbPulse})`);ctx.save();uiT();ctx.fillStyle=g;ctx.fillRect(0,0,UW,UH);ctx.restore()}}
 
