@@ -12,10 +12,10 @@ const BOSSDEF={
  twins:{name:'NESS AND ODO',title:'The Brine Twins',w:14,h:36,hp:4100,shards:1000,dm:2.5},
  gullet:{name:'OLD GULLET',title:'The Harbour\'s Mouth',w:60,h:24,hp:2500,shards:1100,fly:true,dm:1.65},
  // Chapter III
- kerrin:{name:'ABBOT KERRIN',title:'The Frozen Penitent',w:22,h:52,hp:6400,shards:1500,dm:4.8},
- stag:{name:'THE RIMEHART STAG',title:'Who Followed the Hunt Home',w:60,h:46,hp:6600,shards:1600,dm:5.0},
+ kerrin:{name:'ABBOT KERRIN',title:'The Frozen Penitent',w:22,h:52,hp:7600,shards:1500,dm:5.0},
+ stag:{name:'THE RIMEHART STAG',title:'Who Followed the Hunt Home',w:60,h:46,hp:8000,shards:1600,dm:5.4},
  isolde:{name:'LADY ISOLDE',title:'The White Widow',w:18,h:46,hp:6700,shards:2000,dm:4.6,phases:3},
- hroth:{name:'HROTH',title:'The Frost-Giant',w:44,h:84,hp:7800,shards:1700,dm:5.6},
+ hroth:{name:'HROTH',title:'The Frost-Giant',w:44,h:84,hp:9800,shards:1700,dm:7.0},
  sentinel:{name:'THE HOLLOW SENTINEL',title:'Keeper of the Reliquary',w:22,h:54,hp:5300,shards:1700,dm:3.9}
 };
 class Boss{
