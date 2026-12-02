@@ -50,7 +50,7 @@ const LORE_META={chapel_hymn:['The Open Hymnal','book'],chapel_hearth:['Altar of
  shepherd:["A Child's Drawing",'sign'],fields_pen:['Burned Sheep Pen','posts'],brann_bell:["Shepherd's Bell",'smallbell'],bellnote:["Bellringer's Log",'book'],tower_portrait:['Slashed Portrait','portrait'],belfry_bell:['The Coronation Bell','tablet'],
  wish:['Wishing Coins','note'],well_toy:['Wooden Knight','toy'],kennellog:["Kennelmaster's Ledger",'book'],kennel_collar:['Great Collar','collar'],pit_bones:['Gnawed Shields','bones'],road_vanguard:['Fallen Vanguard','bones'],road_sign:['Crossroads Sign','sign'],
  miller:["Miller's Note",'note'],mill_loft:["Children's Drawings",'note'],mill_contract:['Charred Contract','note'],sallow_lullaby:['Scratched Lullaby','tablet'],chapter2:['The Drowned Road','sign'],road_boat:['Moored Boat','boat']};
-const EXTRA_LORE={loft:[['loft_roll',6]],crypt:[['crypt_offering',8],['crypt_epitaph',27]],catacombs:[['cata_hearth',5],['cata_ledger',43]],village:[['vil_board',14],['vil_chair',25],['vil_memorial',58]],
+const EXTRA_LORE={loft:[['loft_roll',6]],crypt:[['crypt_offering',9],['crypt_epitaph',11]],catacombs:[['cata_hearth',5],['cata_ledger',43]],village:[['vil_board',14],['vil_chair',25],['vil_memorial',58]],
  tower:[['tower_portrait',16]],belfry:[['belfry_bell',6]],well:[['well_toy',12]],kennels:[['kennel_collar',46]],pit:[['pit_bones',8]],fields1:[['fields_scarecrow',33],['fields_cart',52]],
  fields2:[['fields_pen',8],['loyalist_oath',22]],brann:[['brann_bell',6]],millroad:[['road_vanguard',7],['warden_mask',27],['road_sign',46]],mill:[['mill_loft',6],['mill_contract',28]],sallow:[['sallow_lullaby',6]],roadsend:[['road_boat',10]]};
 // Ember Sigils: each grants one talent point. [id, column, stand row] in that room.
@@ -240,8 +240,10 @@ const TIPS={
 };
 // On-screen tutorial prompts in the first areas: [tile column, text with {action} glyphs]
 const TUTORIAL={
- crypt:[[7,'{left}{right}  Move'],[13,'{jump}  Jump.  Hold it to jump higher.'],[21,'{dodge}  Roll.  Nothing can touch you mid-roll.'],[28,'{attack}  Light attack.  Press again to chain a combo.  Hold {up} for a rising slash.'],[33,'{block}  Block.  Raise it just as a blow lands to Parry.']],
- catacombs:[[3,'{heavy}  Heavy attack.  Slower, but it hits hard and breaks guards.'],[8,'{jump}  Leap the spikes.'],[22,'{heal}  Drink an Ember Draught to heal.'],[30,'{skill}  Weapon skill.  Costs Soul, earned by landing hits.'],[38,'Some ledges are out of reach. For now.']],
+ // The tomb teaches movement only, and only after a few steps of quiet; combat is taught in the catacombs.
+ crypt:[[14,'{left}{right}  Move'],[19,'{jump}  Jump.  Hold it to jump higher.'],[28,'{dodge}  Roll.  Nothing can touch you mid-roll.']],
+ catacombs:[[3,'{attack}  Light attack.  Press again to chain a combo.  Hold {up} for a rising slash.'],[9,'{jump}  Leap the spikes.'],[23,'{block}  Block.  Raise it just as a blow lands to Parry.'],[31,'{heavy}  Heavy attack.  Slower, but it hits hard and breaks guards.'],
+  [40,'{heal}  Heal with an Ember Draught.    {skill}  Weapon skill: costs Soul, which landing hits fills.'],[47,'Some ledges are out of reach. For now.']],
  village:[[4,'{interact}  Talk, read and rest      {map}  Map & journal      {pause}  Pause']]};
 
 // =============== CHAPTER II: THE DROWNED COAST ===============

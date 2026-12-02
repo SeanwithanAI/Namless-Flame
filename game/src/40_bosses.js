@@ -1,6 +1,6 @@
 // ================= BOSSES =================
 const BOSSDEF={
- brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:520,shards:420,dm:.8},
+ brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:900,shards:420},
  sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:590,shards:620,fly:true},
  ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:20,h:44,hp:620,shards:520,dm:1.2},
  gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:1040,shards:520,dm:1.2},
@@ -65,7 +65,7 @@ class Brann extends Boss{
    else{this.strike(this,26);if(this.onGround&&this.t>.6*k){this.jumped=0;this.vx=0;SFX.boom();G.addShake(8);
      for(const d of[-1,1])G.proj.push({x:this.cx-5+d*16,y:this.by-14,w:10,h:14,vx:d*190,vy:0,g:0,dmg:18,life:1.6,friendly:false,kind:'wave',pierce:true,ground:true});
      if(this.phase>1&&!this.leap2&&Math.random()<.45){this.leap2=1;this.go('leap');this.t=.22*k}else{this.leap2=0;this.go('recover');this.rt=.5}}}break;
-  case 'hook':this.vx=0;if(this.t>=.6*k&&!this.thrown){this.thrown=1;SFX.swing();this.hook={x:this.cx+this.face*16,y:this.by-34,w:12,h:12,vx:this.face*360,vy:0,g:0,dmg:16,life:3,friendly:false,kind:'hook',pierce:false,owner:this};G.proj.push(this.hook)}
+  case 'hook':this.vx=0;if(this.t>=.6*k&&!this.thrown){this.thrown=1;SFX.swing();this.hook={x:this.cx+this.face*16,y:this.by-34,w:12,h:12,vx:this.face*360,vy:0,g:0,dmg:20,life:3,friendly:false,kind:'hook',pierce:false,owner:this};G.proj.push(this.hook)}
    if(this.thrown&&(this.hook.life<=0||!G.proj.includes(this.hook))){this.thrown=0;this.go('recover');this.rt=.35}break;
   case 'rain':this.vx=0;if(this.t<dt*1.5){SFX.roar();G.addShake(5)}if(this.t>.8&&!this.rainDone){this.rainDone=1;const b=roomBounds(G.room);for(let i=0;i<8;i++){const x=clamp(G.player.cx+rand(-150,150),b.x+36,b.x+b.w-48);G.haz.push({kind:'ember',x:x-7,y:floorY()-22,w:14,h:22,warn:.9+i*.12,act:.15,t:0,dmg:16})}}
    if(this.t>2){this.rainDone=0;this.end()}break;
@@ -76,7 +76,7 @@ class Brann extends Boss{
    if(this.fq<=0&&this.t>this.fnext+.4)this.end();break}
   case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break;
   case 'roar':this.vx=0;if(this.t>1.3)this.end();break}}
- end(){this.go('walk');this.cool=this.phase>1?rand(.12,.42):rand(.35,.75)}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.05,.35):rand(.3,.7)}
  onPhase2(){this.go('roar');SFX.roar();G.addShake(8);Parts.burst(this.cx,this.cy,40,{c:['#ff8a2a','#ffd080'],sp0:40,sp1:160,l0:.4,l1:.9})}
  draw(t){const s=this.state,k=this.spd,b=this;sprite(this.cx,this.by,240,150,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
   const walk=s==='walk'&&Math.abs(b.vx)>5,ph=b.anim*5.5,kn=b.kneel;let a=0.35;

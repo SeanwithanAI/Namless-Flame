@@ -41,7 +41,7 @@ class Player{
  canAct(){return this.st>0}
  useSt(n){this.st-=n;this.stCd=ST_DELAY}
  update(dt){const I=Input,s=G.save;this.anim+=dt;this.t+=dt;
-  for(const k of['inv','flash','dropT','parryFx','ripT','pdT'])if(this[k]>0)this[k]-=dt;
+  for(const k of['inv','flash','dropT','parryFx','ripT','pdT','nsT'])if(this[k]>0)this[k]-=dt;
   this.squash=approach(this.squash,0,dt*2.2);
   this.hpGhost=this.hpGhost>this.hp?Math.max(this.hp,this.hpGhost-dt*40):this.hp;
   if(this.dead){this.deadT+=dt;this.vx*=0.9;this.vy=Math.min(this.vy+G_DOWN*dt,MAXFALL);moveEntity(this,dt);return}
@@ -123,7 +123,7 @@ class Player{
   if(I.held.block&&this.onGround){this.toBlock();return}
   if(I.take('heal')){if(s.flasks>0&&this.onGround&&this.hp<this.maxHp()){this.state='heal';this.t=0;this.healed=false}else SFX.no()}
   const cost=T('c4')?30:40;
-  if(I.take('skill')){if(this.soul>=cost&&this.canAct())return this.startSkill();G.soulWarn=0.6;SFX.no()}
+  if(I.take('skill')){if(this.soul>=cost)return this.startSkill();this.noSoul()}
   if(I.take('bow')){if(s.hasBow&&(this.canAct()||T('h2'))){this.state='bow';this.t=0;this.fired=false;if(!T('h2'))this.useSt(9);if(mx)this.face=mx}else if(!s.hasBow)SFX.no()}
   if(I.take('swap')){const w=s.weapons;if(w.length>1){s.weapon=w[(w.indexOf(s.weapon)+1)%w.length];SFX.ok();G.weaponPop=1.6}else SFX.no()}
   if(I.take('grapple'))this.tryGrapple()}
@@ -134,9 +134,12 @@ class Player{
   if(I.take('heavy')&&this.canAct())return this.startHeavy();
   if(I.take('jump')){this.state='normal';this.jump()}}
  onOneWay(){const ty=Math.floor((this.by+1)/TILE);const a=tileAt(Math.floor(this.x/TILE),ty),b=tileAt(Math.floor((this.x+this.w-1)/TILE),ty);return(a==='-'||a==='.')&&(b==='-'||b==='.')&&(a==='-'||b==='-')}
+ // Weapon skill without enough Soul: flash the Soul bar and say so (once in a while), so it never feels broken.
+ noSoul(){G.soulWarn=0.8;SFX.no();if(!(this.nsT>0)){this.nsT=2.5;G.ftxt.push({x:this.cx,y:this.y-10,text:`Need ${T('c4')?30:40} Soul: land hits to fill it`,t:0,c:'#9ad8ff'})}}
  toBlock(){this.state='block';this.t=0;this.blockT=0}
  // Leave a recovery state early: roll (ground), air dash (air) or, unless dodgeOnly, jump.
  cancelInto(dodgeOnly){const I=Input;
+  if(I.buf.skill>0&&this.soul>=(T('c4')?30:40)&&this.onGround){I.take('skill');this.startSkill();return true}
   if(I.buf.dodge>0&&this.canAct()){if(this.onGround){I.take('dodge');this.startRoll();return true}
    if(G.save.hasDash&&this.airDash){I.take('dodge');this.startDash();return true}}
   if(!dodgeOnly&&I.buf.jump>0&&this.onGround){this.state='normal';return true}
@@ -149,18 +152,19 @@ class Player{
   else{this.step=chain?this.step+1:0;d=W.combo[this.step]}
   const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;
   this.atkBonus=1;if(this.ripT>0){this.atkBonus*=1.6;this.ripT=0}if(this.pdT>0){this.atkBonus*=1.5;this.pdT=0}
-  this.useSt(d.st);this.state='attack';this.t=0;this.atk=d;this.atkAir=air;this.hitSet=new Set();this.queued=false;this.queuedH=false;this.swung=false;this.lunged=false;this.quaked=false}
+  this.useSt(d.st);this.state='attack';this.t=0;this.atk=d;this.atkAir=air;this.hitSet=new Set();this.queued=false;this.queuedH=false;this.queuedS=false;this.swung=false;this.lunged=false;this.quaked=false}
  // Heavy attack: a slower, committed swing that hits harder and breaks guards. In the air it becomes a plunge.
  startHeavy(){const W=WEAPONS[G.save.weapon],mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;
   this.atkBonus=1;if(this.ripT>0){this.atkBonus*=1.6;this.ripT=0}if(this.pdT>0){this.atkBonus*=1.5;this.pdT=0}
   if(!this.onGround&&!this.swim){if(this.airAtk)return;this.airAtk=true;this.useSt(W.plunge.st);this.state='plunge';this.t=0;this.vy=-60;this.hitSet=new Set();SFX.swing();return}
-  const d=W.heavy;this.step=W.combo.length-1;this.useSt(d.st);this.state='attack';this.t=0;this.atk=d;this.atkAir=false;this.hitSet=new Set();this.queued=false;this.queuedH=false;this.swung=false;this.lunged=false;this.quaked=false}
+  const d=W.heavy;this.step=W.combo.length-1;this.useSt(d.st);this.state='attack';this.t=0;this.atk=d;this.atkAir=false;this.hitSet=new Set();this.queued=false;this.queuedH=false;this.queuedS=false;this.swung=false;this.lunged=false;this.quaked=false}
  attackUpd(dt,mx){const d=this.atk,t=this.t,W=WEAPONS[G.save.weapon];
   if(!this.atkAir){this.vx=approach(this.vx,0,1300*dt);if(t>=d.w&&!this.lunged){this.lunged=true;this.vx=this.face*d.lg}}
   else this.vx=approach(this.vx,mx*RUN,700*dt);
   if(t>=d.w&&!this.swung){this.swung=true;SFX[W.snd]()}
   if(t>=d.w&&t<d.w+d.a)this.doHits(d,this.hitbox(d));
   if(t>d.w*0.3&&Input.take('attack'))this.queued=true;
+  if(t>d.w*0.3&&Input.take('skill')){if(this.soul>=(T('c4')?30:40))this.queuedS=true;else this.noSoul()}
   if(t>d.w*0.3&&!this.atkAir&&Input.take('heavy'))this.queuedH=true;
   if(d.quake&&t>=d.w+.04&&!this.quaked){this.quaked=true;SFX.boom();G.addShake(6);for(const dir of[-1,1])G.proj.push({x:this.cx-6+dir*14,y:this.by-14,w:12,h:14,vx:dir*240,vy:0,g:0,dmg:30*this.dmgMul(),life:.45,friendly:true,kind:'quake',hits:new Set(),pierce:true,ground:true})}
   if(t>=d.w+d.a){
@@ -168,6 +172,7 @@ class Player{
     if(this.atkAir&&G.save.hasDash&&this.airDash){Input.take('dodge');return this.startDash()}}
    if(this.onGround&&!this.queued&&Input.held.block&&t>=d.w+d.a+d.r*ATK_BLOCK)return this.toBlock();
    if(Input.buf.jump>0&&this.onGround&&t>=d.w+d.a+d.r*ATK_JUMP){this.state='normal';return}
+   if(this.queuedS&&t>=d.w+d.a){this.queuedS=false;return this.startSkill()}
    if(this.queuedH&&!this.atkAir&&this.canAct()&&t>=d.w+d.a+d.r*0.3)return this.startHeavy();
    if(this.queued&&!this.atkAir&&this.step<W.combo.length-1&&this.canAct()&&t>=d.w+d.a+d.r*0.25)return this.startAttack(true)}
   if(t>=d.w+d.a+d.r||(this.atkAir&&this.onGround&&t>=d.w+d.a)){this.state='normal';if(this.queued&&this.canAct()&&!this.atkAir)this.startAttack(false)}}
