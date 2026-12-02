@@ -7,7 +7,8 @@
 //     curl -s -d '{"js":"__api.startPlay(\"village\",1500,256)"}' localhost:8377/eval   setup / teleport
 //   node tools/agent.js run [report.md]    Play Chapter I in order with the combat bot and write a report
 //                                          (plus report_saves.json: the save at each boss door). TRIES=n sets tries.
-//   node tools/agent.js bosses report_saves.json brann 10   Fight one boss 10 times from that save: win rate.
+//   node tools/agent.js bosses report_saves.json brann 10   Fight one boss 10 times from that save: win rate
+//                                          (LEVEL=n raises the save to level n first).
 //
 // The game runs in manual mode (window.__manual): it only advances when the harness steps it, at 60 frames
 // per second of game time, so the bot or an AI driving it can react frame by frame.
@@ -181,9 +182,9 @@ async function run(reportPath) {
 async function bosses(saveFile, id, n) {
   const saves = JSON.parse(fs.readFileSync(saveFile, 'utf8')), b = await chromium.launch(), { pg } = await boot(b); let wins = 0; const left = [];
   for (let i = 0; i < n; i++) {
-    await pg.evaluate(sv => { const A = __api, G = __G; G.slot = 1; G.save = JSON.parse(sv); A.startPlay('crypt', A.ROOMS.crypt.start.x, A.ROOMS.crypt.start.y); G.ui = null; __H.passed = {} }, saves[id]);
+    await pg.evaluate(([sv, lv]) => { const A = __api, G = __G; G.slot = 1; G.save = JSON.parse(sv); const s = G.save; while (s.level < lv) { s.level++; s[['vit', 'might', 'end'][s.level % 3]]++ } A.startPlay('crypt', A.ROOMS.crypt.start.x, A.ROOMS.crypt.start.y); G.ui = null; __H.passed = {} }, [saves[id], +(process.env.LEVEL || 0)]);
     const r = await pg.evaluate(ATTEMPT, [true, id, '']); if (r.bossHpLeftPct === 0 && !r.deaths) wins++; left.push(r.bossHpLeftPct) }
-  const lvl = JSON.parse(saves[id]).level;
+  const lvl = Math.max(JSON.parse(saves[id]).level, +(process.env.LEVEL || 0));
   console.log(JSON.stringify({ id, level: lvl, fights: n, wins, winRate: +(wins / n).toFixed(2), bossHpLeftPct: left })); await b.close();
 }
 
