@@ -1,8 +1,9 @@
 name: Build Windows app
 
-# Builds the Windows game (a portable .exe and a .zip) on every push, and publishes it as the
-# "latest" GitHub Release, so the newest build can be downloaded from the repository's Releases page.
-# Pull requests are built too (download from the run's artifacts), but do not publish a release.
+# First runs the game's checks (map, reachability, lore placement, combat timing and a headless playtest of
+# every room and boss). Only if they all pass does it build the Windows game (a portable .exe and a .zip)
+# and, for pushes, publish it as the "latest" GitHub Release on the repository's Releases page.
+# Pull requests are checked and built too (download from the run's artifacts), but do not publish a release.
 
 on:
   workflow_dispatch:
@@ -19,7 +20,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the game file
+        run: ./build.sh
+      - name: Map rows and room edges
+        run: node tools/validate.js
+      - name: Everything reachable
+        run: node tools/reach.js
+      - name: Lore placement
+        run: node tools/lorepos.js
+      - name: Install headless Chromium
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Combat timing
+        run: node tools/feel.js
+      - name: Playtest every room and boss
+        run: node tools/playtest.js shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playtest-screenshots
+          path: shots/
+          if-no-files-found: ignore
+
   windows:
+    needs: checks
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

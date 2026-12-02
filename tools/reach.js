@@ -38,4 +38,8 @@ function run(dj,dash,hOpen){
 }
 console.log('NONE',run(false,false,false));
 console.log('DJ',run(true,false,false));
-console.log('DJ+DASH',run(true,true,true));
+const full=run(true,true,true);console.log('DJ+DASH',full);
+// With every ability, the whole map must be reachable: every room, item, sigil, shrine and villager.
+const bad=[],reached=new Set(full.rooms.split(' '));for(const r of RL)if(!reached.has(r.id))bad.push('room '+r.id);
+for(const k of ['items','shr','npc'])for(const x of full[k].split(' '))if(x.endsWith(':false'))bad.push(k+' '+x);
+if(bad.length){console.log('FAIL, unreachable with every ability:',bad.join(', '));process.exit(1)}

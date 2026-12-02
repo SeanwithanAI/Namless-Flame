@@ -26,5 +26,7 @@ const URL = 'file://' + path.resolve(__dirname, '../desktop/app/index.html');
   });
   for (const [k, v] of Object.entries(R)) console.log(k.padEnd(42), v === null ? 'never' : v);
   if (errs.length) console.log('page errors:', errs);
-  await b.close(); process.exit(errs.length ? 1 : 0);
+  const broken = Object.entries(R).filter(([k, v]) => v === null).map(([k]) => k);
+  if (broken.length) console.log('FAIL, these never happen:', broken.join(', '));
+  await b.close(); process.exit(errs.length || broken.length ? 1 : 0);
 })();

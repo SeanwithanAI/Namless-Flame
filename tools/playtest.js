@@ -30,6 +30,7 @@ const ROOMS = ['chapel','undercroft','camp','bridge','tollgate','crypt','catacom
       for(let i=0;i<60*20;i++){if(G.ui){if(G.ui.sel!==undefined&&!picked&&G.ui.update.toString().includes('menu.up')&&choice==='spare'){G.ui.sel=1;picked=true}A.Input.taps.Enter=true}A.update(1/60);A.Input.endFrame();if(!G.ui&&!G.boss&&i>100)break}
       return {mercy:G.save.mercy[bid],err:window.__err||null}}, [bid, choice]);
     console.log(bid, JSON.stringify(res));
+    if (res.mercy !== choice) errs.push(`${bid}: the ${choice} ending did not complete`);
   }
   const loopErr = await pg.evaluate(()=>window.__err||null);
   console.log('page errors:', errs.slice(0,5), 'loop error:', loopErr);
