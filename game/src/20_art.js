@@ -320,6 +320,22 @@ function strand(x,y,a,len,w,col,bend=0,n=6){const L=[],Rr=[];let px=x,py=y,an=a;
 function blob(pts,col){const n=pts.length/2,P=i=>[pts[(i%n)*2],pts[(i%n)*2+1]];ctx.fillStyle=col;ctx.beginPath();
  let [ax,ay]=P(0),[bx,by]=P(1);ctx.moveTo((ax+bx)/2,(ay+by)/2);for(let i=1;i<=n;i++){const [cx,cy]=P(i),[dx,dy]=P(i+1);ctx.quadraticCurveTo(cx,cy,(cx+dx)/2,(cy+dy)/2)}ctx.fill()}
 // Generic humanoid. Angles: 0 = straight down, positive = forward. Origin at feet, facing right.
+// Pose springs (drawing only; hit timing never changes). pz(o,key,v) follows a target value v for owner o on o's own anim clock,
+// so hitstop and slow motion hold it too. A jump at the start of a state (a wind-up, or the settle back to rest) eases in with a
+// small overshoot and keeps coiling a little while held; a jump in the middle of a state (the strike) whips through with follow-through.
+// Pass soft (a spring rate) for a plain gentle ease. pzP smooths a humanoid pose (lean, bob, legs, head); pzA a [angle,bend] arm.
+const PZ_REST=['walk','recover','idle','kneel','prowl','float','swim','rest','chase','hover'];
+function pz(o,key,v,soft){const S=o._pz||(o._pz={}),now=o.anim||0;let p=S[key];
+ if(!p||!isFinite(p.x)||now<p.now-1){S[key]={x:v,v:0,tg:v,w:22,z:.62,dir:0,hold:0,wind:0,now};return v}
+ let d=v-p.tg;if(Math.abs(d)>5){const n=Math.round(d/6.2832)*6.2832;p.x+=n;p.tg+=n;d-=n}   /* a spin wraps round instead of unwinding */
+ const dt=Math.min(.05,now-p.now);if(dt<=0){if(Math.abs(d)>1e-6){p.x=p.tg=v;p.v=0}return p.x}   /* a still frame drawn twice (gallery, icons) shows the pose asked for */
+ if(soft){p.w=soft;p.z=.8}else if(Math.abs(d)>.2){const fast=o.t>.07&&!o.kneel;p.w=fast?48:22;p.z=fast?.46:.62;p.dir=Math.sign(d);p.hold=0;p.wind=!fast&&!PZ_REST.includes(o.state)}
+ p.tg=v;p.now=now;
+ const g=v+(p.wind?p.dir*.14*(1-Math.exp(-p.hold*4)):0),n=Math.ceil(dt/.004),h=dt/n;
+ for(let i=0;i<n;i++){p.v+=(-p.w*p.w*(p.x-g)-2*p.z*p.w*p.v)*h;p.x+=p.v*h}p.hold+=dt;return p.x}
+function pzA(o,key,A){return[pz(o,key+'0',A[0]),pz(o,key+'1',A[1])]}
+function pzP(o,P){if(!o)return P;P.bob=pz(o,'hb',P.bob||0,24);P.lean=pz(o,'hl',P.lean||0,22);P.headTilt=pz(o,'ht',P.headTilt||0,20);
+ if(P.legF)P.legF=[pz(o,'lf0',P.legF[0],30),pz(o,'lf1',P.legF[1],30)];if(P.legB)P.legB=[pz(o,'lb0',P.legB[0],30),pz(o,'lb1',P.legB[1],30)];return P}
 function humanoid(P,C){const hip=[0,-12*P.k+P.bob],k=P.k,lean=P.lean||0;
  const neck=[hip[0]+Math.sin(lean)*10*k,hip[1]-Math.cos(lean)*10*k],sh=[neck[0]-.5*k,neck[1]+1.5*k];
  const leg=(L,col,dx,front)=>{const kn=tseg(hip[0]+dx*k,hip[1],L[0],6*k,4*k,2.9*k,col);const ft=tseg(kn[0],kn[1],L[0]-L[1],6*k,2.9*k,2.1*k,front?(C.shin||col):(C.shinDk||C.shin&&shade(C.shin,-.18)||col));
