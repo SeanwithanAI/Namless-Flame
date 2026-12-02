@@ -194,6 +194,7 @@ const VISION=['A memory surfaces through the smoke.','Rain on a broken castle wa
 const TIPS={
  soul:'Hits fill your Soul. Spend it on your weapon skill: {skill}',
  drop:'Hold {down} and press {jump} to drop through planks.',
+ peril:'A red ! means the attack cannot be blocked. Roll through it or get clear.',
  talent:'You have a talent point. Spend it at a shrine, or under Talents in {map}.'
 };
 // On-screen tutorial prompts in the first areas: [tile column, text with {action} glyphs]

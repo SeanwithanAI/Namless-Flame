@@ -21,6 +21,9 @@ const WEAPONS={
   heavy:{w:.34,a:.12,r:.3,d:42,st:20,hb:[4,-23,68,16],lg:290,arc:'t',brk:1,heavy:1},plunge:{d:32,st:16}}
 };
 const T=id=>!!(G.save&&G.save.talents[id]);
+// Sound tells, played when an enemy starts a move (only if it is within about a screen of the player).
+const CUES={'husk:windup':e=>e.step?SFX.heavy():SFX.groan(),'husk:lungeW':()=>SFX.hiss(),'hound:windup':()=>SFX.snarl(),'hound:snapW':()=>SFX.snarl(),
+ 'archer:windup':()=>SFX.creak(),'archer:volleyW':()=>SFX.creak(true),'crow:windup':()=>SFX.caw(),'knight:windup':()=>SFX.clank(),'knight:sweepW':()=>SFX.rise(),'knight:chargeW':()=>SFX.stamp()};
 class Player{
  constructor(x,y){Object.assign(this,{x:x-5,y:y-24,w:10,h:24,vx:0,vy:0,face:1,onGround:false,state:'normal',t:0,isPlayer:true,soul:0,stCd:0,inv:0,coyote:0,jumps:0,airDash:true,
   dropT:0,anim:0,atk:null,step:0,queued:false,hitSet:new Set(),flash:0,dead:false,deadT:0,safe:null,jumping:false,airAtk:false,inVeil:false,hpGhost:0,runPh:0,squash:0,
@@ -220,12 +223,12 @@ class Enemy{
  walk(dir,spd){if(groundAhead(this,dir)&&!wallAhead(this,dir)){this.vx=dir*spd;return true}this.vx=0;return false}
  // Moves commit with a clear tell (pose + glow) and end in a recovery the player can punish.
  strikeO(hb,dmg,o){if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this,o))this.hitDone=true}}
- go(s,t=0){this.state=s;this.t=t;this.hitDone=false}
+ go(s,t=0){this.state=s;this.t=t;this.hitDone=false;const c=CUES[this.type+':'+s];if(c&&!t&&Math.abs(G.player.cx-this.cx)<300)c(this)}
  safeDash(dir,spd){this.vx=groundAhead(this,dir)&&!wallAhead(this,dir)?dir*spd:0}
  ai_husk(dt,dx,adx,face,p){const s=this.state;
   if(s==='idle'){if(this.aggro){this.state='chase';return}this.vx=0;if(this.t>2){this.t=0;this.face*=-1}if(this.t>1.2&&!this.walk(this.face,14))this.face*=-1}
   else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
-   if(adx<28&&this.cd<=0){this.go('windup');this.vx=0;this.step=0;this.combo=Math.random()<.45;return}
+   if(adx<28&&this.cd<=0){this.step=0;this.go('windup');this.vx=0;this.combo=Math.random()<.45;return}
    if(adx>44&&adx<90&&this.cd<=0&&this.onGround&&Math.random()<dt*.8){this.go('lungeW');this.vx=0;return}
    if(adx>14)this.walk(this.face,this.D.spd);else this.vx=0}
   else if(s==='windup'){this.vx=0;if(this.t>(this.step?0.34:0.5)){this.go('attack');this.safeDash(this.face,this.step?60:110);SFX.swing()}}
@@ -273,7 +276,7 @@ class Enemy{
  ai_knight(dt,dx,adx,face,p){const s=this.state;if(this.guard<40&&s!=='windup')this.guard=Math.min(40,this.guard+8*dt);
   if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
   else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
-   if(adx<38&&this.cd<=0){this.vx=0;const r=Math.random();if(r<.45){this.go('windup');this.combo=Math.random()<.4?2:1}else if(r<.7)this.go('bashW');else this.go('sweepW');return}
+   if(adx<38&&this.cd<=0){this.vx=0;const r=Math.random();if(r<.45){this.go('windup');this.combo=Math.random()<.4?2:1}else if(r<.7){this.go('bashW');G.peril(this,-6)}else this.go('sweepW');return}
    if(adx>70&&adx<150&&this.cd<=0&&this.onGround&&Math.random()<dt*.9){this.vx=0;this.go('chargeW');return}
    if(adx>26)this.walk(this.face,this.D.spd);else this.vx=0}
   else if(s==='windup'){this.vx=0;if(this.t>0.6){this.go('attack');this.safeDash(this.face,140);SFX.thrust()}}

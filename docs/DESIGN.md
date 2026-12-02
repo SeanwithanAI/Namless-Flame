@@ -86,6 +86,10 @@ Every attack has a readable tell (pose, glowing eyes or visor) and ends in a rec
 - **Loyalist:** a thrust combo, a shield bash that must be rolled, an overhead spear sweep, and a charge from mid-range. Blocks frontal hits until its guard breaks.
 - **Look:** organic silhouettes (manes, hair, tatters that move), rim-lit, with ember or violet glows for telegraphs. Inspired by Death's Gambit's readability, with our own designs.
 
+**Readability rules:**
+- A red "!" diamond over an attacker, with its own warning sound, means the move it is starting cannot be blocked: Loyalist shield bash, Brann's leap and ember rain (and his phase-2 slam fire), Sallow's roots and scythe, Ossian's toll, Gnasher's howl. Ground hazards also show where they will land. The first one shows a tip.
+- Every regular enemy wind-up has its own sound: husk groan (swing) or hiss (lunge), hound snarl, bowstring creak (longer for a volley), crow caw, Loyalist armour clank (thrust), rising ring (sweep) and stamps (charge). Cues only play within about a screen of the player.
+
 ## Menus (built)
 - **Pause:** Resume, Options, Quit. Nothing else.
 - **Field menu** (map button): Map, Talents and Journal as sections of one screen, switched with Q/E or the shoulder buttons. Gear and charms will become sections here.

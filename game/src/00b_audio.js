@@ -23,6 +23,17 @@ const Snd={ac:null,out:null,sfx:null,mus:null,verb:null,nb:null,muted:false,
 };
 const SFX={
  swing(){Snd.noise(.13,{ft:'bandpass',f:2400,fs:700,q:1.2,v:.18})},
+ // "Can't block this": a low hit, a scrape and a high warning bell, unlike any other sound in the game
+ peril(){Snd.tone(70,.22,{type:'square',v:.12,slide:-25});Snd.noise(.22,{ft:'highpass',f:5200,fs:2600,v:.12,at:.03});Snd.tone(2960,.5,{type:'sine',v:.1,verb:.6,at:.04});Snd.tone(1480,.4,{type:'triangle',v:.05,verb:.4,at:.04})},
+ // enemy wind-up cues
+ groan(){Snd.tone(105,.5,{type:'sawtooth',v:.06,slide:-30,a:.08,verb:.3});Snd.noise(.4,{f:420,fs:240,v:.06,a:.08})},
+ hiss(){Snd.noise(.42,{ft:'bandpass',f:1900,fs:3200,q:1.6,v:.1,a:.12})},
+ snarl(){for(let i=0;i<3;i++)Snd.tone(90+i*6,.09,{type:'sawtooth',v:.07,at:i*.07});Snd.noise(.24,{ft:'bandpass',f:520,q:2,v:.1})},
+ creak(long){Snd.tone(300,long?.8:.42,{type:'triangle',v:.035,slide:long?260:140,a:.1});Snd.noise(long?.7:.35,{ft:'bandpass',f:1500,fs:2600,q:4,v:.035})},
+ caw(){Snd.tone(760,.14,{type:'sawtooth',v:.05,slide:-280});Snd.tone(700,.16,{type:'sawtooth',v:.045,slide:-260,at:.17})},
+ clank(){Snd.noise(.14,{ft:'bandpass',f:3200,q:2,v:.08});Snd.tone(620,.08,{type:'square',v:.03,at:.03})},
+ rise(){Snd.tone(420,.7,{type:'sine',v:.05,slide:900,a:.15,verb:.4});Snd.noise(.6,{ft:'bandpass',f:1200,fs:4200,q:3,v:.05,a:.15})},
+ stamp(){Snd.tone(62,.14,{type:'square',v:.1,slide:-20});Snd.noise(.1,{f:300,v:.1});Snd.tone(62,.14,{type:'square',v:.1,slide:-20,at:.22});Snd.noise(.1,{f:300,v:.1,at:.22})},
  heavy(){Snd.noise(.3,{ft:'bandpass',f:900,fs:220,q:1,v:.28})},
  thrust(){Snd.noise(.1,{ft:'bandpass',f:3200,fs:1200,v:.16})},
  hit(){Snd.tone(140,.1,{type:'square',v:.16,slide:-80});Snd.noise(.08,{f:3500,v:.2})},

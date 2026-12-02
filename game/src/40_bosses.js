@@ -18,7 +18,7 @@ class Boss{
   for(const e of G.enemies)if(e.summon)e.dead=true;Music.set(null)}
  take(){this.dead=true;this.deathT=0;SFX.boom()}
  spare(){this.spared=true;this.deathT=0}
- go(s){this.state=s;this.t=0;this.hitDone=false}
+ go(s){this.state=s;this.t=0;this.hitDone=false;if(this.perilous&&this.perilous(s))G.peril(this)}
  face2(){this.face=G.player.cx<this.cx?-1:1}
  strike(hb,dmg){if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this))this.hitDone=true}}
  fhb(ox,oy,w,h){return{x:this.face>0?this.cx+ox:this.cx-ox-w,y:this.by+oy,w,h}}
@@ -39,6 +39,7 @@ function floorY(){const r=G.room;return (r.oy+15)*TILE}
 
 // ---------- Brann, the Burned Shepherd ----------
 class Brann extends Boss{
+ perilous(s){return s==='leap'||s==='rain'||(s==='slam'&&this.phase>1)}
  ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd;
   switch(this.state){
   case 'idle':case 'walk':this.face2();this.vx=this.face*(this.phase>1?55:42);if(adx<36)this.vx=0;this.cool-=dt;
@@ -90,6 +91,7 @@ class Brann extends Boss{
 
 // ---------- Mother Sallow ----------
 class Sallow extends Boss{
+ perilous(s){return s==='roots'||s==='beam'}
  constructor(...a){super(...a);this.noGrav=true;this.hits=[];this.hover=0}
  idle(dt){this.vy=0;this.y=this.homeY+Math.sin(this.anim*2)*3}
  onHurt(){const n=G.time;this.hits=this.hits.filter(x=>n-x<1.4);this.hits.push(n);if(this.hits.length>=4&&this.state!=='tele'&&this.state!=='beam'){this.hits=[];this.go('tele')}}
@@ -144,6 +146,7 @@ class Sallow extends Boss{
 
 // ---------- Ser Ossian, the Bell-Knight ----------
 class Ossian extends Boss{
+ perilous(s){return s==='toll'}
  constructor(...a){super(...a);this.tolls=[.75,.5,.25]}
  onHurt(dmg){if(this.state==='stance'&&!this.countered){this.countered=1;this.hp+=dmg;SFX.clang();this.go('riposte');G.hitstop=.08;Parts.burst(this.cx,this.cy-6,14,{c:['#fff0c0','#ffd080'],sp0:40,sp1:140,l0:.1,l1:.3})}}
  ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room);
@@ -183,6 +186,7 @@ class Ossian extends Boss{
 
 // ---------- Gnasher, the Prince's Hound ----------
 class Gnasher extends Boss{
+ perilous(s){return s==='howl'}
  ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room);
   switch(this.state){
   case 'idle':case 'prowl':this.face2();this.vx=adx>70?this.face*60:0;this.cool-=dt;

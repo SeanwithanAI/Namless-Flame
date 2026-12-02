@@ -145,6 +145,17 @@ const Snd={ac:null,out:null,sfx:null,mus:null,verb:null,nb:null,muted:false,
 };
 const SFX={
  swing(){Snd.noise(.13,{ft:'bandpass',f:2400,fs:700,q:1.2,v:.18})},
+ // "Can't block this": a low hit, a scrape and a high warning bell, unlike any other sound in the game
+ peril(){Snd.tone(70,.22,{type:'square',v:.12,slide:-25});Snd.noise(.22,{ft:'highpass',f:5200,fs:2600,v:.12,at:.03});Snd.tone(2960,.5,{type:'sine',v:.1,verb:.6,at:.04});Snd.tone(1480,.4,{type:'triangle',v:.05,verb:.4,at:.04})},
+ // enemy wind-up cues
+ groan(){Snd.tone(105,.5,{type:'sawtooth',v:.06,slide:-30,a:.08,verb:.3});Snd.noise(.4,{f:420,fs:240,v:.06,a:.08})},
+ hiss(){Snd.noise(.42,{ft:'bandpass',f:1900,fs:3200,q:1.6,v:.1,a:.12})},
+ snarl(){for(let i=0;i<3;i++)Snd.tone(90+i*6,.09,{type:'sawtooth',v:.07,at:i*.07});Snd.noise(.24,{ft:'bandpass',f:520,q:2,v:.1})},
+ creak(long){Snd.tone(300,long?.8:.42,{type:'triangle',v:.035,slide:long?260:140,a:.1});Snd.noise(long?.7:.35,{ft:'bandpass',f:1500,fs:2600,q:4,v:.035})},
+ caw(){Snd.tone(760,.14,{type:'sawtooth',v:.05,slide:-280});Snd.tone(700,.16,{type:'sawtooth',v:.045,slide:-260,at:.17})},
+ clank(){Snd.noise(.14,{ft:'bandpass',f:3200,q:2,v:.08});Snd.tone(620,.08,{type:'square',v:.03,at:.03})},
+ rise(){Snd.tone(420,.7,{type:'sine',v:.05,slide:900,a:.15,verb:.4});Snd.noise(.6,{ft:'bandpass',f:1200,fs:4200,q:3,v:.05,a:.15})},
+ stamp(){Snd.tone(62,.14,{type:'square',v:.1,slide:-20});Snd.noise(.1,{f:300,v:.1});Snd.tone(62,.14,{type:'square',v:.1,slide:-20,at:.22});Snd.noise(.1,{f:300,v:.1,at:.22})},
  heavy(){Snd.noise(.3,{ft:'bandpass',f:900,fs:220,q:1,v:.28})},
  thrust(){Snd.noise(.1,{ft:'bandpass',f:3200,fs:1200,v:.16})},
  hit(){Snd.tone(140,.1,{type:'square',v:.16,slide:-80});Snd.noise(.08,{f:3500,v:.2})},
@@ -1380,6 +1391,9 @@ const WEAPONS={
   heavy:{w:.34,a:.12,r:.3,d:42,st:20,hb:[4,-23,68,16],lg:290,arc:'t',brk:1,heavy:1},plunge:{d:32,st:16}}
 };
 const T=id=>!!(G.save&&G.save.talents[id]);
+// Sound tells, played when an enemy starts a move (only if it is within about a screen of the player).
+const CUES={'husk:windup':e=>e.step?SFX.heavy():SFX.groan(),'husk:lungeW':()=>SFX.hiss(),'hound:windup':()=>SFX.snarl(),'hound:snapW':()=>SFX.snarl(),
+ 'archer:windup':()=>SFX.creak(),'archer:volleyW':()=>SFX.creak(true),'crow:windup':()=>SFX.caw(),'knight:windup':()=>SFX.clank(),'knight:sweepW':()=>SFX.rise(),'knight:chargeW':()=>SFX.stamp()};
 class Player{
  constructor(x,y){Object.assign(this,{x:x-5,y:y-24,w:10,h:24,vx:0,vy:0,face:1,onGround:false,state:'normal',t:0,isPlayer:true,soul:0,stCd:0,inv:0,coyote:0,jumps:0,airDash:true,
   dropT:0,anim:0,atk:null,step:0,queued:false,hitSet:new Set(),flash:0,dead:false,deadT:0,safe:null,jumping:false,airAtk:false,inVeil:false,hpGhost:0,runPh:0,squash:0,
@@ -1579,12 +1593,12 @@ class Enemy{
  walk(dir,spd){if(groundAhead(this,dir)&&!wallAhead(this,dir)){this.vx=dir*spd;return true}this.vx=0;return false}
  // Moves commit with a clear tell (pose + glow) and end in a recovery the player can punish.
  strikeO(hb,dmg,o){if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this,o))this.hitDone=true}}
- go(s,t=0){this.state=s;this.t=t;this.hitDone=false}
+ go(s,t=0){this.state=s;this.t=t;this.hitDone=false;const c=CUES[this.type+':'+s];if(c&&!t&&Math.abs(G.player.cx-this.cx)<300)c(this)}
  safeDash(dir,spd){this.vx=groundAhead(this,dir)&&!wallAhead(this,dir)?dir*spd:0}
  ai_husk(dt,dx,adx,face,p){const s=this.state;
   if(s==='idle'){if(this.aggro){this.state='chase';return}this.vx=0;if(this.t>2){this.t=0;this.face*=-1}if(this.t>1.2&&!this.walk(this.face,14))this.face*=-1}
   else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
-   if(adx<28&&this.cd<=0){this.go('windup');this.vx=0;this.step=0;this.combo=Math.random()<.45;return}
+   if(adx<28&&this.cd<=0){this.step=0;this.go('windup');this.vx=0;this.combo=Math.random()<.45;return}
    if(adx>44&&adx<90&&this.cd<=0&&this.onGround&&Math.random()<dt*.8){this.go('lungeW');this.vx=0;return}
    if(adx>14)this.walk(this.face,this.D.spd);else this.vx=0}
   else if(s==='windup'){this.vx=0;if(this.t>(this.step?0.34:0.5)){this.go('attack');this.safeDash(this.face,this.step?60:110);SFX.swing()}}
@@ -1632,7 +1646,7 @@ class Enemy{
  ai_knight(dt,dx,adx,face,p){const s=this.state;if(this.guard<40&&s!=='windup')this.guard=Math.min(40,this.guard+8*dt);
   if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
   else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
-   if(adx<38&&this.cd<=0){this.vx=0;const r=Math.random();if(r<.45){this.go('windup');this.combo=Math.random()<.4?2:1}else if(r<.7)this.go('bashW');else this.go('sweepW');return}
+   if(adx<38&&this.cd<=0){this.vx=0;const r=Math.random();if(r<.45){this.go('windup');this.combo=Math.random()<.4?2:1}else if(r<.7){this.go('bashW');G.peril(this,-6)}else this.go('sweepW');return}
    if(adx>70&&adx<150&&this.cd<=0&&this.onGround&&Math.random()<dt*.9){this.vx=0;this.go('chargeW');return}
    if(adx>26)this.walk(this.face,this.D.spd);else this.vx=0}
   else if(s==='windup'){this.vx=0;if(this.t>0.6){this.go('attack');this.safeDash(this.face,140);SFX.thrust()}}
@@ -1708,7 +1722,7 @@ class Boss{
   for(const e of G.enemies)if(e.summon)e.dead=true;Music.set(null)}
  take(){this.dead=true;this.deathT=0;SFX.boom()}
  spare(){this.spared=true;this.deathT=0}
- go(s){this.state=s;this.t=0;this.hitDone=false}
+ go(s){this.state=s;this.t=0;this.hitDone=false;if(this.perilous&&this.perilous(s))G.peril(this)}
  face2(){this.face=G.player.cx<this.cx?-1:1}
  strike(hb,dmg){if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this))this.hitDone=true}}
  fhb(ox,oy,w,h){return{x:this.face>0?this.cx+ox:this.cx-ox-w,y:this.by+oy,w,h}}
@@ -1729,6 +1743,7 @@ function floorY(){const r=G.room;return (r.oy+15)*TILE}
 
 // ---------- Brann, the Burned Shepherd ----------
 class Brann extends Boss{
+ perilous(s){return s==='leap'||s==='rain'||(s==='slam'&&this.phase>1)}
  ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd;
   switch(this.state){
   case 'idle':case 'walk':this.face2();this.vx=this.face*(this.phase>1?55:42);if(adx<36)this.vx=0;this.cool-=dt;
@@ -1780,6 +1795,7 @@ class Brann extends Boss{
 
 // ---------- Mother Sallow ----------
 class Sallow extends Boss{
+ perilous(s){return s==='roots'||s==='beam'}
  constructor(...a){super(...a);this.noGrav=true;this.hits=[];this.hover=0}
  idle(dt){this.vy=0;this.y=this.homeY+Math.sin(this.anim*2)*3}
  onHurt(){const n=G.time;this.hits=this.hits.filter(x=>n-x<1.4);this.hits.push(n);if(this.hits.length>=4&&this.state!=='tele'&&this.state!=='beam'){this.hits=[];this.go('tele')}}
@@ -1834,6 +1850,7 @@ class Sallow extends Boss{
 
 // ---------- Ser Ossian, the Bell-Knight ----------
 class Ossian extends Boss{
+ perilous(s){return s==='toll'}
  constructor(...a){super(...a);this.tolls=[.75,.5,.25]}
  onHurt(dmg){if(this.state==='stance'&&!this.countered){this.countered=1;this.hp+=dmg;SFX.clang();this.go('riposte');G.hitstop=.08;Parts.burst(this.cx,this.cy-6,14,{c:['#fff0c0','#ffd080'],sp0:40,sp1:140,l0:.1,l1:.3})}}
  ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room);
@@ -1873,6 +1890,7 @@ class Ossian extends Boss{
 
 // ---------- Gnasher, the Prince's Hound ----------
 class Gnasher extends Boss{
+ perilous(s){return s==='howl'}
  ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room);
   switch(this.state){
   case 'idle':case 'prowl':this.face2();this.vx=adx>70?this.face*60:0;this.cool-=dt;
@@ -2096,6 +2114,7 @@ const VISION=['A memory surfaces through the smoke.','Rain on a broken castle wa
 const TIPS={
  soul:'Hits fill your Soul. Spend it on your weapon skill: {skill}',
  drop:'Hold {down} and press {jump} to drop through planks.',
+ peril:'A red ! means the attack cannot be blocked. Roll through it or get clear.',
  talent:'You have a talent point. Spend it at a shrine, or under Talents in {map}.'
 };
 // On-screen tutorial prompts in the first areas: [tile column, text with {action} glyphs]
@@ -2141,7 +2160,9 @@ function drawTufts(r,t,cx){if(!r.tufts||!r.tufts.length)return;const P=AREAS[r.a
 // ================= GAME =================
 const SLOT_KEY=i=>'namelessflame_slot_'+i,META_KEY='namelessflame_meta';
 const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[],objs:[],boss:null,cam:{x:0,y:0,_x:0,_y:0},shake:0,hitstop:0,slowT:0,fade:0,white:0,ui:null,time:0,
- banner:null,card:null,tip:null,shardPop:null,weaponPop:0,soulWarn:0,ftxt:[],near:null,fps:0,critters:[],lightning:0,hbPulse:0};
+ banner:null,card:null,tip:null,shardPop:null,weaponPop:0,soulWarn:0,ftxt:[],perils:[],near:null,fps:0,critters:[],lightning:0,hbPulse:0};
+// Red "!" over an attacker: the move it is starting cannot be blocked. Roll.
+G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
 G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
 function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,hasDJ:false,hasDash:false,hasBow:false,tp:1,talents:{},mercy:{},lockedHeal:false,
  weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0}}
@@ -2164,7 +2185,7 @@ function newGame(slot){G.slot=slot;G.save=newSave();saveGame();Music.set('title'
  openUI(Cutscene(INTRO,()=>{const r=ROOMS.crypt;startPlay('crypt',r.start.x,r.start.y);G.fade=1;openUI(Dialog(WAKE.map(N)))}))}
 function continueGame(slot){G.slot=slot;G.save=loadSlot(slot)||newSave();const r=ROOMS[G.save.shrine.room]||ROOMS.crypt;const sh=r.shrine||r.start;startPlay(r.id,sh.x+16,sh.y)}
 
-function enterRoom(r,quiet){const s=G.save,prev=G.room,first=!s.visited[r.id];G.room=r;s.visited[r.id]=true;if(!r.canvas)renderRoom(r);
+function enterRoom(r,quiet){const s=G.save,prev=G.room,first=!s.visited[r.id];G.room=r;G.perils=[];s.visited[r.id]=true;if(!r.canvas)renderRoom(r);
  if(!r.veils){r.veils=[];for(let y=0;y<r.h;y++)for(let x=0;x<r.w;x++)if(r.t[y][x]==='V')r.veils.push([r.ox+x,r.oy+y])}
  G.enemies=[];G.proj=[];G.haz=[];G.objs=[];G.boss=null;r.fight=false;
  r.spawns.forEach((sp,i)=>{const k=r.id+':'+i;if(!s.killed[k])G.enemies.push(new Enemy(sp.type,sp.x,sp.y,k))});
@@ -2519,7 +2540,7 @@ function ambient(dt){const r=G.room,A=AREAS[r.area],cx=G.cam.x,cy=G.cam.y;const 
 function snapPrev(){const p=G.player;if(p){p._px=p.x;p._py=p.y}for(const e of G.enemies){e._px=e.x;e._py=e.y}if(G.boss){G.boss._px=G.boss.x;G.boss._py=G.boss.y}G.cam._x=G.cam.x;G.cam._y=G.cam.y}
 function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+=rdt;
  if(G.fade>0)G.fade=Math.max(0,G.fade-rdt*3);if(G.white>0)G.white=Math.max(0,G.white-rdt*1.2);
- for(const f of G.ftxt)f.t+=rdt;G.ftxt=G.ftxt.filter(f=>f.t<1.2);
+ for(const f of G.ftxt)f.t+=rdt;G.ftxt=G.ftxt.filter(f=>f.t<1.2);for(const q of G.perils)q.t+=rdt;G.perils=G.perils.filter(q=>q.t<.7);
  if(G.state==='title'){Amb.set(null);return Title.update(rdt)}
  Amb.update(rdt);if(G.lightning>0)G.lightning=Math.max(0,G.lightning-rdt*2.5);
  snapPrev();
@@ -2553,6 +2574,12 @@ function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+
 
 function tutFloor(r,col){r.tf=r.tf||{};if(r.tf[col]==null){let y=r.h-2;for(;y>=1;y--)if(r.t[y][col]==='.'&&r.t[y-1][col]==='.'&&'#-'.includes(r.t[y+1][col]))break;r.tf[col]=(r.oy+y+1)*TILE}return r.tf[col]}
 // ---------- Draw ----------
+function drawPerils(){for(const q of G.perils){const e=q.e,k=q.t/.7,a=k<.1?k/.1:Math.max(0,1-(k-.55)/.45),s=1+Math.max(0,.15-k)*3,x=e.cx,y=e.y-11+q.dy;
+ ctx.save();ctx.translate(x,y);ctx.globalAlpha=a;ctx.globalCompositeOperation='lighter';circ(0,0,10*s,'rgba(255,40,30,.22)');
+ ctx.strokeStyle='rgba(255,110,90,.85)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,5+k*16,0,7);ctx.stroke();
+ for(let i=0;i<4;i++){const an=i*Math.PI/2;R(Math.cos(an)*(6+k*6)-.5,Math.sin(an)*(6+k*6)-.5,1,1,'#ffd0c0')}ctx.globalCompositeOperation='source-over';
+ ctx.rotate(Math.PI/4);R(-4.4*s,-4.4*s,8.8*s,8.8*s,'#2a0406');R(-3.6*s,-3.6*s,7.2*s,7.2*s,'#e0241c');R(-3.6*s,-3.6*s,7.2*s,1.2,'#ff6a50');ctx.rotate(-Math.PI/4);
+ R(-.6,-2.8,1.2,3.4,'#fff4e8');R(-.6,1.4,1.2,1.2,'#fff4e8');ctx.restore()}}
 function withInterp(a,fn){const L=[G.player,...G.enemies];if(G.boss)L.push(G.boss);const saved=L.map(e=>[e.x,e.y]);
  for(const e of L){if(e._px!==undefined&&Math.abs(e.x-e._px)<40&&Math.abs(e.y-e._py)<40){e.x=lerp(e._px,e.x,a);e.y=lerp(e._py,e.y,a)}}
  try{fn()}finally{L.forEach((e,i)=>{e.x=saved[i][0];e.y=saved[i][1]})}}
@@ -2585,6 +2612,7 @@ function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  for(const q of G.proj)if(q.kind!=='arrow')lights.push({x:q.x+q.w/2,y:q.y+q.h/2,r:28,c:q.kind==='thorn'?'rgba(170,90,255,.3)':'rgba(255,120,40,.3)'});
  for(const h of G.haz)if(h.kind==='fire'||h.kind==='ember')lights.push({x:h.x+h.w/2,y:h.y+h.h/2,r:36,c:'rgba(255,110,30,.25)'});
  vT();drawLighting(lights,A.dark,cx,cy);
+ if(G.perils.length){wT(cx,cy);drawPerils();vT()}
  if(SET.bright){ctx.globalCompositeOperation=SET.bright>0?'screen':'source-over';ctx.fillStyle=SET.bright>0?`rgba(255,255,255,${SET.bright*.045})`:`rgba(0,0,0,${-SET.bright*.08})`;ctx.fillRect(0,0,VW,VH);ctx.globalCompositeOperation='source-over'}
  if(!VIG){VIG=ctx.createRadialGradient(VW/2,VH/2,VH*.4,VW/2,VH/2,Math.max(VW,VH)*.75);VIG.addColorStop(0,'rgba(0,0,0,0)');VIG.addColorStop(1,'rgba(0,0,0,.55)')}ctx.fillStyle=VIG;ctx.fillRect(0,0,VW,VH);
  const K=UH/VH,toUIx=x=>(x-cx)*K,toUIy=y=>(y-cy)*K;

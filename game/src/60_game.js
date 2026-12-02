@@ -1,7 +1,9 @@
 // ================= GAME =================
 const SLOT_KEY=i=>'namelessflame_slot_'+i,META_KEY='namelessflame_meta';
 const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[],objs:[],boss:null,cam:{x:0,y:0,_x:0,_y:0},shake:0,hitstop:0,slowT:0,fade:0,white:0,ui:null,time:0,
- banner:null,card:null,tip:null,shardPop:null,weaponPop:0,soulWarn:0,ftxt:[],near:null,fps:0,critters:[],lightning:0,hbPulse:0};
+ banner:null,card:null,tip:null,shardPop:null,weaponPop:0,soulWarn:0,ftxt:[],perils:[],near:null,fps:0,critters:[],lightning:0,hbPulse:0};
+// Red "!" over an attacker: the move it is starting cannot be blocked. Roll.
+G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
 G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
 function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,hasDJ:false,hasDash:false,hasBow:false,tp:1,talents:{},mercy:{},lockedHeal:false,
  weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0}}
@@ -24,7 +26,7 @@ function newGame(slot){G.slot=slot;G.save=newSave();saveGame();Music.set('title'
  openUI(Cutscene(INTRO,()=>{const r=ROOMS.crypt;startPlay('crypt',r.start.x,r.start.y);G.fade=1;openUI(Dialog(WAKE.map(N)))}))}
 function continueGame(slot){G.slot=slot;G.save=loadSlot(slot)||newSave();const r=ROOMS[G.save.shrine.room]||ROOMS.crypt;const sh=r.shrine||r.start;startPlay(r.id,sh.x+16,sh.y)}
 
-function enterRoom(r,quiet){const s=G.save,prev=G.room,first=!s.visited[r.id];G.room=r;s.visited[r.id]=true;if(!r.canvas)renderRoom(r);
+function enterRoom(r,quiet){const s=G.save,prev=G.room,first=!s.visited[r.id];G.room=r;G.perils=[];s.visited[r.id]=true;if(!r.canvas)renderRoom(r);
  if(!r.veils){r.veils=[];for(let y=0;y<r.h;y++)for(let x=0;x<r.w;x++)if(r.t[y][x]==='V')r.veils.push([r.ox+x,r.oy+y])}
  G.enemies=[];G.proj=[];G.haz=[];G.objs=[];G.boss=null;r.fight=false;
  r.spawns.forEach((sp,i)=>{const k=r.id+':'+i;if(!s.killed[k])G.enemies.push(new Enemy(sp.type,sp.x,sp.y,k))});
@@ -379,7 +381,7 @@ function ambient(dt){const r=G.room,A=AREAS[r.area],cx=G.cam.x,cy=G.cam.y;const 
 function snapPrev(){const p=G.player;if(p){p._px=p.x;p._py=p.y}for(const e of G.enemies){e._px=e.x;e._py=e.y}if(G.boss){G.boss._px=G.boss.x;G.boss._py=G.boss.y}G.cam._x=G.cam.x;G.cam._y=G.cam.y}
 function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+=rdt;
  if(G.fade>0)G.fade=Math.max(0,G.fade-rdt*3);if(G.white>0)G.white=Math.max(0,G.white-rdt*1.2);
- for(const f of G.ftxt)f.t+=rdt;G.ftxt=G.ftxt.filter(f=>f.t<1.2);
+ for(const f of G.ftxt)f.t+=rdt;G.ftxt=G.ftxt.filter(f=>f.t<1.2);for(const q of G.perils)q.t+=rdt;G.perils=G.perils.filter(q=>q.t<.7);
  if(G.state==='title'){Amb.set(null);return Title.update(rdt)}
  Amb.update(rdt);if(G.lightning>0)G.lightning=Math.max(0,G.lightning-rdt*2.5);
  snapPrev();
@@ -413,6 +415,12 @@ function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+
 
 function tutFloor(r,col){r.tf=r.tf||{};if(r.tf[col]==null){let y=r.h-2;for(;y>=1;y--)if(r.t[y][col]==='.'&&r.t[y-1][col]==='.'&&'#-'.includes(r.t[y+1][col]))break;r.tf[col]=(r.oy+y+1)*TILE}return r.tf[col]}
 // ---------- Draw ----------
+function drawPerils(){for(const q of G.perils){const e=q.e,k=q.t/.7,a=k<.1?k/.1:Math.max(0,1-(k-.55)/.45),s=1+Math.max(0,.15-k)*3,x=e.cx,y=e.y-11+q.dy;
+ ctx.save();ctx.translate(x,y);ctx.globalAlpha=a;ctx.globalCompositeOperation='lighter';circ(0,0,10*s,'rgba(255,40,30,.22)');
+ ctx.strokeStyle='rgba(255,110,90,.85)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,5+k*16,0,7);ctx.stroke();
+ for(let i=0;i<4;i++){const an=i*Math.PI/2;R(Math.cos(an)*(6+k*6)-.5,Math.sin(an)*(6+k*6)-.5,1,1,'#ffd0c0')}ctx.globalCompositeOperation='source-over';
+ ctx.rotate(Math.PI/4);R(-4.4*s,-4.4*s,8.8*s,8.8*s,'#2a0406');R(-3.6*s,-3.6*s,7.2*s,7.2*s,'#e0241c');R(-3.6*s,-3.6*s,7.2*s,1.2,'#ff6a50');ctx.rotate(-Math.PI/4);
+ R(-.6,-2.8,1.2,3.4,'#fff4e8');R(-.6,1.4,1.2,1.2,'#fff4e8');ctx.restore()}}
 function withInterp(a,fn){const L=[G.player,...G.enemies];if(G.boss)L.push(G.boss);const saved=L.map(e=>[e.x,e.y]);
  for(const e of L){if(e._px!==undefined&&Math.abs(e.x-e._px)<40&&Math.abs(e.y-e._py)<40){e.x=lerp(e._px,e.x,a);e.y=lerp(e._py,e.y,a)}}
  try{fn()}finally{L.forEach((e,i)=>{e.x=saved[i][0];e.y=saved[i][1]})}}
@@ -445,6 +453,7 @@ function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  for(const q of G.proj)if(q.kind!=='arrow')lights.push({x:q.x+q.w/2,y:q.y+q.h/2,r:28,c:q.kind==='thorn'?'rgba(170,90,255,.3)':'rgba(255,120,40,.3)'});
  for(const h of G.haz)if(h.kind==='fire'||h.kind==='ember')lights.push({x:h.x+h.w/2,y:h.y+h.h/2,r:36,c:'rgba(255,110,30,.25)'});
  vT();drawLighting(lights,A.dark,cx,cy);
+ if(G.perils.length){wT(cx,cy);drawPerils();vT()}
  if(SET.bright){ctx.globalCompositeOperation=SET.bright>0?'screen':'source-over';ctx.fillStyle=SET.bright>0?`rgba(255,255,255,${SET.bright*.045})`:`rgba(0,0,0,${-SET.bright*.08})`;ctx.fillRect(0,0,VW,VH);ctx.globalCompositeOperation='source-over'}
  if(!VIG){VIG=ctx.createRadialGradient(VW/2,VH/2,VH*.4,VW/2,VH/2,Math.max(VW,VH)*.75);VIG.addColorStop(0,'rgba(0,0,0,0)');VIG.addColorStop(1,'rgba(0,0,0,.55)')}ctx.fillStyle=VIG;ctx.fillRect(0,0,VW,VH);
  const K=UH/VH,toUIx=x=>(x-cx)*K,toUIy=y=>(y-cy)*K;
