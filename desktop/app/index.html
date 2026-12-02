@@ -36,10 +36,10 @@ const SET_KEY='namelessflame_settings_v1';
 // Keyboard and mouse (v0.6): everything sits under the left hand around WASD, the right hand stays on the mouse.
 // The second key of each action is a keyboard-only alternative for the right hand (J K L U H I O).
 const DEF_KEYS={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],jump:['Space','KeyZ'],attack:['Mouse0','KeyJ'],heavy:['Mouse2','KeyH'],
- block:['KeyQ','KeyU'],dodge:['ShiftLeft','KeyK'],skill:['KeyE','KeyL'],bow:['KeyC','KeyI'],heal:['KeyR','KeyO'],swap:['KeyX','KeyB'],grapple:['KeyG','Mouse1'],interact:['KeyF','KeyN'],map:['Tab','KeyM'],pause:['Escape','KeyP']};
+ block:['KeyQ','KeyU'],dodge:['ShiftLeft','KeyK'],skill:['KeyE','KeyL'],bow:['KeyC','KeyI'],heal:['KeyR','KeyO'],grapple:['KeyG','Mouse1'],interact:['KeyF','KeyN'],map:['Tab','KeyM'],pause:['Escape','KeyP']};
 // The defaults before v0.6. A saved binding that still equals its old default moves to the new layout; changed ones are kept.
 const OLD_KEYS={attack:['KeyJ','Mouse0'],heavy:['KeyH','KeyC'],block:['KeyU','Mouse2'],dodge:['KeyK','ShiftLeft'],skill:['KeyL','KeyV'],bow:['KeyI','KeyB'],heal:['KeyF','KeyR'],swap:['KeyQ','Tab'],grapple:['KeyG','KeyO'],interact:['KeyE',''],map:['KeyM','']};
-const DEF_PAD={jump:0,dodge:1,attack:2,heavy:3,swap:11,heal:4,bow:5,block:6,skill:7,map:8,pause:9,interact:12,grapple:10};
+const DEF_PAD={jump:0,dodge:1,attack:2,heavy:3,heal:4,bow:5,block:6,skill:7,map:8,pause:9,interact:12,grapple:10};
 function defSettings(){return{mode:'windowed',win:'1600x900',aspect:'auto',zoom:'close',dmgNums:true,scaling:'smooth',rscale:'auto',fps:'vsync',bright:0,light:'full',parts:'high',shake:'full',flash:true,showFps:false,
  vol:{master:8,music:6,sfx:8},bgMute:true,textSpeed:'normal',tips:true,dmgTaken:100,foeSpeed:100,parryWide:false,keepAsh:false,keyLayout:2,keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)}}
 let SET=defSettings();
@@ -70,7 +70,7 @@ function toggleFullscreen(){SET.mode=SET.mode==='fullscreen'?'windowed':'fullscr
 document.addEventListener('fullscreenchange',()=>{if(!DESKTOP){SET.mode=document.fullscreenElement?'fullscreen':'windowed'}setTimeout(resize,60)});
 
 // ---------- Input ----------
-const ACTIONS=['left','right','up','down','jump','attack','heavy','block','dodge','skill','bow','heal','swap','grapple','interact','map','pause'];
+const ACTIONS=['left','right','up','down','jump','attack','heavy','block','dodge','skill','bow','heal','grapple','interact','map','pause'];  // weapons are equipped from the Inventory
 const ACTION_NAMES={left:'Move left',right:'Move right',up:'Up / Interact',down:'Down / Drop',jump:'Jump',attack:'Light attack',heavy:'Heavy attack',block:'Block / Parry',dodge:'Roll / Air dash',skill:'Weapon skill',bow:'Bow',heal:'Heal',swap:'Swap weapon',grapple:'Grapple',interact:'Interact',map:'Map & journal',pause:'Pause'};
 const MENU_KEYS={up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],ok:['Enter','NumpadEnter','Space','KeyE','KeyJ'],back:['Escape','Backspace','KeyK']};
 const BUF_T=0.2; // how long a press is remembered (s)
@@ -1007,7 +1007,7 @@ const ROOM_DEFS=[
 "........L.u.T.........u......T..S...n...",
 "########################################",
 "########################################"]},
-{id:'docks',name:'Saltmere Docks',area:'coast',ox:524,oy:0,lore:['docks_ledger','halvard_letter'],npcs:['tobin_c','gnasher_c'],items:[{id:'frag_docks',type:'fragment'}],map:[
+{id:'docks',name:'Saltmere Docks',area:'coast',ox:524,oy:0,lore:['docks_ledger','halvard_letter'],npcs:['tobin_c','pell_c','gnasher_c'],items:[{id:'frag_docks',type:'fragment'}],map:[
 "#......................................#########################",
 "#......................................#########################",
 "#......................................#########################",
@@ -1022,7 +1022,7 @@ const ROOM_DEFS=[
 "................................................................",
 "..............................n...s.............L...u...........",
 "..........-----------.....-----------.......-----------.........",
-"..TL.S.n........................................................",
+"..TL.S.n.n......................................................",
 "##########~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
 "##########~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
 "##########~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~l~~~~~~~~~~~~~~~~~~~~~~~",
@@ -1326,7 +1326,7 @@ function initRooms(){
     }r.t.push(row)}
     r.water=r.t.some(row=>row.includes('~'));r.ice=r.t.some(row=>row.includes('Y'));r.cold=r.t.some(row=>row.includes('Z'));
     for(const [id,col] of (EXTRA_LORE[r.id]||[])){for(let y=r.h-2;y>=1;y--){if(r.t[y][col]==='.'&&r.t[y-1][col]==='.'&&'#-'.includes(r.t[y+1][col])){r.loreList.push({id,x:(r.ox+col)*TILE+8,y:(r.oy+y+1)*TILE});break}}}
-    const XI=typeof EXTRA_ITEMS!=='undefined'?EXTRA_ITEMS:{};for(const [id,col,row] of (XI[r.id]||[]))r.itemList.push({id,type:'sigil',x:(r.ox+col)*TILE+8,y:(r.oy+row+1)*TILE});
+    const XI=typeof EXTRA_ITEMS!=='undefined'?EXTRA_ITEMS:{};for(const [id,col,row,type] of (XI[r.id]||[]))r.itemList.push({id,type:type||'sigil',x:(r.ox+col)*TILE+8,y:(r.oy+row+1)*TILE});
     ROOMS[r.id]=r;ROOM_LIST.push(r);
   }
 }
@@ -2014,7 +2014,7 @@ function npcFace(skin,skinDk,o={}){R(-.9,-1.6,2.4,2.6,skinDk);
  ctx.lineTo(4.4+(o.nose||0),-3.3);ctx.lineTo(3.6,-2.9);ctx.quadraticCurveTo(3.5,-1.4,2,-.9);ctx.quadraticCurveTo(-.4,-.4,-2.6,-1.6);ctx.fill();
  ctx.fillStyle=skinDk;ctx.beginPath();ctx.moveTo(-1.2,-1.1);ctx.quadraticCurveTo(1.4,-.6,2.6,-1.3);ctx.lineTo(2.2,-.9);ctx.quadraticCurveTo(.2,-.3,-1.2,-1.1);ctx.fill();
  R(2,-4.5,1.1,o.closed?.35:1.1,'#1c1622');if(o.old){R(2.9,-3.8,.9,.35,skinDk);R(1.4,-3.2,1.2,.35,skinDk)}}
-function drawNPC(n,t){const face=G.player&&G.player.cx<n.x?-1:1,T0=G.time;const AL={tobin_c:'tobin',tobin_l:'tobin',agna_c:'agna'};if(AL[n.id])n=Object.assign({},n,{id:AL[n.id]});
+function drawNPC(n,t){const face=G.player&&G.player.cx<n.x?-1:1,T0=G.time;const AL={tobin_c:'tobin',tobin_l:'tobin',agna_c:'agna',pell_c:'pell'};if(AL[n.id])n=Object.assign({},n,{id:AL[n.id]});
  if(n.id==='wynn'){const dead=G.save.flags.wynn,br=dead?0:Math.sin(t*1.1)*.4;sprite(n.x,n.y,64,44,()=>{ctx.save();ctx.translate(n.x,n.y);
   // Corporal Wynn, propped against a rock with a wound in his side
   blob([-14,0,-15,-6,-11,-10,-6,-9,-4,-3,-5,0],'#3a3540');blob([-14,0,-15,-6,-13,-8.6,-11,-1],'#2a2630');
@@ -2156,6 +2156,12 @@ const WEAPONS={
   heavy:{w:.34,a:.12,r:.3,d:42,st:20,hb:[4,-23,68,16],lg:290,arc:'t',brk:1,heavy:1},plunge:{d:32,st:16}}
 };
 const T=id=>!!(G.save&&G.save.talents[id]);
+// ---------- Progression (v0.7) ----------
+// A stat gives full value for its first 10 points, less up to 20, and a little after, so levels always help but never run away.
+function softStat(n,a,b,c){return Math.min(n,10)*a+Math.max(0,Math.min(n,20)-10)*b+Math.max(0,n-20)*c}
+const vitHP=n=>softStat(n,12,8,4),endSt=n=>softStat(n,8,5,2),mightDmg=n=>softStat(n,.08,.05,.02);
+// Weapon reinforcement with Cinder Ore at a shrine: +6% damage per level, up to +6. Level n costs n ore and 150*n Ash.
+const WLV_DMG=.06,WLV_MAX=6,wlv=(s,w)=>(s.wlv&&s.wlv[w])||0;
 // Sound tells, played when an enemy starts a move (only if it is within about a screen of the player).
 const CUES={'penitent:windup':()=>SFX.clank(),'wolf:windup':()=>SFX.snarl(),'wolf:snapW':()=>SFX.snarl(),'wraith:volley':()=>SFX.whine(),'wraith:diveW':()=>SFX.hiss(),'pathfinder:aim':()=>SFX.creak(),'pathfinder:windup':()=>SFX.groan(),'deckhand:windup':()=>SFX.groan(),'deckhand:chopW':()=>SFX.hiss(),'acolyte:sing':()=>SFX.lullaby(),'lamprey:lungeW':()=>SFX.hiss(),'sentry:windup':()=>SFX.clank(),'sentry:bashW':()=>SFX.stamp(),'dawnguard:windup':()=>SFX.clank(),'dawnguard:lungeW':()=>SFX.groan(),'warden:aim':()=>SFX.creak(),'warden:kickW':()=>SFX.clank(),'wisp:flare':()=>SFX.whine(),'husk:windup':e=>e.step?SFX.heavy():SFX.groan(),'husk:lungeW':()=>SFX.hiss(),'hound:windup':()=>SFX.snarl(),'hound:snapW':()=>SFX.snarl(),
  'archer:windup':()=>SFX.creak(),'archer:volleyW':()=>SFX.creak(true),'crow:windup':()=>SFX.caw(),'knight:windup':()=>SFX.clank(),'knight:sweepW':()=>SFX.rise(),'knight:chargeW':()=>SFX.stamp()};
@@ -2164,9 +2170,9 @@ class Player{
   dropT:0,anim:0,atk:null,step:0,queued:false,hitSet:new Set(),flash:0,dead:false,deadT:0,safe:null,jumping:false,airAtk:false,inVeil:false,hpGhost:0,runPh:0,squash:0,
   blockT:0,parryFx:0,ripT:0,pdT:0,atkBonus:1,hurtDur:.28});
   this.hp=this.maxHp();this.st=this.maxSt();this.hpGhost=this.hp;this._px=this.x;this._py=this.y}
- maxHp(){const s=G.save;return Math.round((100+s.vit*12+s.bonusHp)*(T('o3')?1.15:1))}
- maxSt(){const s=G.save;return 80+s.end*8+s.bonusSt}
- dmgMul(){const s=G.save;return(1+s.might*0.08+(s.bonusDmg||0))*(s.bought.whet?1.12:1)}
+ maxHp(){const s=G.save;return Math.round((100+vitHP(s.vit)+s.bonusHp)*(T('o3')?1.15:1))}
+ maxSt(){const s=G.save;return Math.round(80+endSt(s.end)+s.bonusSt)}
+ dmgMul(){const s=G.save;return(1+mightDmg(s.might)+(s.bonusDmg||0))*(s.bought.whet?1.12:1)*(s.bought.whet2?1.08:1)*(1+WLV_DMG*wlv(s,s.weapon))}
  get cx(){return this.x+this.w/2} get by(){return this.y+this.h} get cy(){return this.y+this.h/2}
  shadow(){return this.state==='dash'||(this.state==='roll'&&G.save.hasDash)||this.inVeil}
  rollIF(){return this.state==='roll'&&this.t>0.02&&this.t<(T('h1')?ROLL_IF_H1:ROLL_IF)}
@@ -2234,7 +2240,7 @@ class Player{
   if(I.take('heavy')&&this.canAct())return this.startHeavy();
   if(I.take('dodge')&&this.canAct()){const l=Math.hypot(mx,my)||1;this.state='swimdash';this.t=0;this.sdx=mx?mx/l:(my?0:this.face);this.sdy=my/l;this.useSt(14);SFX.dash();return}
   if(I.take('grapple'))this.tryGrapple();
-  if(I.take('swap')){const w=G.save.weapons;if(w.length>1){G.save.weapon=w[(w.indexOf(G.save.weapon)+1)%w.length];SFX.ok();G.weaponPop=1.6}}}
+}
  // Grapple: throw a chain at the nearest anchor in reach and haul yourself to it. Jump lets go early.
  grappleTarget(){let best=null,bs=1e9;for(const a of G.room.anchors||[]){const dx=a.x-this.cx,dy=a.y-this.cy,d=Math.hypot(dx,dy);if(d>GRAPPLE_R||d<16||dy>48)continue;
    if(!clearLine(this.cx,this.cy-4,a.x,a.y))continue;const sc=d+(Math.sign(dx)===-this.face&&Math.abs(dx)>20?90:0)+(dy>0?40:0);if(sc<bs){bs=sc;best=a}}return best}
@@ -2266,7 +2272,6 @@ class Player{
   const cost=T('c4')?30:40;
   if(I.take('skill')){if(this.soul>=cost)return this.startSkill();this.noSoul()}
   if(I.take('bow')){if(s.hasBow&&(this.canAct()||T('h2'))){this.state='bow';this.t=0;this.fired=false;if(!T('h2'))this.useSt(9);if(mx)this.face=mx}else if(!s.hasBow)SFX.no()}
-  if(I.take('swap')){const w=s.weapons;if(w.length>1){s.weapon=w[(w.indexOf(s.weapon)+1)%w.length];SFX.ok();G.weaponPop=1.6}else SFX.no()}
   if(I.take('grapple'))this.tryGrapple()}
  blockUpd(dt,mx){const I=Input;this.blockT+=dt;this.vx=approach(this.vx,mx*RUN*.3,1800*dt);
   if(!I.held.block||!this.onGround){this.state='normal';return}
@@ -2286,7 +2291,7 @@ class Player{
    if(G.save.hasDash&&this.airDash){I.take('dodge');this.startDash();return true}}
   if(!dodgeOnly&&I.buf.jump>0&&this.onGround){this.state='normal';return true}
   return false}
- startRoll(){const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;this.state='roll';this.t=0;this.pdDone=false;this.useSt(T('h1')?12:17);SFX.roll()}
+ startRoll(){const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;this.state='roll';this.t=0;this.pdDone=false;if(this.freeRoll)this.freeRoll=false;else this.useSt(T('h1')?12:17);SFX.roll()}
  startDash(){const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;this.state='dash';this.t=0;this.airDash=false;this.useSt(13);SFX.dash();this.jumping=false}
  startAttack(chain){const W=WEAPONS[G.save.weapon];const air=!this.onGround&&!this.swim;let d;
   if(air){if(this.airAtk)return;d=W.air;this.airAtk=true}
@@ -2343,7 +2348,7 @@ class Player{
  takeHit(dmg,sx,kb=1,src=null,o={}){if(this.dead||G.ui)return false;
   if(G.boss&&G.boss.active&&!G.boss.dead&&G.boss.D.dm)dmg=Math.round(dmg*G.boss.D.dm); // per-boss damage tuning (BOSSDEF.dm)
   if(SET.dmgTaken!==100)dmg=Math.max(1,Math.round(dmg*SET.dmgTaken/100)); // assist
-  if(this.isInv()){if(this.rollIF()&&!this.pdDone&&this.inv<=0){this.pdDone=true;G.slowT=.18;if(T('h4'))this.pdT=2;Parts.burst(this.cx,this.cy,10,{c:['#b070ff','#fff0d8'],sp0:20,sp1:60,l0:.2,l1:.4})}return false}
+  if(this.isInv()){if(this.rollIF()&&!this.pdDone&&this.inv<=0){this.pdDone=true;G.slowT=.18;if(T('h4'))this.pdT=2;if(T('h5')){this.st=Math.min(this.maxSt(),this.st+15);this.freeRoll=true}Parts.burst(this.cx,this.cy,10,{c:['#b070ff','#fff0d8'],sp0:20,sp1:60,l0:.2,l1:.4})}return false}
   const front=(sx-this.cx)*this.face>0;
   if(this.state==='block'&&front&&!o.unblock){
    const win=(.17+(T('o4')?.08:0))*(SET.parryWide?1.6:1);
@@ -2355,7 +2360,8 @@ class Player{
    Parts.burst(this.cx+this.face*8,this.cy-4,8,{c:['#fff0c0','#ffb060'],sp0:40,sp1:120,l0:.1,l1:.25});
    if(this.st<=0){this.state='hurt';this.t=0;this.hurtDur=.65;SFX.heavy();G.ftxt.push({x:this.cx,y:this.y-6,text:'GUARD BROKEN',t:0,c:'#ff8a6a'})}
    if(this.hp<=0){this.hp=0;this.die()}return 'block'}
-  this.hp-=dmg;this.inv=0.85;this.flash=0.12;const dir=this.cx<sx?-1:1;
+  this.hp-=dmg;if(this.hp<=0&&T('o5')&&!G.save.flags.unbroken){G.save.flags.unbroken=1;this.hp=1;this.inv=1.5;G.ftxt.push({x:this.cx,y:this.y-8,text:'UNBROKEN',t:0,c:'#9ab4e0'});SFX.parry()}
+  this.inv=Math.max(this.inv,0.85);this.flash=0.12;const dir=this.cx<sx?-1:1;
   this.vx=dir*160*kb;this.vy=-170*kb;this.state='hurt';this.t=0;this.hurtDur=.28;this.onGround=false;this.noGrav=false;this.jumping=false;
   SFX.hurt();G.addShake(5);G.hitstop=0.07;Parts.burst(this.cx,this.cy,12,{c:['#7a0e18','#b02028','#3a0608'],sp0:30,sp1:110,g:300,l0:.3,l1:.6,s:1.5});
   if(this.hp<=0){this.hp=0;this.die()}return 'hit'}
@@ -2682,20 +2688,20 @@ function drawHaz(t){for(const h of G.haz){const x=Math.round(h.x),y=Math.round(h
 // ================= BOSSES =================
 const BOSSDEF={
  brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:900,shards:420},
- sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:910,shards:620,fly:true,dm:1.3},
+ sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:1700,shards:620,fly:true,dm:1.7,phases:3},
  ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:20,h:44,hp:1220,shards:520,dm:1.8},
- gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:2600,shards:520,dm:2.5},
- captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:2000,shards:560,dm:1.7},
+ gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:2900,shards:520,dm:2.7},
+ captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:2700,shards:560,dm:2.0,phases:3},
  // Chapter II
- morrow:{name:'ADMIRAL MORROW',title:'The Drowned Admiral',w:24,h:52,hp:2400,shards:900,dm:2.1},
- matron:{name:'THE CHOIR MATRON',title:'Who Kept Them Singing',w:22,h:64,hp:900,shards:1000,fly:true,dm:1.2},
- elda:{name:'SAINT ELDA',title:'Keeper of the Light',w:20,h:44,hp:2450,shards:1300,dm:1.9},
- twins:{name:'NESS AND ODO',title:'The Brine Twins',w:14,h:36,hp:2400,shards:1000,dm:2.0},
- gullet:{name:'OLD GULLET',title:'The Harbour\'s Mouth',w:60,h:24,hp:1250,shards:1100,fly:true,dm:1.2},
+ morrow:{name:'ADMIRAL MORROW',title:'The Drowned Admiral',w:24,h:52,hp:3550,shards:900,dm:2.6},
+ matron:{name:'THE CHOIR MATRON',title:'Who Kept Them Singing',w:22,h:64,hp:1650,shards:1000,fly:true,dm:1.5},
+ elda:{name:'SAINT ELDA',title:'Keeper of the Light',w:20,h:44,hp:4200,shards:1300,dm:3.0,phases:3},
+ twins:{name:'NESS AND ODO',title:'The Brine Twins',w:14,h:36,hp:3600,shards:1000,dm:2.5},
+ gullet:{name:'OLD GULLET',title:'The Harbour\'s Mouth',w:60,h:24,hp:2500,shards:1100,fly:true,dm:1.65},
  // Chapter III
  kerrin:{name:'ABBOT KERRIN',title:'The Frozen Penitent',w:22,h:52,hp:2600,shards:1500,dm:2},
  stag:{name:'THE RIMEHART STAG',title:'Who Followed the Hunt Home',w:60,h:46,hp:2600,shards:1600,dm:2.1},
- isolde:{name:'LADY ISOLDE',title:'The White Widow',w:18,h:46,hp:2800,shards:2000,dm:2.2},
+ isolde:{name:'LADY ISOLDE',title:'The White Widow',w:18,h:46,hp:2800,shards:2000,dm:2.2,phases:3},
  hroth:{name:'HROTH',title:'The Frost-Giant',w:44,h:84,hp:3000,shards:1700,dm:2},
  sentinel:{name:'THE HOLLOW SENTINEL',title:'Keeper of the Reliquary',w:22,h:54,hp:2700,shards:1700,dm:2.1}
 };
@@ -2706,7 +2712,8 @@ class Boss{
  hurtbox(){return this.alpha<0.5||this.kneel?null:this}
  hurt(dmg,dir,o={}){if(!this.active||this.dead||this.kneel)return 'none';this.hp-=dmg*(this.stunT>0?1.5:1);this.flash=.1;if(!o.noStagger)this.onHurt&&this.onHurt(dmg);
   if(this.hp<=0){this.hp=0;this.toKneel();return 'kill'}
-  if(this.phase===1&&this.hp<this.maxHp*.5){this.phase=2;this.spd=0.82;Music.intensity=2;if(SET.flash)G.white=Math.max(G.white,.45);G.slowT=Math.max(G.slowT,.35);G.addShake(8);this.onPhase2&&this.onPhase2()}return 'hit'}
+  if(this.D.phases===3&&this.phase===2&&this.hp<this.maxHp*.33){this.phase=3;this.spd=.72;Music.intensity=2;if(SET.flash)G.white=Math.max(G.white,.55);G.slowT=Math.max(G.slowT,.45);G.addShake(10);this.onPhase3&&this.onPhase3();return 'hit'}
+  if(this.phase===1&&this.hp<this.maxHp*(this.D.phases===3?.66:.5)){this.phase=2;this.spd=0.82;Music.intensity=2;if(SET.flash)G.white=Math.max(G.white,.45);G.slowT=Math.max(G.slowT,.35);G.addShake(8);this.onPhase2&&this.onPhase2()}return 'hit'}
  parried(){if(this.kneel||this.dead)return;this.end&&this.end();this.stunT=.9;this.flash=.15;this.vx=-this.face*60;G.ftxt.push({x:this.cx,y:this.y-8,text:'STAGGERED',t:0,c:'#ffcf8a'})}
  toKneel(){this.kneel=true;this.state='kneel';this.t=0;this.vx=0;this.stunT=0;this.burn=0;SFX.roar();G.addShake(10);G.slowT=.5;G.haz=[];G.proj=G.proj.filter(q=>q.friendly);
   for(const e of G.enemies)if(e.summon)e.dead=true;Music.set(null)}
@@ -2725,7 +2732,7 @@ class Boss{
   if(this.burn>0){this.burn-=dt;this.bt-=dt;if(this.bt<=0){this.bt=.5;this.hurt(5,0,{noStagger:1})}}
   if(!this.active){this.idle&&this.idle(dt);if(!this.D.fly){this.vy=Math.min(this.vy+GRAV*dt,MAXFALL);moveEntity(this,dt)}return}
   if(this.stunT>0){this.stunT-=dt;this.vx=approach(this.vx,0,600*dt)}
-  else if(G.player.dead){this.vx=approach(this.vx,0,500*dt)}else this.ai(dt);
+  else if(G.player.dead){this.vx=approach(this.vx,0,500*dt)}else{if(this.phase>2&&this.cool>0)this.cool-=dt*.6;this.ai(dt)}   // phase 3: less rest between moves
   if(!this.D.fly&&!this.noGrav)this.vy=Math.min(this.vy+GRAV*dt,MAXFALL);
   moveEntity(this,dt);const b=roomBounds(G.room);this.x=clamp(this.x,b.x+32,b.x+b.w-32-this.w)}
 }
@@ -2803,6 +2810,7 @@ blob([n[0]-5,n[1]-3,n[0]+4,n[1]-3,n[0]+3,n[1]+14,n[0]-8+sw,n[1]+38,n[0]-22+sw,n[
 
 // ---------- Mother Sallow ----------
 class Sallow extends Boss{
+ onPhase3(){SFX.lullaby();G.ftxt.push({x:this.cx,y:this.y-10,text:'Hush now, lamb. Hush.',t:0,c:'#d8b0ff'});this.go('tele')}
  perilous(s){return s==='roots'||s==='beam'||s==='lullaby'}
  constructor(...a){super(...a);this.noGrav=true;this.hits=[];this.hover=0}
  idle(dt){this.vy=0;this.y=this.homeY+Math.sin(this.anim*2)*3}
@@ -2811,7 +2819,9 @@ class Sallow extends Boss{
   const hoverY=fy-this.h-8+Math.sin(this.anim*2.2)*4;
   switch(this.state){
   case 'idle':case 'float':{this.face2();const tx=p.cx+(this.cx<p.cx?-1:1)*120;this.vx=approach(this.vx,clamp((tx-this.cx)*1.2,-70,70),200*dt);this.y=lerp(this.y,hoverY,.08);this.cool-=dt;
-   if(this.cool<=0){let o=['volley','roots','volley','tele'];if(G.enemies.filter(e=>!e.dead).length<2)o.push('crows');o.push('lullaby');if(this.phase>1)o.push('beam','volley');this.go(pick(o));this.vx=0}break}
+   if(this.cool<=0){let o=['volley','roots','volley','tele'];if(G.enemies.filter(e=>!e.dead).length<2)o.push('crows');o.push('lullaby');if(this.phase>1)o.push('beam','volley');if(this.phase>2)o.push('witching','witching');this.go(pick(o));this.vx=0}break}
+  case 'witching':this.vx=0;this.y=lerp(this.y,hoverY-24,.06);if(this.t<dt*1.5){SFX.lullaby();G.peril(this)}if(this.t>.7&&!this.cast){this.cast=1;const d=this.cx<b.x+b.w/2?1:-1,x0=d>0?b.x+40:b.x+b.w-64;
+    for(let i=0;i*28<b.w-80;i++)G.haz.push({kind:'root',x:x0+d*i*28,y:fy-42,w:24,h:42,warn:.55+i*.07,act:.35,t:0,dmg:20})}if(this.t>2.6){this.cast=0;this.end()}break;
   case 'volley':this.vx=0;this.face2();this.y=lerp(this.y,hoverY,.08);if(this.t<dt*1.5)SFX.magic();
    if(this.t>=.6*k&&!this.fired){this.fired=1;const n=this.phase>1?5:3,a0=Math.atan2(p.cy-(this.y+14),p.cx-this.cx);
     for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*0.2;G.proj.push({x:this.cx-3,y:this.y+12,w:6,h:6,vx:Math.cos(a)*165,vy:Math.sin(a)*165,g:0,dmg:15,life:3,friendly:false,kind:'thorn'})}}
@@ -2958,13 +2968,18 @@ class Gnasher extends Boss{
 // A towering Loyalist officer: horned crown great-helm, crimson crest and cape, tower shield, halberd, and a fist
 // closed around his oath-coal. Shield Wall blocks frontal hits (heavy attacks break through); three blocked hits earn a counter-charge.
 class Captain extends Boss{
+ onPhase3(){SFX.horn();G.ftxt.push({x:this.cx,y:this.y-10,text:'Banner up! The bridge holds!',t:0,c:'#ffb090'});this.volleyT=2}
+ // Last Stand: the bridge's crossbows keep firing on their own
+ tick3(dt){if(this.phase<3||!this.active||this.kneel)return;this.volleyT-=dt;if(this.volleyT<=0){this.volleyT=5;const b=roomBounds(G.room),p=G.player;SFX.horn();for(let i=0;i<4;i++){const x=clamp(p.cx+rand(-110,110),b.x+40,b.x+b.w-52);G.haz.push({kind:'bolt',x:x-4,y:floorY()-22,w:8,h:22,warn:.7+i*.15,act:.15,t:0,dmg:14})}}}
  perilous(s){return s==='bash'||s==='horn'||s==='brand'}
  hurt(dmg,dir,o={}){if(this.state==='wall'&&dir===-this.face&&!o.brk&&this.active&&!this.kneel){SFX.clang();this.flash=.05;this.walled=(this.walled||0)+1;
    Parts.burst(this.cx+this.face*16,this.cy-8,10,{c:['#fff0c0','#ffb060'],sp0:40,sp1:140,l0:.1,l1:.25});return 'block'}return super.hurt(dmg,dir,o)}
- ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room);
+ ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room);this.tick3(dt);
   switch(this.state){
   case 'idle':case 'walk':this.face2();this.vx=adx>60?this.face*(this.phase>1?72:58):0;this.cool-=dt;
-   if(this.cool<=0){const o=adx<80?['thrust','thrust','sweep','wall','bash']:['bash','horn','thrust','wall'];if(this.phase>1)o.push('brand','sweep');this.ci=0;this.go(pick(o));this.vx=0}break;
+   if(this.cool<=0){const o=adx<80?['thrust','thrust','sweep','wall','bash']:['bash','horn','thrust','wall'];if(this.phase>1)o.push('brand','sweep');if(this.phase>2)o.push('brandcharge','brandcharge');this.ci=0;this.go(pick(o));this.vx=0}break;
+  case 'brandcharge':if(this.t<.55*k){this.vx=0;if(this.t<dt*1.5){this.face2();SFX.roar();G.peril(this)}}else if(this.t<.55*k+.7){if(!this.sw){this.sw=1;SFX.heavy()}this.vx=this.face*300;this.strike(this.fhb(-4,-44,30,44),24,{unblock:true});
+    if(Math.random()<dt*16)G.haz.push({kind:'fire',x:this.cx-12,y:floorY()-12,w:24,h:12,warn:0,act:1.4,t:0,dmg:10,multi:1});if(this.hitWall)this.t=.55*k+.7}else{this.sw=0;this.vx=approach(this.vx,0,900*dt);if(this.t>.55*k+1.2){this.go('recover');this.rt=.4}}break;
   case 'thrust':{const n=this.phase>1?3:2,wd=(this.ci?.3:.48)*k;this.vx=approach(this.vx,0,700*dt);
    if(this.t<wd){if(this.t<dt*1.5)this.face2()}else if(this.t<wd+.14){if(!this.sw){this.sw=1;this.hitDone=false;SFX.thrust();this.vx=this.face*170}this.strike(this.fhb(0,-30,64,14),22)}
    else if(this.t>wd+.26){this.sw=0;this.ci++;if(this.ci>=n){this.go('recover');this.rt=.6}else this.t=0}break}
@@ -3120,12 +3135,15 @@ class Matron extends Boss{
 // Halvard's sister, keeper of Saltmere's lighthouse, and once the Prince's nurse. She took his ember "so the boy can find his way home",
 // and burns it in the great lamp. Half-blind from the light, she speaks to the lamp more than to you.
 class Elda extends Boss{
+ onPhase3(){SFX.boom();G.addShake(8);G.ftxt.push({x:this.cx,y:this.y-10,text:'Then let it all burn! He will see it from the sea!',t:0,c:'#ffe0a0'})}
  perilous(s){return s==='beam'||s==='flare'}
  ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room),fy=floorY();
   switch(this.state){
   case 'idle':case 'walk':this.face2();this.vx=adx>64?this.face*(this.phase>1?62:48):0;this.cool-=dt;
    if(this.cool<=0){const o=adx<80?['swing','swing','slam','flare']:['beam','slam','swing','wick'];if(this.phase>1)o.push('beam','flare');if(!this.called&&this.hp<this.maxHp*.7){this.called=1;o.length=0;o.push('call')}
-    this.ci=0;this.go(pick(o));this.vx=0}break;
+    if(this.phase>2)o.push('wildfire');this.ci=0;this.go(pick(o));this.vx=0}break;
+  case 'wildfire':this.vx=0;if(this.t<dt*1.5){SFX.rise();G.peril(this)}if(this.t>.8&&!this.thrown){this.thrown=1;SFX.fire();G.addShake(5);const safe=Math.floor(rand(0,4));
+    for(let i=0,x=b.x+36;x<b.x+b.w-60;i++,x+=26){if(i%5===safe)continue;G.haz.push({kind:'fire',x,y:fy-12,w:24,h:12,warn:.5,act:1.8,t:0,dmg:12,multi:1})}}if(this.t>2.4){this.thrown=0;this.go('recover');this.rt=.2}break;
   case 'swing':{const n=this.phase>1?3:2,wd=(this.ci?.3:.5)*k;this.vx=approach(this.vx,0,700*dt);
    if(this.t<wd){if(this.t<dt*1.5)this.face2()}else if(this.t<wd+.16){if(!this.sw){this.sw=1;this.hitDone=false;SFX.swing();this.vx=this.face*130}this.strike(this.fhb(-8,-48,62,40),22)}
    else if(this.t>wd+.3){this.sw=0;this.ci++;if(this.ci>=n){this.go('recover');this.rt=.55}else this.t=0}break}
@@ -3133,7 +3151,7 @@ class Elda extends Boss{
     for(let i=1;i<=3;i++)for(const d of[-1,1]){const x=this.cx+this.face*34+d*i*24-12;if(x>b.x+20&&x<b.x+b.w-40)G.haz.push({kind:'fire',x,y:fy-12,w:24,h:12,warn:.06*i,act:1.4,t:0,dmg:12,multi:1})}}
    else if(this.t>.75*k+.9){this.slammed=0;this.go('recover');this.rt=.5}break;
   // the lamp is raised and its beam sweeps the floor: roll through it
-  case 'beam':this.vx=0;if(this.t<dt*1.5)SFX.rise();if(this.t>.8&&!this.lit){this.lit=1;SFX.magic();const ds=this.phase>1?[-1,1]:[this.face];for(const d of ds)G.haz.push({kind:'lamp',x:this.cx-10,y:fy-64,w:20,h:64,vx:d*210,t:0,dmg:22})}
+  case 'beam':this.vx=0;if(this.t<dt*1.5)SFX.rise();if(this.t>.8&&!this.lit){this.lit=1;SFX.magic();const ds=this.phase>1?[-1,1]:[this.face];for(const d of ds)G.haz.push({kind:'lamp',x:this.cx-10,y:fy-64,w:20,h:64,vx:d*210,t:0,dmg:22});if(this.phase>2)for(const d of ds)G.haz.push({kind:'lamp',x:d>0?b.x+b.w-30:b.x+10,y:fy-64,w:20,h:64,vx:-d*190,t:-1.1,dmg:22})}
    if(this.t>2){this.lit=0;this.go('recover');this.rt=.3}break;
   // she unshutters the lamp: a blinding flare, then the heat
   case 'flare':this.vx=0;if(this.t>.95&&!this.flared){this.flared=1;SFX.boom();if(SET.flash)G.white=Math.max(G.white,.55);G.addShake(6);this.strike({x:this.cx-78,y:this.by-70,w:156,h:70},26,{unblock:true});
@@ -3350,12 +3368,14 @@ class Stag extends Boss{
 // ---------- Lady Isolde, the White Widow (silver and black) ----------
 // She was to marry the Prince. Since Corran she has kept vigil in Hallowmere's bell-tower in her wedding mourning. She knows you.
 class Isolde extends Boss{
+ onPhase3(){SFX.bell();G.ftxt.push({x:this.cx,y:this.y-10,text:'Then dance with me. One last time.',t:0,c:'#e8e8f0'})}
  perilous(s){return s==='knell'||s==='veil'}
  hurt(dmg,dir,o={}){if(this.state==='stance'&&this.active&&!this.kneel&&!o.proj){this.go('riposte');SFX.parry();G.ftxt.push({x:this.cx,y:this.y-8,text:'PARRIED',t:0,c:'#e8e8f0'});return 'block'}return super.hurt(dmg,dir,o)}
  ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room),fy=floorY();
   switch(this.state){
   case 'idle':case 'walk':this.face2();this.vx=adx>50?this.face*(this.phase>1?82:66):0;this.cool-=dt;
-   if(this.cool<=0){const o=adx<80?['flurry','flurry','stance','veil']:['lunge','lunge','veil','knell'];if(this.phase>1)o.push('knell','veil');this.ci=0;this.go(pick(o));this.vx=0}break;
+   if(this.cool<=0){const o=adx<80?['flurry','flurry','stance','veil']:['lunge','lunge','veil','knell'];if(this.phase>1)o.push('knell','veil');if(this.phase>2){o.push('danse','danse')}this.ci=0;this.go(pick(o));this.vx=0}break;
+  case 'danse':this.dance=3;this.go('veil');break;
   case 'flurry':{const n=this.phase>1?5:4,wd=(this.ci?.16:.38)*k;this.vx=approach(this.vx,0,800*dt);
    if(this.t<wd){if(this.t<dt*1.5)this.face2()}else if(this.t<wd+.1){if(!this.sw){this.sw=1;this.hitDone=false;SFX.thrust();this.vx=this.face*110}this.strike(this.fhb(0,-32,56,10),17)}
    else if(this.t>wd+.16){this.sw=0;this.ci++;if(this.ci>=n){this.go('recover');this.rt=.6}else this.t=0}break}
@@ -3365,7 +3385,7 @@ class Isolde extends Boss{
   case 'riposte':this.vx=0;if(this.t>.18&&this.t<.34){if(!this.sw){this.sw=1;SFX.swing();this.vx=this.face*160}this.strike(this.fhb(-6,-40,60,40),28,{unblock:true})}if(this.t>.8){this.sw=0;this.go('recover');this.rt=.4}break;
   // she is gone in a swirl of veil, and comes back behind you
   case 'veil':if(this.t<.4){this.vx=0;this.alpha=1-this.t/.4}else if(!this.moved){this.moved=1;const side=p.face>0?-1:1;this.x=clamp(p.cx+side*40-this.w/2,b.x+40,b.x+b.w-40-this.w);this.face2();SFX.magic()}
-   else if(this.t<.7){this.alpha=(this.t-.4)/.3}else if(this.t<.86){this.alpha=1;if(!this.sw){this.sw=1;SFX.swing()}this.strike(this.fhb(-8,-40,56,40),24)}else{this.sw=0;this.moved=0;this.alpha=1;this.go('recover');this.rt=.5}break;
+   else if(this.t<.7){this.alpha=(this.t-.4)/.3}else if(this.t<.86){this.alpha=1;if(!this.sw){this.sw=1;SFX.swing()}this.strike(this.fhb(-8,-40,56,40),24)}else{this.sw=0;this.moved=0;this.alpha=1;if(this.dance>1){this.dance--;this.go('veil')}else{this.dance=0;this.go('recover');this.rt=.5}}break;
   // the funeral bell: silver rings roll out from her
   case 'knell':this.vx=0;if(this.t>.6&&!this.rung){this.rung=1;SFX.bell();G.haz.push({kind:'ring',col:'b',x:this.cx,y:this.cy,r:6,spd:160,max:300,dmg:20,t:0});if(this.phase>1)G.haz.push({kind:'ring',col:'b',x:this.cx,y:this.cy,r:6,spd:120,max:300,dmg:20,t:-.35})}
    if(this.t>1.4){this.rung=0;this.go('recover');this.rt=.2}break;
@@ -3510,9 +3530,11 @@ const EXTRA_LORE={loft:[['loft_roll',6]],crypt:[['crypt_offering',9],['crypt_epi
  tower:[['tower_portrait',16]],belfry:[['belfry_bell',6]],well:[['well_toy',12]],kennels:[['kennel_collar',46]],pit:[['pit_bones',8]],fields1:[['fields_scarecrow',33],['fields_cart',52]],
  fields2:[['fields_pen',8],['loyalist_oath',22]],brann:[['brann_bell',6]],millroad:[['road_vanguard',7],['warden_mask',27],['road_sign',46]],mill:[['mill_loft',6],['mill_contract',28]],sallow:[['sallow_lullaby',6]],roadsend:[['road_boat',10]]};
 // Ember Sigils: each grants one talent point. [id, column, stand row] in that room.
-const EXTRA_ITEMS={well:[['sigil_well',14,2]],tower:[['sigil_tower',4,12]],fields2:[['sigil_rise',14,25]],millroad:[['sigil_road',37,8]],
+const EXTRA_ITEMS={well:[['sigil_well',14,2],['ore_well',6,5,'ore']],tower:[['sigil_tower',4,12],['ore_tower',10,3,'ore']],fields2:[['sigil_rise',14,25]],millroad:[['sigil_road',37,8]],
  chapel:[['sigil_chapel',30,8]],undercroft:[['sigil_under',27,7]],bridge:[['sigil_bridge',10,19]],
- fleet:[['sigil_fleet',11,2]],drowned:[['sigil_drowned',44,11]],stair:[['sigil_stair',2,16]]};
+ fleet:[['sigil_fleet',11,2],['ore_fleet',29,5,'ore']],drowned:[['sigil_drowned',44,11]],stair:[['sigil_stair',2,16]],
+ // Cinder Ore: three hidden in each chapter (and one from every boss), enough to fully reinforce about one weapon
+ catacombs:[['ore_cata',39,6,'ore']],belfry:[],docks:[['ore_docks',12,4,'ore']],harbour:[['ore_harbour',9,8,'ore']]};
 const NPCNAME={agna:'Sister Agna',captain:'Captain Garran',halvard:'Brother Halvard',maren:'Maren',tobin:'Tobin',dace:'Sergeant Dace',pell:'Pell the Peddler',wynn:'Corporal Wynn',brann:'Brann',ossian:'Ser Ossian',gnasher:''};
 // Each stage: [first conversation, repeat 1, repeat 2, ...]. Repeats cycle.
 const NPCTALK={
@@ -3631,11 +3653,32 @@ const ARMS=[
  {id:'fragment',name:'Ember Fragment',have:s=>Object.keys(s.items).some(k=>k.startsWith('frag')),desc:'A sliver of old fire, warm as a heartbeat. Each one found adds an Ember Draught.'},
  {id:'ascent',name:'Ember of Ascent',have:s=>s.hasDJ,desc:'Taken back from the Shepherd. Your legs remember a lightness you never learned.\nDouble jump.'},
  {id:'shadow',name:'Ember of Shadow',have:s=>s.hasDash,desc:'Taken back from the Witch. Shadow answers you like an old servant.\nAir dash, and pass through Shadow Veils.'},
- {id:'oathember',name:'Oath-Ember',have:s=>s.oathEmber,desc:'From the Bridge-Ward\'s fist. A coal that has been held so long it no longer knows how to go out.\nBlocking drains less stamina; every parry restores 12 stamina.'}];
+ {id:'oathember',name:'Oath-Ember',have:s=>s.oathEmber,desc:'From the Bridge-Ward\'s fist. A coal that has been held so long it no longer knows how to go out.\nBlocking drains less stamina; every parry restores 12 stamina.'},
+ {id:'hook',name:'Boarding Hook',have:s=>s.hasGrapple,desc:'Admiral Morrow\'s iron hook on its chain, still wet.\nGrapple: {grapple} near an iron ring hauls you to it.'},
+ {id:'breath',name:"Choir's Breath",have:s=>s.hasDive,desc:'Cold water-light from the drowned choir, held in the chest like a long note.\nDive: swim underwater. Hold {down} to go under.'},
+ {id:'grip',name:"Penitent's Grip",have:s=>s.hasClimb,desc:'The Abbot\'s frozen penance, given up to you. Your hands find holds in bare stone.\nWall climb: hold toward a wall in mid-air to cling; {jump} leaps off it.'},
+ {id:'rime',name:'Rimehart Ember',have:s=>s.hasShield,desc:'The fire from the white stag\'s antlers. It sits around you like a cloak.\nEmber shield: melts ice walls and turns the freezing wind.'},
+ {id:'lantern',name:'Lantern-Ember',have:s=>!!s.bosses.elda,desc:'A coal from the great lamp of Saltmere, still giving off a little light.'},
+ {id:'pearl',name:"Gullet's Pearl",have:s=>!!s.bosses.gullet,desc:'A pearl the size of a fist, with a spark caught inside it like a fly in amber.'},
+ {id:'satchel',name:"Smuggler's Satchel",have:s=>!!s.bosses.twins,desc:'Oiled leather, full of sealed letters with a horned crown on the wax. You have not opened them.'},
+ {id:'ore',name:'Cinder Ore',have:s=>s.ore>0||Object.values(s.wlv||{}).some(Boolean),desc:'Dark ore, warm to the touch. Every guardian leaves a piece of it behind; more lies hidden.\nReinforce a weapon with it at a shrine.'}];
+// Inventory sections: what each ARMS entry is filed under
+const INV_CAT={sword:'Weapons',greatsword:'Weapons',spear:'Weapons',shield:'Weapons',bow:'Tools',hook:'Tools',breath:'Embers',grip:'Tools',rime:'Embers',ascent:'Embers',shadow:'Embers',
+ oathember:'Keepsakes',lantern:'Keepsakes',pearl:'Keepsakes',satchel:'Keepsakes',draught:'Supplies',fragment:'Supplies',ore:'Supplies'};
+const INV_ORDER=['Weapons','Tools','Embers','Keepsakes','Supplies'];
+// Pell's wares. 'st' is the story stage (bosses of note beaten) at which he has it; each is sold once.
 const SHOP=[
- {id:'vessel',name:'Ember Vessel',desc:'+1 Ember Draught (healing charge)',cost:320},
- {id:'charm',name:'Ashen Charm',desc:'+15 max stamina',cost:380},
- {id:'whet',name:'Dawnsteel Whetstone',desc:'+12% damage with all weapons',cost:520}];
+ {id:'vessel',name:'Ember Vessel',desc:'+1 Ember Draught (healing charge)',cost:320,st:0},
+ {id:'charm',name:'Ashen Charm',desc:'+15 max stamina',cost:380,st:0},
+ {id:'whet',name:'Dawnsteel Whetstone',desc:'+12% damage with all weapons',cost:520,st:0},
+ {id:'ore1',name:'Cinder Ore',desc:'Reinforces a weapon at a shrine',cost:700,st:1,ore:1},
+ {id:'vessel2',name:'Grey Vessel',desc:'+1 Ember Draught',cost:1500,st:2},
+ {id:'charm2',name:'Saltmere Charm',desc:'+20 max stamina',cost:1300,st:2},
+ {id:'ore2',name:'Cinder Ore',desc:'Reinforces a weapon at a shrine',cost:1100,st:2,ore:1},
+ {id:'whet2',name:'Tidewrought Whetstone',desc:'+8% damage with all weapons',cost:2600,st:4},
+ {id:'ore3',name:'Cinder Ore',desc:'Reinforces a weapon at a shrine',cost:1800,st:4,ore:1},
+ {id:'vessel3',name:'Hallowmere Vessel',desc:'+1 Ember Draught',cost:3400,st:5},
+ {id:'ore4',name:'Cinder Ore',desc:'Reinforces a weapon at a shrine',cost:2600,st:5,ore:1}];
 const BOSSLINES={
  captain:{intro:[['Captain Garran','Halt. This bridge is closed, by order of the crown.'],['Captain Garran','Three years I have held it. No one leaves the March. No one comes in.'],['Captain Garran','He told me to hold it until he came back across. I will hold.']],
   kneel:[['Captain Garran','...You fight like the old guard did. Like the men who taught me.'],['Captain Garran','Finish it, or don\'t. The bridge is yours either way.']],
@@ -3662,25 +3705,30 @@ const REWARDS={
  captain:{name:'Oath-Ember',desc:'A coal from the Prince\'s fire, kept burning in a soldier\'s fist for three years. It will not go out.',gain:'OATH-EMBER: blocking drains less stamina, and every parry restores 12 stamina.',take:'+20 max HP, +8% damage',takeApply(s){s.bonusHp+=20;s.bonusDmg=(s.bonusDmg||0)+.08},apply(s){s.oathEmber=true}},
  brann:{name:'Ember of Ascent',desc:'Your legs remember a lightness you never learned.',gain:'DOUBLE JUMP: press Jump again in mid-air.',take:'+20 max HP',takeApply(s){s.bonusHp+=20},apply(s){s.hasDJ=true}},
  sallow:{name:'Ember of Shadow',desc:'Shadow answers you like an old servant.',gain:'SHADOW DASH: press Roll in mid-air. Dash or roll through Shadow Veils.',take:'+15 stamina, +8% damage',takeApply(s){s.bonusSt+=15;s.bonusDmg=(s.bonusDmg||0)+.08},apply(s){s.hasDash=true}},
- ossian:{name:'Tollbreaker',desc:'A greatsword forged from the cracked coronation bell. Slow and crushing. It breaks shields.',gain:'New weapon (Swap Weapon to change). Skill: Cinder Quake.',take:'+1 Ember Draught',takeApply(s){s.maxFlasks++;s.flasks=s.maxFlasks},apply(s){if(!s.weapons.includes('greatsword'))s.weapons.push('greatsword')}},
- gnasher:{name:'Houndfang',desc:'A spear carved from the great hound\'s fang. It still smells of its master.',gain:'New weapon (Swap Weapon to change). Long reach. Skill: Hound\'s Lunge.',take:'+25 max HP',takeApply(s){s.bonusHp+=25},apply(s){if(!s.weapons.includes('spear'))s.weapons.push('spear')}}
+ ossian:{name:'Tollbreaker',desc:'A greatsword forged from the cracked coronation bell. Slow and crushing. It breaks shields.',gain:'New weapon. Equip it from the Inventory ({map}). Skill: Cinder Quake.',take:'+1 Ember Draught',takeApply(s){s.maxFlasks++;s.flasks=s.maxFlasks},apply(s){if(!s.weapons.includes('greatsword'))s.weapons.push('greatsword')}},
+ gnasher:{name:'Houndfang',desc:'A spear carved from the great hound\'s fang. It still smells of its master.',gain:'New weapon. Equip it from the Inventory ({map}). Long reach. Skill: Hound\'s Lunge.',take:'+25 max HP',takeApply(s){s.bonusHp+=25},apply(s){if(!s.weapons.includes('spear'))s.weapons.push('spear')}}
 };
 const TALENTS=[
  {branch:'Oath',color:'#9ab4e0',items:[
   {id:'o1',name:'Steady Guard',desc:'Blocking costs 30% less stamina.'},
   {id:'o2',name:'Riposte',desc:'After a parry, your next attack deals +60% damage.'},
   {id:'o3',name:'Iron Will',desc:'+15% max health.'},
-  {id:'o4',name:'Bulwark',desc:'Wider parry window. Parries restore 8% health.'}]},
+  {id:'o4',name:'Bulwark',desc:'Wider parry window. Parries restore 8% health.'},
+  {id:'o5',name:'Unbroken',desc:'Once between rests, a killing blow leaves you standing on 1 health.'}]},
  {branch:'Cinder',color:'#ff9a4a',items:[
   {id:'c1',name:'Kindling',desc:'Gain 40% more Soul from hits.'},
   {id:'c2',name:'Burning Edge',desc:'Melee hits have a 20% chance to set foes alight.'},
   {id:'c3',name:'Hearthfire',desc:'Ember Draughts heal 25% more.'},
-  {id:'c4',name:'Ember Surge',desc:'Skills cost 30 Soul and hit 25% harder.'}]},
+  {id:'c4',name:'Ember Surge',desc:'Skills cost 30 Soul and hit 25% harder.'},
+  {id:'c5',name:'Pyre',desc:'Heavy attacks and plunges set foes alight. Burning foes take 15% more damage.'}]},
  {branch:'Hunt',color:'#8fd0a0',items:[
   {id:'h1',name:'Light Step',desc:'Rolls cost 30% less stamina and protect you longer.'},
   {id:'h2',name:'Quiver',desc:'The bow costs no stamina. Arrows deal +30% damage.'},
   {id:'h3',name:'Second Wind',desc:'Stamina recovers 25% faster.'},
-  {id:'h4',name:'Shadowstep',desc:'Rolling through an attack makes your next attack deal +50%.'}]}];
+  {id:'h4',name:'Shadowstep',desc:'Rolling through an attack makes your next attack deal +50%.'},
+  {id:'h5',name:'Predator',desc:'Rolling through an attack restores 15 stamina, and your next roll is free.'}]}];
+// Talent point cost by tier: the first two cost 1, the next two 2, the capstone 3. 27 points buy everything; the game has fewer.
+const TALENT_COST=[1,1,2,2,3];
 const INTRO=['The March of Elmorra was a land of wheat and bells.','Then Prince Varek came with fire and iron, and the March burned.','For three years his war devoured the land. His Loyalists razed the villages. His witches woke the dead.','At last a hero rose. Aldren of the Dawnguard: the Dawnblade.',
  'On the walls of Corran, the Dawnblade and the Prince met at last. Steel rang. Fire rose. Both of them fell into the smoke.','Neither was ever found.','Now the Prince\'s creatures hold the March, each guarding a stolen flame. And the people whisper that the hero will return.','Deep beneath the ash, in a tomb with no name, a knight wakes.'];
 const WAKE=['You wake in the dark. You do not remember your name. You do not remember dying.','Only a fire in your chest, like a coal that refuses to go out. And one certainty: you have unfinished business.'];
@@ -3732,7 +3780,7 @@ Object.assign(LORE,{
 Object.assign(LORE_META,{strand_boots:['Bootprints in the Sand','posts'],strand_orders:['Sealed Orders','note'],salt_notice:['Harbour Notice','sign'],docks_ledger:["Harbourmaster's Ledger",'book'],fleet_log:["Admiral's Log",'book'],cliff_cairn:["Sailors' Cairn",'tablet'],
  nave_relic:['The Hearth-Lamp','tablet'],nave_hymn:['The Coronation Hymn','book'],loft_roll:['Choir Roll','note'],drowned_font:['Drowned Font','tablet'],tide_letters:["Smuggler's Satchel",'note'],grotto_tally:['Tally Marks','tablet'],harbour_bell:['The Harbour Bell','smallbell'],
  seagate_chain:['Sea-Gate Winch','sign'],stair_marks:['Height Marks','tablet'],lamp_log:["Keeper's Log",'book'],halvard_letter:["Halvard's Letter",'note']});
-Object.assign(NPCNAME,{tobin_c:'Tobin',tobin_l:'Tobin',agna_c:'Sister Agna',captain_c:'Captain Garran',ossian_c:'Ser Ossian',gnasher_c:'',morrow:'Admiral Morrow',matron:'The Choir Matron',elda:'Saint Elda',twins:'Ness'});
+Object.assign(NPCNAME,{pell_c:'Pell the Peddler',tobin_c:'Tobin',tobin_l:'Tobin',agna_c:'Sister Agna',captain_c:'Captain Garran',ossian_c:'Ser Ossian',gnasher_c:'',morrow:'Admiral Morrow',matron:'The Choir Matron',elda:'Saint Elda',twins:'Ness'});
 // Chapter II NPCs start counting stages from 2 (the end of Chapter I): see NPCOFF in 60_game.js
 Object.assign(NPCTALK,{
  tobin_c:[[["You found me! I hid in a fish barrel all the way from Wenhollow. Don't tell Mama.","Brother Halvard gave me a letter for his sister. She keeps the lighthouse at the end of the coast. I said I'd deliver it. Heroes deliver letters, right?","The soldiers here are scared of you. I saw one drop his spear. Why would the Dawnguard be scared of the Dawnblade?"],
@@ -3743,6 +3791,7 @@ Object.assign(NPCTALK,{
    ["Every spark goes home, the Hearth says. I have stood here all morning listening. None of them are going home."]],
   [["The children's sparks... I felt them go. Into you. Not home. Into you.","I have been thinking about what that means. I do not like any of my thoughts.","When this is over, will you give one back? Just one. So I know it can be done."],["The sea is very quiet now. I had forgotten it could be."]],
   [["You carry so many now. You are the loudest thing on this coast.","There was a night like this once. The old king brought his son down to the Hearth, and the boy's spark was so loud I had to sit down.","I am an old woman. I am probably wrong."],["Remember what I asked. One spark. Give one back."]]],
+ pell_c:[[["Saltmere! Wet, cold, half of it underwater, and every one of them needs a whetstone. I came by cart. The cart did not.","Same wares as ever, and some new. Ore's dear on the coast. Everything's dear on the coast."],["You're still alive. Good for business."],["The soldiers here pay in Dawnguard silver. I'd rather have Ash, frankly. Ash doesn't remember who it belonged to."]]],
  captain_c:[[["You. I left the bridge. A bridge is only a road with a wall around it, I found.","I came to see what the Prince was keeping us from. It's only the sea. All that, for the sea."],
    ["The Dawnguard here won't speak to me. They won't speak to you either, I notice. They watch you like a fire they can't put out."]]],
  ossian_c:[[["I came to hear the choir. Thirty years ago it sang for the coronation. I stood at the back in my new armour.","The boy did not look at the crowd once. Only at the bell. As if he were counting."],["Seventeen strokes. Seventeen verses. He was so very tired, even then."]]],
@@ -3838,7 +3887,7 @@ const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[]
 // Red "!" over an attacker: the move it is starting cannot be blocked. Roll.
 G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
 G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
-function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,oathEmber:false,hasDJ:false,hasDash:false,hasGrapple:false,hasDive:false,hasClimb:false,hasShield:false,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
+function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,oathEmber:false,hasDJ:false,hasDash:false,hasGrapple:false,hasDive:false,hasClimb:false,hasShield:false,ore:0,wlv:{},hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
  weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0}}
 function readMeta(){try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(e){return{}}}
 function writeMeta(m){try{localStorage.setItem(META_KEY,JSON.stringify(m))}catch(e){}}
@@ -3884,7 +3933,7 @@ function camUpdate(dt,snap){const p=G.player,r=G.room;const rx=r.ox*TILE,ry=r.oy
  tx=rw<=VW?rx+(rw-VW)/2:clamp(tx,rx,rx+rw-VW);ty=rh<=VH?ry+(rh-VH)/2:clamp(ty,ry,ry+rh-VH);
  if(snap){G.cam.x=tx;G.cam.y=ty;G.cam._x=tx;G.cam._y=ty}else{G.cam.x+=(tx-G.cam.x)*(1-Math.exp(-dt*9));G.cam.y+=(ty-G.cam.y)*(1-Math.exp(-dt*(p.vy>250?12:7)))}}
 
-G.dealHit=(t,dmg,dir,o,sx)=>{o=o||{};const res=t.hurt(dmg,dir,o);if(res==='block'){SFX.clang();G.hitstop=.04;return}if(res==='none')return;
+G.dealHit=(t,dmg,dir,o,sx)=>{o=o||{};if(T('c5')&&t.burn>0)dmg*=1.15;const res=t.hurt(dmg,dir,o);if(T('c5')&&o.heavy&&res!=='kill'&&res!=='block'&&res!=='none'){t.burn=3;t.bt=.5}if(res==='block'){SFX.clang();G.hitstop=.04;return}if(res==='none')return;
  const p=G.player;p.soul=Math.min(100,p.soul+(o.proj?3:(o.brk?11:7))*(T('c1')?1.4:1));SFX.hit();if(o.heavy)SFX.heavy();G.hitstop=Math.max(G.hitstop,o.heavy?.1:o.brk?.08:.05);G.addShake(o.heavy?5:o.brk?4:2);
  if(!o.proj&&T('c2')&&Math.random()<.2&&res!=='kill'){t.burn=3;t.bt=.5}
  G.fx.push({x:t.cx-dir*Math.min(10,t.w*.35),y:t.cy-3,t:0,big:!!(o.heavy||o.brk),dir});if(o.heavy&&t.maxHp>=500&&SET.flash)G.white=Math.max(G.white,.22);
@@ -3912,10 +3961,10 @@ function MercyMenu(b){const Rw=REWARDS[b.id];return Menu('Their flame is yours',
  {label:'Take the flame',sub:`Full power: ${Rw.take}`,act:()=>{closeUI();b.take()}},
  {label:'Spare them',sub:'They live. Your choice will be remembered.',act:()=>{closeUI();b.spare()}}],{sub:true,w:640,noBack:true,header:()=>'What remains of their fire waits for your hand.'})}
 G.onBossDefeated=(b,choice)=>{const s=G.save,Rw=REWARDS[b.id];s.bosses[b.id]=true;s.seen[b.id]=1;s.mercy[b.id]=choice;G.room.fight=false;G.boss=null;
- G.addShards(choice==='take'?b.D.shards:Math.round(b.D.shards*.5),b.cx,b.cy);Rw.apply(s);if(choice==='take')Rw.takeApply(s);saveGame();
+ G.addShards(choice==='take'?b.D.shards:Math.round(b.D.shards*.5),b.cx,b.cy);Rw.apply(s);s.ore=(s.ore||0)+1;if(choice==='take')Rw.takeApply(s);saveGame();
  if(choice==='spare'&&!NO_NPC.includes(b.id)){const nb=makeBoss(b.id,G.room.bossPos.x,G.room.bossPos.y);nb.kneel=!STANDING.includes(b.id);G.objs.push({kind:'npc',id:b.id,x:G.room.bossPos.x,y:G.room.bossPos.y,boss:nb})}
  G.white=.6;SFX.pickup();Parts.burst(G.player.cx,G.player.cy,40,{c:['#ffd080','#ff8a2a','#fff0c0'],sp0:30,sp1:140,l0:.4,l1:1.1,keep:1});
- const pop=Object.assign({},Rw,{gain:fmtBinds(Rw.gain)+(choice==='take'?'\n'+Rw.take:'')});
+ const pop=Object.assign({},Rw,{gain:fmtBinds(Rw.gain)+(choice==='take'?'\n'+Rw.take:'')+'\n+1 Cinder Ore'});
  openUI(Dialog(BOSSLINES[b.id][choice],()=>openUI(Popup(pop,()=>{Music.set(AREAS[G.room.area].music);G.card={big:choice==='take'?'FLAME RECLAIMED':'MERCY SHOWN',t:0};
   if(b.id==='sallow')openUI(Cutscene(VISION,()=>openUI(Cutscene(chapterEnd(),()=>Music.set(AREAS[G.room.area].music))),{music:'vision',white:true}));
   if(b.id==='elda')openUI(Cutscene(VISION2,()=>openUI(Cutscene(chapterEnd2(),()=>Music.set(AREAS[G.room.area].music))),{music:'vision',white:true}))}))))};
@@ -3923,7 +3972,7 @@ function respawn(){const s=G.save,p=G.player;s.deaths++;let ex=p.cx,ey=p.by;if(p
  if(!SET.keepAsh){s.echo={room:G.room.id,x:ex,y:ey,n:s.shards};s.shards=0;s.lockedHeal=true}s.killed={};s.flasks=effMaxFlasks();
  const r=ROOMS[s.shrine.room]||ROOMS.crypt,sh=r.shrine||r.start;saveGame();unsealArenas();G.boss=null;G.player=new Player(sh.x+16,sh.y);G.room=null;enterRoom(r,true);camUpdate(1,true);G.fade=1;
  if(!s.flags.echoTip){s.flags.echoTip=1;G.tip={text:'Your Ash Shards and one Ember Draught lie where you fell. Reclaim them before you fall again.',t:0}}}
-function rest(){Music.sting('rest');const s=G.save,p=G.player;p.hp=p.maxHp();p.hpGhost=p.hp;p.st=p.maxSt();s.flasks=effMaxFlasks();s.killed={};s.shrine={room:G.room.id};SFX.shrine();if(SET.flash)G.white=.45;
+function rest(){Music.sting('rest');const s=G.save,p=G.player;s.flags.unbroken=0;p.hp=p.maxHp();p.hpGhost=p.hp;p.st=p.maxSt();s.flasks=effMaxFlasks();s.killed={};s.shrine={room:G.room.id};SFX.shrine();if(SET.flash)G.white=.45;
  enterRoom(G.room,true);saveGame();Parts.burst(G.room.shrine.x,G.room.shrine.y-24,30,{c:['#ffd080','#ff8a2a','#fff0c0'],sp0:20,sp1:80,g:-40,l0:.5,l1:1.2,keep:1});openUI(ShrineMenu())}
 // Story stage: Chapter I's two great bosses, then Chapter II's three. Chapter II NPCs start counting at 2 (NPCOFF).
 function stage(){const s=G.save;return(s.bosses.brann?1:0)+(s.bosses.sallow?1:0)+(s.bosses.morrow?1:0)+(s.bosses.matron?1:0)+(s.bosses.elda?1:0)}
@@ -3937,7 +3986,7 @@ const NPC_BOSS={captain_c:'captain',ossian_c:'ossian',gnasher_c:'gnasher'};
 function talk(id){const s=G.save;
  if(id==='wynn'&&s.flags.wynn)return openUI(Dialog([N('Corporal Wynn is gone. His hand still grips a dented shield painted with a rising sun.')]));
  const sets=id==='tobin_l'?TOBIN_AFTER[s.mercy.elda||'spare']:NPCTALK[id],st=sets[Math.min(Math.max(0,stage()-(NPCOFF[id]||0)),sets.length-1)],key=id+stage(),n=s.talk[key]||0,lines=n===0||st.length===1?st[0]:st[1+(n-1)%(st.length-1)];s.talk[key]=n+1;s.met[id]=1;
- openUI(Dialog(lines.map(t=>[NPCNAME[id],t]),()=>{if(id==='pell')openUI(ShopMenu());if(id==='wynn'){s.flags.wynn=1;saveGame()}}))}
+ openUI(Dialog(lines.map(t=>[NPCNAME[id],t]),()=>{if(id==='pell'||id==='pell_c')openUI(ShopMenu());if(id==='wynn'){s.flags.wynn=1;saveGame()}}))}
 function interact(o){if(o.kind==='shrine')rest();else if(o.kind==='npc')talk(o.id);else if(o.kind==='lore'){const first=!G.save.lore[o.id];
   if(o.id==='nave_relic'){const p=G.player;p.hp=Math.max(1,p.hp-8);p.flash=.2;SFX.fire();G.addShake(3);Parts.burst(p.cx+p.face*6,p.cy-4,14,{c:['#ffd080','#ff8a2a','#fff0c0'],sp0:20,sp1:80,l0:.2,l1:.5})}G.save.lore[o.id]=1;openUI(Dialog(LORE[o.id].map(t=>['',t]),()=>{if(first){G.ftxt.push({x:o.x,y:o.y-30,text:'Added to Journal',t:0,c:'#c8b890'})}}))}}
 function touchObj(o){const s=G.save;
@@ -3946,6 +3995,7 @@ function touchObj(o){const s=G.save;
  else if(o.kind==='item'){o.gone=true;s.items[o.id]=true;SFX.pickup();
   if(o.type==='fragment'){s.maxFlasks++;s.flasks++;openUI(Popup({name:'Ember Fragment',desc:'A sliver of old fire, warm as a heartbeat.',gain:'+1 Ember Draught (healing charge)'}))}
   else if(o.type==='sigil'){s.tp++;openUI(Popup({name:'Ember Sigil',desc:'A rune of old fire, burned into stone. Touching it, you remember a way of fighting you never learned.',gain:'+1 Talent point'}))}
+  else if(o.type==='ore'){s.ore=(s.ore||0)+1;openUI(Popup({name:'Cinder Ore',desc:'A lump of dark ore, still warm, as if it had been near the Prince\'s fire.',gain:'+1 Cinder Ore. Reinforce a weapon with it at a shrine.'}))}
   else if(o.type==='ashes'){G.addShards(o.n||200,o.x,o.y-10);openUI(Popup({name:'Pouch of Ash',desc:o.desc||'A soldier\'s savings, kept for after the war.',gain:`+${o.n||200} Ash Shards`}))}
   else if(o.type==='bow'){s.hasBow=true;openUI(Popup({name:"Hunter's Bow",desc:'A Dawnguard longbow, its string still taut. Its owner did not need it any more.',gain:fmtBinds('Fire arrows with {bow}. Costs a little stamina.')}))}saveGame()}}
 function chapterEnd2(){const s=G.save,sp=Object.values(s.mercy).filter(v=>v==='spare').length,left=['twins','gullet'].filter(b=>!s.bosses[b]).length;
@@ -3987,32 +4037,39 @@ function Menu(title,items,o={}){return{sel:0,t:0,update(dt){this.t+=dt;const its
   its.forEach((it,i)=>{const yy=y+(o.header?110:96)+i*rowH,s=i===this.sel;hit(x+16,yy-24,w-32,rowH-4,i);if(s){uiRect(x+16,yy-24,w-32,rowH-6,'rgba(232,168,96,.14)');txt('◆',x+32,yy,{c:'#ffb45e'})}
    txt(it.label,x+54,yy,{c:it.dis?'#6a5f58':(s?'#fff0d8':'#cfc2b0')});if(it.right)txt(it.right,x+w-32,yy,{align:'right',c:it.dis?'#6a5f58':'#ffcf8a'});if(o.sub&&it.sub)txt(it.sub,x+54,yy+20,{c:'#8a7a6a'})});
   if(o.footer)txt(o.footer(),UW/2,y+h-22,{align:'center',c:'#8a7a6a'})}}}
-function lvCost(){return 60+G.save.level*35}
-function ShrineMenu(){const s=G.save;return Menu('Ember Shrine',()=>[{label:'Level Up',act:()=>openUI(LevelMenu())},{label:'Talents',right:s.tp?`${s.tp} point${s.tp>1?'s':''}`:'',act:()=>openUI(TalentUI(()=>openUI(ShrineMenu())))},
- {label:'Reset Talents',right:Object.keys(s.talents).length?'Free':'',dis:!Object.keys(s.talents).length,act:()=>{const n=Object.keys(s.talents).length;s.tp+=n;s.talents={};const p=G.player;p.hp=Math.min(p.hp,p.maxHp());saveGame();SFX.shrine();
+// Level costs climb steeply (about 2,600 Ash to reach 10, 9,400 to 20, 22,000 to 30), so later levels are earned
+function lvCost(){const L=G.save.level;return Math.round(60+30*L+1.6*L*L)}
+function ShrineMenu(){const s=G.save;return Menu('Ember Shrine',()=>[{label:'Level Up',act:()=>openUI(LevelMenu())},{label:'Reinforce Weapons',right:s.ore?`${s.ore} ore`:'',act:()=>openUI(ForgeMenu())},{label:'Talents',right:s.tp?`${s.tp} point${s.tp>1?'s':''}`:'',act:()=>openUI(TalentUI(()=>openUI(ShrineMenu())))},
+ {label:'Reset Talents',right:Object.keys(s.talents).length?'Free':'',dis:!Object.keys(s.talents).length,act:()=>{const n=talentSpent();s.tp+=n;s.talents={};const p=G.player;p.hp=Math.min(p.hp,p.maxHp());saveGame();SFX.shrine();
   openUI(Popup({name:'Talents Reset',desc:'The shrine-fire takes back what it taught you, and waits to teach it again.',gain:`${n} talent point${n===1?'':'s'} returned`},()=>openUI(ShrineMenu())))}},{label:'Leave',act:()=>closeUI()}],{header:()=>'Health restored. Draughts refilled. The dead stir again.',w:560})}
+// Reinforce a weapon with Cinder Ore: level n costs n ore and 150*n Ash; each level is +6% damage with that weapon.
+function ForgeMenu(){const s=G.save;return Menu('Reinforce',()=>s.weapons.map(w=>{const n=wlv(s,w),max=n>=WLV_MAX,ore=n+1,ash=150*(n+1),no=s.ore<ore||s.shards<ash;
+  return{label:`${WEAPONS[w].name}  +${n}`,sub:max?'Fully reinforced':`To +${n+1}: ${ore} Cinder Ore, ${ash} Ash  ·  damage x${(1+WLV_DMG*(n+1)).toFixed(2)}`,right:max?'Max':'',dis:max||no,
+   act:()=>{s.ore-=ore;s.shards-=ash;s.wlv=s.wlv||{};s.wlv[w]=n+1;SFX.shrine();saveGame();G.ftxt.push({x:G.player.cx,y:G.player.y-10,text:WEAPONS[w].name+' +'+(n+1),t:0,c:'#ffcf8a'})}}}).concat([{label:'Back',act:()=>openUI(ShrineMenu())}]),
+  {sub:true,w:640,header:()=>`Cinder Ore ${s.ore}  ·  Ash Shards ${s.shards}`,onBack:()=>openUI(ShrineMenu())})}
 function LevelMenu(){const s=G.save,buy=k=>{const c=lvCost();if(s.shards<c){SFX.no();return}s.shards-=c;s[k]++;s.level++;const p=G.player;p.hp=p.maxHp();p.st=p.maxSt();saveGame();G.ftxt.push({x:p.cx,y:p.y-10,text:'LEVEL '+s.level,t:0,c:'#ffcf8a'})};
  return Menu('Strengthen',()=>{const c=lvCost(),no=s.shards<c;return[
-  {label:`Vitality  ${s.vit}`,sub:'+12 max health',right:`${c}`,dis:no,act:()=>buy('vit')},
-  {label:`Endurance  ${s.end}`,sub:'+8 max stamina',right:`${c}`,dis:no,act:()=>buy('end')},
-  {label:`Might  ${s.might}`,sub:'+8% damage',right:`${c}`,dis:no,act:()=>buy('might')},
+  {label:`Vitality  ${s.vit}`,sub:`+${vitHP(s.vit+1)-vitHP(s.vit)} max health`,right:`${c}`,dis:no,act:()=>buy('vit')},
+  {label:`Endurance  ${s.end}`,sub:`+${endSt(s.end+1)-endSt(s.end)} max stamina`,right:`${c}`,dis:no,act:()=>buy('end')},
+  {label:`Might  ${s.might}`,sub:`+${Math.round((mightDmg(s.might+1)-mightDmg(s.might))*100)}% damage`,right:`${c}`,dis:no,act:()=>buy('might')},
   {label:'Back',act:()=>openUI(ShrineMenu())}]},{sub:true,w:540,header:()=>`Level ${s.level}  ·  Ash Shards ${s.shards}`,onBack:()=>openUI(ShrineMenu())})}
-function ShopMenu(){const s=G.save;return Menu("Pell's Wares",()=>SHOP.map(it=>{const sold=s.bought[it.id];return{label:it.name,sub:it.desc,right:sold?'Sold':`${it.cost}`,dis:sold||s.shards<it.cost,act:()=>{
-  s.shards-=it.cost;s.bought[it.id]=1;if(it.id==='vessel'){s.maxFlasks++;s.flasks++}if(it.id==='charm')s.bonusSt+=15;saveGame()}}}).concat([{label:'Leave',act:()=>closeUI()}]),{sub:true,w:560,header:()=>`Ash Shards: ${s.shards}`})}
-function TalentUI(back,emb){const s=G.save;return{c:0,r:0,update(){if(Input.menu.left){this.c=(this.c+2)%3;SFX.menu()}if(Input.menu.right){this.c=(this.c+1)%3;SFX.menu()}if(Input.menu.up){this.r=(this.r+3)%4;SFX.menu()}if(Input.menu.down){this.r=(this.r+1)%4;SFX.menu()}
+function ShopMenu(){const s=G.save;return Menu("Pell's Wares",()=>SHOP.filter(it=>stage()>=it.st).map(it=>{const sold=s.bought[it.id];return{label:it.name,sub:it.desc,right:sold?'Sold':`${it.cost}`,dis:sold||s.shards<it.cost,act:()=>{
+  s.shards-=it.cost;s.bought[it.id]=1;if(it.id.startsWith('vessel')){s.maxFlasks++;s.flasks++}if(it.id==='charm')s.bonusSt+=15;if(it.id==='charm2')s.bonusSt+=20;if(it.ore)s.ore++;saveGame()}}}).concat([{label:'Leave',act:()=>closeUI()}]),{sub:true,w:600,header:()=>`Ash Shards: ${s.shards}`})}
+function talentSpent(){const s=G.save;let n=0;for(const B of TALENTS)B.items.forEach((it,r)=>{if(s.talents[it.id])n+=TALENT_COST[r]});return n}
+function TalentUI(back,emb){const s=G.save,NR=TALENT_COST.length;return{c:0,r:0,update(){if(Input.menu.left){this.c=(this.c+2)%3;SFX.menu()}if(Input.menu.right){this.c=(this.c+1)%3;SFX.menu()}if(Input.menu.up){this.r=(this.r+NR-1)%NR;SFX.menu()}if(Input.menu.down){this.r=(this.r+1)%NR;SFX.menu()}
   const h=hover();if(h&&h.t&&Input.mouse.moved){this.c=h.c;this.r=h.r}
   if(Input.menu.ok||(Input.mouse.click&&h&&h.t)){const it=TALENTS[this.c].items[this.r],prev=this.r===0||s.talents[TALENTS[this.c].items[this.r-1].id];
-   if(s.talents[it.id])SFX.no();else if(!prev||s.tp<1)SFX.no();else{s.talents[it.id]=true;s.tp--;SFX.ok();if(it.id==='o3'){G.player.hp=G.player.maxHp()}saveGame()}}
+   const cost=TALENT_COST[this.r];if(s.talents[it.id])SFX.no();else if(!prev||s.tp<cost)SFX.no();else{s.talents[it.id]=true;s.tp-=cost;SFX.ok();if(it.id==='o3'){G.player.hp=G.player.maxHp()}saveGame()}}
   else if(Input.back()){closeUI();back&&back()}},
  draw(){const w=Math.min(900,UW-60),x=UW/2-w/2;if(!emb){uiRect(0,0,UW,UH,'rgba(0,0,0,.65)');panel(x,30,w,480,.96);txt('Talents',UW/2,76,{size:26,align:'center',w:700,c:'#ffcf8a'})}
   txt(`Points: ${s.tp}`,UW/2,100,{align:'center',c:'#a89880'});const cw=(w-60)/3;
   TALENTS.forEach((B,c)=>{const bx=x+30+c*cw;txt(B.branch,bx+cw/2,138,{size:24,align:'center',c:B.color,w:700});
-   B.items.forEach((it,r)=>{const by=160+r*62,own=s.talents[it.id],avail=!own&&(r===0||s.talents[B.items[r-1].id]),sel=c===this.c&&r===this.r;hit(bx+8,by,cw-16,52,{t:1,c,r});
-    uiRect(bx+8,by,cw-16,52,own?'rgba(232,168,96,.22)':sel?'rgba(255,255,255,.08)':'rgba(255,255,255,.03)');if(sel){ctx.save();uiT();ctx.strokeStyle='#ffcf8a';ctx.lineWidth=2;ctx.strokeRect(bx+8,by,cw-16,52);ctx.restore()}
-    if(r<3)uiRect(bx+cw/2-1,by+52,2,10,own?B.color:'#3a3230');
-    txt(it.name,bx+cw/2,by+32,{align:'center',c:own?'#ffe0b0':avail?'#eadfcf':'#6a5f58'});if(own)txt('✓',bx+cw-30,by+32,{c:B.color})})});
+   B.items.forEach((it,r)=>{const by=152+r*52,own=s.talents[it.id],avail=!own&&(r===0||s.talents[B.items[r-1].id]),sel=c===this.c&&r===this.r;hit(bx+8,by,cw-16,42,{t:1,c,r});
+    uiRect(bx+8,by,cw-16,42,own?'rgba(232,168,96,.22)':sel?'rgba(255,255,255,.08)':'rgba(255,255,255,.03)');if(sel){ctx.save();uiT();ctx.strokeStyle='#ffcf8a';ctx.lineWidth=2;ctx.strokeRect(bx+8,by,cw-16,42);ctx.restore()}
+    if(r<NR-1)uiRect(bx+cw/2-1,by+42,2,10,own?B.color:'#3a3230');
+    txt(it.name,bx+cw/2,by+27,{align:'center',c:own?'#ffe0b0':avail?'#eadfcf':'#6a5f58'});if(own)txt('✓',bx+cw-30,by+27,{c:B.color});else txt('◆'.repeat(TALENT_COST[r]),bx+18,by+27,{c:avail&&s.tp>=TALENT_COST[r]?'#9ab4e0':'#4a4450'})})});
   const it=TALENTS[this.c].items[this.r];txt(it.desc,UW/2,436,{align:'center',c:'#eadfcf'});
-  const own=s.talents[it.id],prev=this.r===0||s.talents[TALENTS[this.c].items[this.r-1].id];txt(own?'Learned':!prev?'Learn the talent above it first':s.tp<1?'No points left. Ember Sigils hidden around the March grant them.':'Confirm to learn',UW/2,466,{align:'center',c:'#8a7a6a'});
+  const own=s.talents[it.id],prev=this.r===0||s.talents[TALENTS[this.c].items[this.r-1].id];const cost=TALENT_COST[this.r];txt(own?'Learned':!prev?'Learn the talent above it first':s.tp<cost?`Needs ${cost} point${cost>1?'s':''}. Ember Sigils hidden in the world grant them.`:`Confirm to learn (${cost} point${cost>1?'s':''})`,UW/2,466,{align:'center',c:'#8a7a6a'});
   if(!emb)txt('Back',UW/2,494,{align:'center',c:'#6a5a4a'})}}}
 function PauseMenu(){const its=()=>{const a=[{label:'Resume',act:()=>closeUI()},{label:'Options',act:()=>openUI(OptionsUI(()=>openUI(PauseMenu())))},
  {label:'Quit to title',act:()=>{saveGame();closeUI();G.state='title';Title.sel=0;Music.set('title')}}];if(DESKTOP)a.push({label:'Quit to desktop',act:()=>{saveGame();DESKTOP.quit()}});return a};
@@ -4034,7 +4091,27 @@ function MapUI(){const s=G.save;return{update(){if(Input.pressed.map||Input.back
   txt('◆ Shrine    ☠ Guardian    ✕ Fallen    ◆ Your lost shards',UW/2,510,{align:'center',c:'#8a7a6a'})}}}
 
 // ---------- Field menu: Map, Talents and Journal in one screen. Q/E or the shoulder buttons switch sections. ----------
-const FIELD_TABS=[['Map',()=>MapUI()],['Talents',()=>TalentUI(null,true)],['Journal',()=>JournalUI(null)]];
+const FIELD_TABS=[['Inventory',()=>InventoryUI()],['Map',()=>MapUI()],['Talents',()=>TalentUI(null,true)],['Journal',()=>JournalUI(null)]];
+// ---------- Inventory: equip weapons, and see every tool, ember, keepsake and supply you carry ----------
+function invEntries(){const s=G.save,L=[];for(const cat of INV_ORDER)for(const a of ARMS){if(INV_CAT[a.id]!==cat||!a.have(s))continue;const W=WEAPONS[a.id];
+  let sub='',body=fmtBinds(a.desc);if(W){const n=wlv(s,a.id);sub=(s.weapon===a.id?'Equipped':'Confirm to equip')+(n?`  ·  Reinforced +${n}`:'');body+=`\n\nDamage x${(1+WLV_DMG*n).toFixed(2)} from reinforcement.`}
+  if(a.id==='draught')sub=`${s.flasks} / ${effMaxFlasks()}`;if(a.id==='ore')sub=`${s.ore||0} carried`;L.push({cat,id:a.id,name:a.name+(W&&wlv(s,a.id)?' +'+wlv(s,a.id):''),sub,body,equip:!!W,on:s.weapon===a.id})}
+ L.push({cat:'Supplies',id:'ash',name:'Ash Shards',sub:`${s.shards}`,body:'What is left of the fire in everything you have put down. Spend it at a shrine to grow stronger, or with Pell.'});return L}
+function InventoryUI(){const s=G.save;return{sel:0,update(){const L=invEntries(),M=Input.menu,h=hover();if(this.sel>=L.length)this.sel=0;
+  if(M.up){this.sel=(this.sel+L.length-1)%L.length;SFX.menu()}if(M.down){this.sel=(this.sel+1)%L.length;SFX.menu()}
+  if(h&&h.inv!=null&&Input.mouse.moved)this.sel=h.inv;
+  if(M.ok||(Input.mouse.click&&h&&h.inv===this.sel)){const e=L[this.sel];if(e&&e.equip&&!e.on){s.weapon=e.id;G.weaponPop=1.6;SFX.ok();saveGame()}else SFX.no()}
+  else if(Input.back())closeUI()},
+ draw(){const L=invEntries(),w=Math.min(1000,UW-30),x=UW/2-w/2,lw=Math.min(340,w*.38),top=112,bot=486;
+  // lay the list out, then scroll it so the selected row stays in view
+  let y=0,cat='';const pos=L.map(e=>{let h=0;if(e.cat!==cat){cat=e.cat;h=22}const r={head:h?e.cat:null,hy:y,y:y+h};y+=h+24;return r});
+  const sy=pos[this.sel]?pos[this.sel].y:0;this.off=clamp(this.off||0,sy-(bot-top)+24,sy-(pos[this.sel]&&pos[this.sel].head?22:0));this.off=Math.max(0,this.off);
+  L.forEach((e,i)=>{const P=pos[i],hy=top+P.hy-this.off,yy=top+P.y-this.off;if(P.head&&hy>=top-4&&hy<=bot)txt(P.head.toUpperCase(),x+40,hy,{c:'#8a7a6a'});if(yy<top-4||yy>bot)return;const sel=i===this.sel;hit(x+30,yy-18,lw,24,{inv:i});
+   if(sel)uiRect(x+30,yy-19,lw,25,'rgba(232,168,96,.14)');txt(e.name,x+50,yy,{c:sel?'#fff0d8':'#cfc2b0'});if(e.on)txt('◆',x+38,yy,{c:'#e8a860'})});
+  if(this.off>0)txt('▲',x+30+lw-12,top-4,{c:'#6a5a4a'});if(y-this.off>bot-top+24)txt('▼',x+30+lw-12,bot+10,{c:'#6a5a4a'});
+  const e=L[this.sel];if(!e)return;const bx=x+lw+70,bw=w-lw-110;uiRect(bx-24,104,1,390,'rgba(200,150,100,.25)');
+  txt(e.name,bx,136,{size:24,c:'#ffcf8a',w:700});if(e.sub)txt(e.sub,bx,162,{c:e.on?'#e8a860':'#8a7a6a'});let yy=196;for(const l of wrapText(e.body,bw,16)){if(yy>490)break;txt(l,bx,yy,{c:'#e0d4c4'});yy+=22}
+  txt(Input.usedPad?'A equip   B back':'Enter equip   Esc back',x+w-40,500,{align:'right',c:'#6a5a4a'})}}}
 function FieldMenu(){const m={tab:G.fieldTab||0,kid:null,
  set(i){this.tab=(i+FIELD_TABS.length)%FIELD_TABS.length;G.fieldTab=this.tab;this.kid=FIELD_TABS[this.tab][1]()},
  update(dt){const pr=Input.padRaw,pp=Input.padPrevRaw,h=hover();let d=0;
@@ -4132,15 +4209,15 @@ function journalEntries(tab){const s=G.save,st=stage();
  if(tab===1){const ids=['aldren','varek','halvard','maren','tobin','dace','pell','wynn','agna','brann','ossian','captain','morrow','matron','elda','twins'];return ids.filter(id=>id==='aldren'||id==='varek'||s.met[id]||(s.mercy[id]==='spare')).map(id=>{const P=PEOPLE[id];let b=P.bio.join('\n\n');if(id==='aldren'&&st>=2)b+='\n\n'+P.bio2.join(' ');if(id==='wynn'&&s.flags.wynn)b+='\n\nHe died on the mill road, holding the line.';return{title:P.name,sub:'',body:b,has:true}})}
  if(tab===2){const ids=['husk','hound','archer','crow','knight','dawnguard','warden','wisp','deckhand','acolyte','lamprey','sentry','penitent','wolf','wraith','pathfinder','brann','sallow','ossian','gnasher','captain','morrow','matron','elda','twins','gullet','kerrin','stag','isolde','hroth','sentinel'].filter(id=>FOES[id]);return ids.map(id=>{const F=FOES[id],k=!!s.seen[id];let b=F.desc;if(k&&s.mercy[id])b+='\n\n'+(s.mercy[id]==='take'?'Flame taken. ':'Spared. ')+F[s.mercy[id]];return{title:k?F.name:'???',sub:BOSSDEF[id]?'Guardian':'',body:k?b:'Defeat this foe to learn more.',has:k}})}
  return ARMS.filter(a=>a.have(s)).map(a=>({title:a.name,sub:'',body:a.desc,has:true}))}
-function JournalUI(back){const tabs=['Lore','People','Foes','Arms'];return{tab:0,sel:0,scroll:0,
+function JournalUI(back){const tabs=['Lore','People','Foes'];return{tab:0,sel:0,scroll:0,
  update(){const M=Input.menu,list=journalEntries(this.tab),h=hover();
   if(M.up){this.sel=(this.sel+list.length-1)%list.length;SFX.menu()}if(M.down){this.sel=(this.sel+1)%list.length;SFX.menu()}
-  if(M.left){this.tab=(this.tab+3)%4;this.sel=0;this.scroll=0;SFX.menu()}if(M.right){this.tab=(this.tab+1)%4;this.sel=0;this.scroll=0;SFX.menu()}
+  if(M.left){this.tab=(this.tab+2)%3;this.sel=0;this.scroll=0;SFX.menu()}if(M.right){this.tab=(this.tab+1)%3;this.sel=0;this.scroll=0;SFX.menu()}
   if(Input.mouse.wheel)this.sel=clamp(this.sel+Input.mouse.wheel,0,list.length-1);
   if(h&&typeof h==='object'){if(h.row!=null&&Input.mouse.moved)this.sel=h.row;if(Input.mouse.click){if(h.tab!=null){this.tab=h.tab;this.sel=0;this.scroll=0;SFX.menu()}else if(h.back){closeUI();back&&back();return}}}
   if(Input.back()){closeUI();back&&back()}},
  draw(){const s=G.save;const w=Math.min(1000,UW-30),x=UW/2-w/2;
-  const tw=(w-80)/4;tabs.forEach((t,i)=>{const tx=x+40+i*tw;hit(tx,80,tw-8,30,{tab:i});uiRect(tx,80,tw-8,30,i===this.tab?'rgba(232,168,96,.25)':'rgba(255,255,255,.04)');txt(t,tx+tw/2-4,102,{align:'center',c:i===this.tab?'#fff0d8':'#a89880'})});
+  const tw=(w-80)/3;tabs.forEach((t,i)=>{const tx=x+40+i*tw;hit(tx,80,tw-8,30,{tab:i});uiRect(tx,80,tw-8,30,i===this.tab?'rgba(232,168,96,.25)':'rgba(255,255,255,.04)');txt(t,tx+tw/2-4,102,{align:'center',c:i===this.tab?'#fff0d8':'#a89880'})});
   const list=journalEntries(this.tab);if(this.sel>=list.length)this.sel=Math.max(0,list.length-1);const lw=Math.min(330,w*.36),rowH=30,vis=12;
   if(this.sel<this.scroll)this.scroll=this.sel;if(this.sel>=this.scroll+vis)this.scroll=this.sel-vis+1;
   for(let i=this.scroll;i<Math.min(list.length,this.scroll+vis);i++){const e=list[i],yy=134+(i-this.scroll)*rowH,sel=i===this.sel;hit(x+28,yy-20,lw,rowH-2,{row:i});
@@ -4151,8 +4228,8 @@ function JournalUI(back){const tabs=['Lore','People','Foes','Arms'];return{tab:0
   hit(UW/2-60,500,120,26,{back:1});txt(Input.usedPad?'◀ ▶ tabs   B back':'◀ ▶ tabs   Esc back',x+w-40,500,{align:'right',c:'#6a5a4a'})}}}
 
 // ---------- Save slots ----------
-function slotSummary(i){const s=loadSlot(i);if(!s)return null;const n=['brann','sallow','ossian','gnasher','captain'].filter(b=>s.bosses[b]).length;
- return{s,area:s.roomName||'The Nameless Tomb',line:`Level ${s.level}  ·  ${n}/4 guardians  ·  ${fmtTime(s.time)}`,date:s.savedAt?new Date(s.savedAt).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}}
+function slotSummary(i){const s=loadSlot(i);if(!s)return null;const n=Object.keys(s.bosses).length;
+ return{s,area:s.roomName||'The Nameless Tomb',line:`Level ${s.level}  ·  ${n} guardian${n===1?'':'s'}  ·  ${fmtTime(s.time)}`,date:s.savedAt?new Date(s.savedAt).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}}
 function SlotsUI(mode){const self={sel:0,
  pick(i){const sum=slotSummary(i);
   if(mode==='new'){if(sum)openUI(Menu(`Overwrite slot ${i}?`,()=>[{label:'Yes, begin anew',act:()=>{closeUI();newGame(i)}},{label:'No',act:()=>openUI(SlotsUI('new'))}],{header:()=>`${sum.area} · ${sum.line}`,w:620}));else{closeUI();newGame(i)}return}
@@ -4321,7 +4398,7 @@ function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  for(const o of G.objs){if(o.kind==='shrine'){drawShrine(o,t,G.save.shrine.room===r.id);lights.push({x:o.x,y:o.y-26,r:110,c:'rgba(255,150,70,.35)'})}
   else if(o.kind==='npc'){if(o.boss){o.boss.face=p.cx<o.x?-1:1;o.boss.anim=t;o.boss.draw(t)}else drawNPC(o,t);if(o.id==='halvard'||o.id==='agna')lights.push({x:o.x+6,y:o.y-12,r:50,c:'rgba(255,190,100,.2)'})}
   else if(o.kind==='lore'){drawLore(o,t);lights.push({x:o.x,y:o.y-24,r:30,i:.6})}
-  else if(o.kind==='item'){drawOrb(o.x,o.y,t,o.type==='bow'?'#e8dcb0':o.type==='ashes'?'#d8c8a0':o.type==='sigil'?'#cfe0ff':'#ff9a4a',o.type==='ashes'?'#8a7a60':o.type==='sigil'?'#5a7ad0':'#ff6a1a');lights.push({x:o.x,y:o.y-10,r:50,c:'rgba(255,150,70,.3)'})}
+  else if(o.kind==='item'){drawOrb(o.x,o.y,t,o.type==='bow'?'#e8dcb0':o.type==='ashes'?'#d8c8a0':o.type==='sigil'?'#cfe0ff':o.type==='ore'?'#c8a0a0':'#ff9a4a',o.type==='ashes'?'#8a7a60':o.type==='sigil'?'#5a7ad0':o.type==='ore'?'#7a2a2a':'#ff6a1a');lights.push({x:o.x,y:o.y-10,r:50,c:'rgba(255,150,70,.3)'})}
   else if(o.kind==='echo'){drawOrb(o.x,o.y,t,'#ffd080','#c86a2a',3);lights.push({x:o.x,y:o.y-10,r:40,c:'rgba(255,200,120,.25)'})}}
  drawCritters(t,lights);drawTufts(r,t,cx);
  for(const e of G.enemies)drawEnemy(e);
@@ -4366,7 +4443,8 @@ function drawHUD(){const s=G.save,p=G.player,t=G.time;
   if(G.weaponPop>0){const a=Math.min(1,G.weaponPop*2,(1.6-G.weaponPop)*6),nx=s.hasBow?214:146;txt(WEAPONS[s.weapon].name,nx+(1-a)*-8,by+30,{size:18,c:'#ffcf8a',a})}
   ctx.save();uiT();ctx.translate(UW-150,UH-38);ctx.fillStyle='#ffd080';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,0);ctx.lineTo(0,10);ctx.lineTo(-7,0);ctx.fill();ctx.fillStyle='#fff0c0';ctx.fillRect(-2,-5,3,4);ctx.restore();
   txt(`${s.shards}`,UW-132,UH-26,{size:24,c:'#ffe0b0'});if(G.shardPop)txt(`+${G.shardPop.n}`,UW-24,UH-60,{align:'right',c:'#ffb45e',a:Math.max(0,1-G.shardPop.t/2)})}
- const b=G.boss;if(b&&b.active&&!b.kneel&&!b.dead){const bw=Math.min(620,UW-420),bx=UW/2-bw/2,by=UH-40;txt(b.D.name+(b.D.title?'  ·  '+b.D.title:''),bx,by-12,{c:'#e8d0b0'});ornateBar(bx,by,bw,10,b.hp/b.maxHp,'#a8202a','#d84a4a',b.hpGhost/b.maxHp)}
+ const b=G.boss;if(b&&b.active&&!b.kneel&&!b.dead){const bw=Math.min(620,UW-420),bx=UW/2-bw/2,by=UH-40;txt(b.D.name+(b.D.title?'  ·  '+b.D.title:''),bx,by-12,{c:'#e8d0b0'});ornateBar(bx,by,bw,10,b.hp/b.maxHp,'#a8202a','#d84a4a',b.hpGhost/b.maxHp);
+  for(const f of b.D.phases===3?[.66,.33]:[.5])uiRect(bx+bw*f-1,by-3,2,16,b.hp/b.maxHp>f?'#e8d0b0':'#5a3a30')}   // phase marks
  if(G.banner){const k=G.banner.t,a=k<.6?k/.6:k>2.4?Math.max(0,1-(k-2.4)/.8):1;txt(G.banner.text,UW/2,130,{size:34,align:'center',w:700,c:'#f0d8b0',a});uiRect(UW/2-150,144,300,1,`rgba(200,144,90,${a*.7})`)}
  drawCard();
  if(G.tip){const k=G.tip.t,a=k<.5?k*2:k>6?Math.max(0,1-(k-6)):1;const w=Math.min(UW-80,richW(G.tip.text)+40);uiRect(UW/2-w/2,164,w,32,`rgba(10,6,8,${a*.8})`);richTxt(G.tip.text,UW/2,187,{align:'center',c:'#eadfcf',a})}
@@ -4384,7 +4462,7 @@ function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let
  fT+=dt;if(fT>=1){G.fps=fc;fc=0;fT=0}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__G=G;window.__api={Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
+window.__G=G;window.__api={FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
  // drawing hooks for tools/gallery.js
  art:{setCtx(c){const p=ctx;ctx=c;return p},drawEnemy,drawPlayer,drawNPC,updateCape}};
 })();

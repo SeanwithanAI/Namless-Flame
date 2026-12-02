@@ -188,6 +188,8 @@ async function bosses(saveFile, id, n) {
   const saves = JSON.parse(fs.readFileSync(saveFile, 'utf8'));
   // a boss the run never reached (Chapter II) fights from the last save the run had, with every ability
   if (!saves[id]) { const s = JSON.parse(saves.gnasher || Object.values(saves).pop()); Object.assign(s, { hasDJ: true, hasDash: true, hasGrapple: true, hasDive: true, hasBow: true }); s.maxFlasks = Math.max(s.maxFlasks, 7); s.flasks = s.maxFlasks; saves[id] = JSON.stringify(s) }
+  // EXPECT=file.json (from tools/economy.js --json): fight from the state the progression model expects at this boss door
+  if (process.env.EXPECT) { const E = JSON.parse(fs.readFileSync(process.env.EXPECT, 'utf8'))[id]; if (E) { const s = JSON.parse(saves[id]); Object.assign(s, E); s.weapon = 'sword'; saves[id] = JSON.stringify(s) } }
   const b = await chromium.launch(), { pg } = await boot(b); let wins = 0; const left = [], secs = []; await pg.evaluate(() => { __H.dmgBy = {} });
   for (let i = 0; i < n; i++) {
     await pg.evaluate(([sv, lv]) => { const A = __api, G = __G; G.slot = 1; G.save = JSON.parse(sv); const s = G.save; while (s.level < lv) { s.level++; s[['vit', 'might', 'end'][s.level % 3]]++ } A.startPlay('crypt', A.ROOMS.crypt.start.x, A.ROOMS.crypt.start.y); G.ui = null; __H.passed = {};

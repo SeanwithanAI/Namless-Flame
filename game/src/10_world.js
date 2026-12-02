@@ -488,7 +488,7 @@ const ROOM_DEFS=[
 "........L.u.T.........u......T..S...n...",
 "########################################",
 "########################################"]},
-{id:'docks',name:'Saltmere Docks',area:'coast',ox:524,oy:0,lore:['docks_ledger','halvard_letter'],npcs:['tobin_c','gnasher_c'],items:[{id:'frag_docks',type:'fragment'}],map:[
+{id:'docks',name:'Saltmere Docks',area:'coast',ox:524,oy:0,lore:['docks_ledger','halvard_letter'],npcs:['tobin_c','pell_c','gnasher_c'],items:[{id:'frag_docks',type:'fragment'}],map:[
 "#......................................#########################",
 "#......................................#########################",
 "#......................................#########################",
@@ -503,7 +503,7 @@ const ROOM_DEFS=[
 "................................................................",
 "..............................n...s.............L...u...........",
 "..........-----------.....-----------.......-----------.........",
-"..TL.S.n........................................................",
+"..TL.S.n.n......................................................",
 "##########~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
 "##########~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
 "##########~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~l~~~~~~~~~~~~~~~~~~~~~~~",
@@ -807,7 +807,7 @@ function initRooms(){
     }r.t.push(row)}
     r.water=r.t.some(row=>row.includes('~'));r.ice=r.t.some(row=>row.includes('Y'));r.cold=r.t.some(row=>row.includes('Z'));
     for(const [id,col] of (EXTRA_LORE[r.id]||[])){for(let y=r.h-2;y>=1;y--){if(r.t[y][col]==='.'&&r.t[y-1][col]==='.'&&'#-'.includes(r.t[y+1][col])){r.loreList.push({id,x:(r.ox+col)*TILE+8,y:(r.oy+y+1)*TILE});break}}}
-    const XI=typeof EXTRA_ITEMS!=='undefined'?EXTRA_ITEMS:{};for(const [id,col,row] of (XI[r.id]||[]))r.itemList.push({id,type:'sigil',x:(r.ox+col)*TILE+8,y:(r.oy+row+1)*TILE});
+    const XI=typeof EXTRA_ITEMS!=='undefined'?EXTRA_ITEMS:{};for(const [id,col,row,type] of (XI[r.id]||[]))r.itemList.push({id,type:type||'sigil',x:(r.ox+col)*TILE+8,y:(r.oy+row+1)*TILE});
     ROOMS[r.id]=r;ROOM_LIST.push(r);
   }
 }

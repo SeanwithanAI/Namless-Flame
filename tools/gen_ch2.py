@@ -47,7 +47,7 @@ r.put(10, 14, 'u'); r.put(22, 14, 'u'); r.put(24, 8, 'a'); r.put(12, 14, 'T'); r
 R.append(r)
 
 # ---- Saltmere Docks: the hub. Piers over deep water; the shaft down to the caves needs Dive.
-r = Room('docks', 'Saltmere Docks', 'coast', 524, 0, 64, 20, extra=",lore:['docks_ledger','halvard_letter'],npcs:['tobin_c','gnasher_c'],items:[{id:'frag_docks',type:'fragment'}]")
+r = Room('docks', 'Saltmere Docks', 'coast', 524, 0, 64, 20, extra=",lore:['docks_ledger','halvard_letter'],npcs:['tobin_c','pell_c','gnasher_c'],items:[{id:'frag_docks',type:'fragment'}]")
 r.rect(39, 0, 63, 2, '#')                 # the cliff overhang above the east docks
 r.rect(0, 15, 9, 19, '#')                 # the quay
 r.rect(10, 15, 63, 18, '~'); r.rect(10, 19, 63, 19, '#'); r.rect(30, 19, 33, 19, '~')
@@ -55,7 +55,7 @@ edges(r, (11, 14), (11, 18))
 for a, b in ((10, 20), (26, 36), (44, 54)): r.rect(a, 13, b, 13, '-')
 r.rect(10, 5, 15, 5, '#')                 # a warehouse roof: the first step of the climb
 r.put(17, 4, 'O')
-r.put(5, 14, 'S'); r.put(7, 14, 'n'); r.put(30, 12, 'n'); r.put(3, 14, 'L'); r.put(48, 12, 'L'); r.put(60, 18, 'I')
+r.put(5, 14, 'S'); r.put(7, 14, 'n'); r.put(9, 14, 'n'); r.put(30, 12, 'n'); r.put(3, 14, 'L'); r.put(48, 12, 'L'); r.put(60, 18, 'I')
 r.put(34, 12, 's'); r.put(52, 12, 'u'); r.put(40, 17, 'l'); r.put(2, 14, 'T')
 R.append(r)
 

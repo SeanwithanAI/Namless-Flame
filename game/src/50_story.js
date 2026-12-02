@@ -54,9 +54,11 @@ const EXTRA_LORE={loft:[['loft_roll',6]],crypt:[['crypt_offering',9],['crypt_epi
  tower:[['tower_portrait',16]],belfry:[['belfry_bell',6]],well:[['well_toy',12]],kennels:[['kennel_collar',46]],pit:[['pit_bones',8]],fields1:[['fields_scarecrow',33],['fields_cart',52]],
  fields2:[['fields_pen',8],['loyalist_oath',22]],brann:[['brann_bell',6]],millroad:[['road_vanguard',7],['warden_mask',27],['road_sign',46]],mill:[['mill_loft',6],['mill_contract',28]],sallow:[['sallow_lullaby',6]],roadsend:[['road_boat',10]]};
 // Ember Sigils: each grants one talent point. [id, column, stand row] in that room.
-const EXTRA_ITEMS={well:[['sigil_well',14,2]],tower:[['sigil_tower',4,12]],fields2:[['sigil_rise',14,25]],millroad:[['sigil_road',37,8]],
+const EXTRA_ITEMS={well:[['sigil_well',14,2],['ore_well',6,5,'ore']],tower:[['sigil_tower',4,12],['ore_tower',10,3,'ore']],fields2:[['sigil_rise',14,25]],millroad:[['sigil_road',37,8]],
  chapel:[['sigil_chapel',30,8]],undercroft:[['sigil_under',27,7]],bridge:[['sigil_bridge',10,19]],
- fleet:[['sigil_fleet',11,2]],drowned:[['sigil_drowned',44,11]],stair:[['sigil_stair',2,16]]};
+ fleet:[['sigil_fleet',11,2],['ore_fleet',29,5,'ore']],drowned:[['sigil_drowned',44,11]],stair:[['sigil_stair',2,16]],
+ // Cinder Ore: three hidden in each chapter (and one from every boss), enough to fully reinforce about one weapon
+ catacombs:[['ore_cata',39,6,'ore']],belfry:[],docks:[['ore_docks',12,4,'ore']],harbour:[['ore_harbour',9,8,'ore']]};
 const NPCNAME={agna:'Sister Agna',captain:'Captain Garran',halvard:'Brother Halvard',maren:'Maren',tobin:'Tobin',dace:'Sergeant Dace',pell:'Pell the Peddler',wynn:'Corporal Wynn',brann:'Brann',ossian:'Ser Ossian',gnasher:''};
 // Each stage: [first conversation, repeat 1, repeat 2, ...]. Repeats cycle.
 const NPCTALK={
@@ -175,11 +177,32 @@ const ARMS=[
  {id:'fragment',name:'Ember Fragment',have:s=>Object.keys(s.items).some(k=>k.startsWith('frag')),desc:'A sliver of old fire, warm as a heartbeat. Each one found adds an Ember Draught.'},
  {id:'ascent',name:'Ember of Ascent',have:s=>s.hasDJ,desc:'Taken back from the Shepherd. Your legs remember a lightness you never learned.\nDouble jump.'},
  {id:'shadow',name:'Ember of Shadow',have:s=>s.hasDash,desc:'Taken back from the Witch. Shadow answers you like an old servant.\nAir dash, and pass through Shadow Veils.'},
- {id:'oathember',name:'Oath-Ember',have:s=>s.oathEmber,desc:'From the Bridge-Ward\'s fist. A coal that has been held so long it no longer knows how to go out.\nBlocking drains less stamina; every parry restores 12 stamina.'}];
+ {id:'oathember',name:'Oath-Ember',have:s=>s.oathEmber,desc:'From the Bridge-Ward\'s fist. A coal that has been held so long it no longer knows how to go out.\nBlocking drains less stamina; every parry restores 12 stamina.'},
+ {id:'hook',name:'Boarding Hook',have:s=>s.hasGrapple,desc:'Admiral Morrow\'s iron hook on its chain, still wet.\nGrapple: {grapple} near an iron ring hauls you to it.'},
+ {id:'breath',name:"Choir's Breath",have:s=>s.hasDive,desc:'Cold water-light from the drowned choir, held in the chest like a long note.\nDive: swim underwater. Hold {down} to go under.'},
+ {id:'grip',name:"Penitent's Grip",have:s=>s.hasClimb,desc:'The Abbot\'s frozen penance, given up to you. Your hands find holds in bare stone.\nWall climb: hold toward a wall in mid-air to cling; {jump} leaps off it.'},
+ {id:'rime',name:'Rimehart Ember',have:s=>s.hasShield,desc:'The fire from the white stag\'s antlers. It sits around you like a cloak.\nEmber shield: melts ice walls and turns the freezing wind.'},
+ {id:'lantern',name:'Lantern-Ember',have:s=>!!s.bosses.elda,desc:'A coal from the great lamp of Saltmere, still giving off a little light.'},
+ {id:'pearl',name:"Gullet's Pearl",have:s=>!!s.bosses.gullet,desc:'A pearl the size of a fist, with a spark caught inside it like a fly in amber.'},
+ {id:'satchel',name:"Smuggler's Satchel",have:s=>!!s.bosses.twins,desc:'Oiled leather, full of sealed letters with a horned crown on the wax. You have not opened them.'},
+ {id:'ore',name:'Cinder Ore',have:s=>s.ore>0||Object.values(s.wlv||{}).some(Boolean),desc:'Dark ore, warm to the touch. Every guardian leaves a piece of it behind; more lies hidden.\nReinforce a weapon with it at a shrine.'}];
+// Inventory sections: what each ARMS entry is filed under
+const INV_CAT={sword:'Weapons',greatsword:'Weapons',spear:'Weapons',shield:'Weapons',bow:'Tools',hook:'Tools',breath:'Embers',grip:'Tools',rime:'Embers',ascent:'Embers',shadow:'Embers',
+ oathember:'Keepsakes',lantern:'Keepsakes',pearl:'Keepsakes',satchel:'Keepsakes',draught:'Supplies',fragment:'Supplies',ore:'Supplies'};
+const INV_ORDER=['Weapons','Tools','Embers','Keepsakes','Supplies'];
+// Pell's wares. 'st' is the story stage (bosses of note beaten) at which he has it; each is sold once.
 const SHOP=[
- {id:'vessel',name:'Ember Vessel',desc:'+1 Ember Draught (healing charge)',cost:320},
- {id:'charm',name:'Ashen Charm',desc:'+15 max stamina',cost:380},
- {id:'whet',name:'Dawnsteel Whetstone',desc:'+12% damage with all weapons',cost:520}];
+ {id:'vessel',name:'Ember Vessel',desc:'+1 Ember Draught (healing charge)',cost:320,st:0},
+ {id:'charm',name:'Ashen Charm',desc:'+15 max stamina',cost:380,st:0},
+ {id:'whet',name:'Dawnsteel Whetstone',desc:'+12% damage with all weapons',cost:520,st:0},
+ {id:'ore1',name:'Cinder Ore',desc:'Reinforces a weapon at a shrine',cost:700,st:1,ore:1},
+ {id:'vessel2',name:'Grey Vessel',desc:'+1 Ember Draught',cost:1500,st:2},
+ {id:'charm2',name:'Saltmere Charm',desc:'+20 max stamina',cost:1300,st:2},
+ {id:'ore2',name:'Cinder Ore',desc:'Reinforces a weapon at a shrine',cost:1100,st:2,ore:1},
+ {id:'whet2',name:'Tidewrought Whetstone',desc:'+8% damage with all weapons',cost:2600,st:4},
+ {id:'ore3',name:'Cinder Ore',desc:'Reinforces a weapon at a shrine',cost:1800,st:4,ore:1},
+ {id:'vessel3',name:'Hallowmere Vessel',desc:'+1 Ember Draught',cost:3400,st:5},
+ {id:'ore4',name:'Cinder Ore',desc:'Reinforces a weapon at a shrine',cost:2600,st:5,ore:1}];
 const BOSSLINES={
  captain:{intro:[['Captain Garran','Halt. This bridge is closed, by order of the crown.'],['Captain Garran','Three years I have held it. No one leaves the March. No one comes in.'],['Captain Garran','He told me to hold it until he came back across. I will hold.']],
   kneel:[['Captain Garran','...You fight like the old guard did. Like the men who taught me.'],['Captain Garran','Finish it, or don\'t. The bridge is yours either way.']],
@@ -206,25 +229,30 @@ const REWARDS={
  captain:{name:'Oath-Ember',desc:'A coal from the Prince\'s fire, kept burning in a soldier\'s fist for three years. It will not go out.',gain:'OATH-EMBER: blocking drains less stamina, and every parry restores 12 stamina.',take:'+20 max HP, +8% damage',takeApply(s){s.bonusHp+=20;s.bonusDmg=(s.bonusDmg||0)+.08},apply(s){s.oathEmber=true}},
  brann:{name:'Ember of Ascent',desc:'Your legs remember a lightness you never learned.',gain:'DOUBLE JUMP: press Jump again in mid-air.',take:'+20 max HP',takeApply(s){s.bonusHp+=20},apply(s){s.hasDJ=true}},
  sallow:{name:'Ember of Shadow',desc:'Shadow answers you like an old servant.',gain:'SHADOW DASH: press Roll in mid-air. Dash or roll through Shadow Veils.',take:'+15 stamina, +8% damage',takeApply(s){s.bonusSt+=15;s.bonusDmg=(s.bonusDmg||0)+.08},apply(s){s.hasDash=true}},
- ossian:{name:'Tollbreaker',desc:'A greatsword forged from the cracked coronation bell. Slow and crushing. It breaks shields.',gain:'New weapon (Swap Weapon to change). Skill: Cinder Quake.',take:'+1 Ember Draught',takeApply(s){s.maxFlasks++;s.flasks=s.maxFlasks},apply(s){if(!s.weapons.includes('greatsword'))s.weapons.push('greatsword')}},
- gnasher:{name:'Houndfang',desc:'A spear carved from the great hound\'s fang. It still smells of its master.',gain:'New weapon (Swap Weapon to change). Long reach. Skill: Hound\'s Lunge.',take:'+25 max HP',takeApply(s){s.bonusHp+=25},apply(s){if(!s.weapons.includes('spear'))s.weapons.push('spear')}}
+ ossian:{name:'Tollbreaker',desc:'A greatsword forged from the cracked coronation bell. Slow and crushing. It breaks shields.',gain:'New weapon. Equip it from the Inventory ({map}). Skill: Cinder Quake.',take:'+1 Ember Draught',takeApply(s){s.maxFlasks++;s.flasks=s.maxFlasks},apply(s){if(!s.weapons.includes('greatsword'))s.weapons.push('greatsword')}},
+ gnasher:{name:'Houndfang',desc:'A spear carved from the great hound\'s fang. It still smells of its master.',gain:'New weapon. Equip it from the Inventory ({map}). Long reach. Skill: Hound\'s Lunge.',take:'+25 max HP',takeApply(s){s.bonusHp+=25},apply(s){if(!s.weapons.includes('spear'))s.weapons.push('spear')}}
 };
 const TALENTS=[
  {branch:'Oath',color:'#9ab4e0',items:[
   {id:'o1',name:'Steady Guard',desc:'Blocking costs 30% less stamina.'},
   {id:'o2',name:'Riposte',desc:'After a parry, your next attack deals +60% damage.'},
   {id:'o3',name:'Iron Will',desc:'+15% max health.'},
-  {id:'o4',name:'Bulwark',desc:'Wider parry window. Parries restore 8% health.'}]},
+  {id:'o4',name:'Bulwark',desc:'Wider parry window. Parries restore 8% health.'},
+  {id:'o5',name:'Unbroken',desc:'Once between rests, a killing blow leaves you standing on 1 health.'}]},
  {branch:'Cinder',color:'#ff9a4a',items:[
   {id:'c1',name:'Kindling',desc:'Gain 40% more Soul from hits.'},
   {id:'c2',name:'Burning Edge',desc:'Melee hits have a 20% chance to set foes alight.'},
   {id:'c3',name:'Hearthfire',desc:'Ember Draughts heal 25% more.'},
-  {id:'c4',name:'Ember Surge',desc:'Skills cost 30 Soul and hit 25% harder.'}]},
+  {id:'c4',name:'Ember Surge',desc:'Skills cost 30 Soul and hit 25% harder.'},
+  {id:'c5',name:'Pyre',desc:'Heavy attacks and plunges set foes alight. Burning foes take 15% more damage.'}]},
  {branch:'Hunt',color:'#8fd0a0',items:[
   {id:'h1',name:'Light Step',desc:'Rolls cost 30% less stamina and protect you longer.'},
   {id:'h2',name:'Quiver',desc:'The bow costs no stamina. Arrows deal +30% damage.'},
   {id:'h3',name:'Second Wind',desc:'Stamina recovers 25% faster.'},
-  {id:'h4',name:'Shadowstep',desc:'Rolling through an attack makes your next attack deal +50%.'}]}];
+  {id:'h4',name:'Shadowstep',desc:'Rolling through an attack makes your next attack deal +50%.'},
+  {id:'h5',name:'Predator',desc:'Rolling through an attack restores 15 stamina, and your next roll is free.'}]}];
+// Talent point cost by tier: the first two cost 1, the next two 2, the capstone 3. 27 points buy everything; the game has fewer.
+const TALENT_COST=[1,1,2,2,3];
 const INTRO=['The March of Elmorra was a land of wheat and bells.','Then Prince Varek came with fire and iron, and the March burned.','For three years his war devoured the land. His Loyalists razed the villages. His witches woke the dead.','At last a hero rose. Aldren of the Dawnguard: the Dawnblade.',
  'On the walls of Corran, the Dawnblade and the Prince met at last. Steel rang. Fire rose. Both of them fell into the smoke.','Neither was ever found.','Now the Prince\'s creatures hold the March, each guarding a stolen flame. And the people whisper that the hero will return.','Deep beneath the ash, in a tomb with no name, a knight wakes.'];
 const WAKE=['You wake in the dark. You do not remember your name. You do not remember dying.','Only a fire in your chest, like a coal that refuses to go out. And one certainty: you have unfinished business.'];
@@ -276,7 +304,7 @@ Object.assign(LORE,{
 Object.assign(LORE_META,{strand_boots:['Bootprints in the Sand','posts'],strand_orders:['Sealed Orders','note'],salt_notice:['Harbour Notice','sign'],docks_ledger:["Harbourmaster's Ledger",'book'],fleet_log:["Admiral's Log",'book'],cliff_cairn:["Sailors' Cairn",'tablet'],
  nave_relic:['The Hearth-Lamp','tablet'],nave_hymn:['The Coronation Hymn','book'],loft_roll:['Choir Roll','note'],drowned_font:['Drowned Font','tablet'],tide_letters:["Smuggler's Satchel",'note'],grotto_tally:['Tally Marks','tablet'],harbour_bell:['The Harbour Bell','smallbell'],
  seagate_chain:['Sea-Gate Winch','sign'],stair_marks:['Height Marks','tablet'],lamp_log:["Keeper's Log",'book'],halvard_letter:["Halvard's Letter",'note']});
-Object.assign(NPCNAME,{tobin_c:'Tobin',tobin_l:'Tobin',agna_c:'Sister Agna',captain_c:'Captain Garran',ossian_c:'Ser Ossian',gnasher_c:'',morrow:'Admiral Morrow',matron:'The Choir Matron',elda:'Saint Elda',twins:'Ness'});
+Object.assign(NPCNAME,{pell_c:'Pell the Peddler',tobin_c:'Tobin',tobin_l:'Tobin',agna_c:'Sister Agna',captain_c:'Captain Garran',ossian_c:'Ser Ossian',gnasher_c:'',morrow:'Admiral Morrow',matron:'The Choir Matron',elda:'Saint Elda',twins:'Ness'});
 // Chapter II NPCs start counting stages from 2 (the end of Chapter I): see NPCOFF in 60_game.js
 Object.assign(NPCTALK,{
  tobin_c:[[["You found me! I hid in a fish barrel all the way from Wenhollow. Don't tell Mama.","Brother Halvard gave me a letter for his sister. She keeps the lighthouse at the end of the coast. I said I'd deliver it. Heroes deliver letters, right?","The soldiers here are scared of you. I saw one drop his spear. Why would the Dawnguard be scared of the Dawnblade?"],
@@ -287,6 +315,7 @@ Object.assign(NPCTALK,{
    ["Every spark goes home, the Hearth says. I have stood here all morning listening. None of them are going home."]],
   [["The children's sparks... I felt them go. Into you. Not home. Into you.","I have been thinking about what that means. I do not like any of my thoughts.","When this is over, will you give one back? Just one. So I know it can be done."],["The sea is very quiet now. I had forgotten it could be."]],
   [["You carry so many now. You are the loudest thing on this coast.","There was a night like this once. The old king brought his son down to the Hearth, and the boy's spark was so loud I had to sit down.","I am an old woman. I am probably wrong."],["Remember what I asked. One spark. Give one back."]]],
+ pell_c:[[["Saltmere! Wet, cold, half of it underwater, and every one of them needs a whetstone. I came by cart. The cart did not.","Same wares as ever, and some new. Ore's dear on the coast. Everything's dear on the coast."],["You're still alive. Good for business."],["The soldiers here pay in Dawnguard silver. I'd rather have Ash, frankly. Ash doesn't remember who it belonged to."]]],
  captain_c:[[["You. I left the bridge. A bridge is only a road with a wall around it, I found.","I came to see what the Prince was keeping us from. It's only the sea. All that, for the sea."],
    ["The Dawnguard here won't speak to me. They won't speak to you either, I notice. They watch you like a fire they can't put out."]]],
  ossian_c:[[["I came to hear the choir. Thirty years ago it sang for the coronation. I stood at the back in my new armour.","The boy did not look at the crowd once. Only at the bell. As if he were counting."],["Seventeen strokes. Seventeen verses. He was so very tired, even then."]]],

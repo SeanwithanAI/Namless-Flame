@@ -642,7 +642,7 @@ function npcFace(skin,skinDk,o={}){R(-.9,-1.6,2.4,2.6,skinDk);
  ctx.lineTo(4.4+(o.nose||0),-3.3);ctx.lineTo(3.6,-2.9);ctx.quadraticCurveTo(3.5,-1.4,2,-.9);ctx.quadraticCurveTo(-.4,-.4,-2.6,-1.6);ctx.fill();
  ctx.fillStyle=skinDk;ctx.beginPath();ctx.moveTo(-1.2,-1.1);ctx.quadraticCurveTo(1.4,-.6,2.6,-1.3);ctx.lineTo(2.2,-.9);ctx.quadraticCurveTo(.2,-.3,-1.2,-1.1);ctx.fill();
  R(2,-4.5,1.1,o.closed?.35:1.1,'#1c1622');if(o.old){R(2.9,-3.8,.9,.35,skinDk);R(1.4,-3.2,1.2,.35,skinDk)}}
-function drawNPC(n,t){const face=G.player&&G.player.cx<n.x?-1:1,T0=G.time;const AL={tobin_c:'tobin',tobin_l:'tobin',agna_c:'agna'};if(AL[n.id])n=Object.assign({},n,{id:AL[n.id]});
+function drawNPC(n,t){const face=G.player&&G.player.cx<n.x?-1:1,T0=G.time;const AL={tobin_c:'tobin',tobin_l:'tobin',agna_c:'agna',pell_c:'pell'};if(AL[n.id])n=Object.assign({},n,{id:AL[n.id]});
  if(n.id==='wynn'){const dead=G.save.flags.wynn,br=dead?0:Math.sin(t*1.1)*.4;sprite(n.x,n.y,64,44,()=>{ctx.save();ctx.translate(n.x,n.y);
   // Corporal Wynn, propped against a rock with a wound in his side
   blob([-14,0,-15,-6,-11,-10,-6,-9,-4,-3,-5,0],'#3a3540');blob([-14,0,-15,-6,-13,-8.6,-11,-1],'#2a2630');

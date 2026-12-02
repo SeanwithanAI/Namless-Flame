@@ -1,20 +1,20 @@
 // ================= BOSSES =================
 const BOSSDEF={
  brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:900,shards:420},
- sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:910,shards:620,fly:true,dm:1.3},
+ sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:1700,shards:620,fly:true,dm:1.7,phases:3},
  ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:20,h:44,hp:1220,shards:520,dm:1.8},
- gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:2600,shards:520,dm:2.5},
- captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:2000,shards:560,dm:1.7},
+ gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:2900,shards:520,dm:2.7},
+ captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:2700,shards:560,dm:2.0,phases:3},
  // Chapter II
- morrow:{name:'ADMIRAL MORROW',title:'The Drowned Admiral',w:24,h:52,hp:2400,shards:900,dm:2.1},
- matron:{name:'THE CHOIR MATRON',title:'Who Kept Them Singing',w:22,h:64,hp:900,shards:1000,fly:true,dm:1.2},
- elda:{name:'SAINT ELDA',title:'Keeper of the Light',w:20,h:44,hp:2450,shards:1300,dm:1.9},
- twins:{name:'NESS AND ODO',title:'The Brine Twins',w:14,h:36,hp:2400,shards:1000,dm:2.0},
- gullet:{name:'OLD GULLET',title:'The Harbour\'s Mouth',w:60,h:24,hp:1250,shards:1100,fly:true,dm:1.2},
+ morrow:{name:'ADMIRAL MORROW',title:'The Drowned Admiral',w:24,h:52,hp:3550,shards:900,dm:2.6},
+ matron:{name:'THE CHOIR MATRON',title:'Who Kept Them Singing',w:22,h:64,hp:1650,shards:1000,fly:true,dm:1.5},
+ elda:{name:'SAINT ELDA',title:'Keeper of the Light',w:20,h:44,hp:4200,shards:1300,dm:3.0,phases:3},
+ twins:{name:'NESS AND ODO',title:'The Brine Twins',w:14,h:36,hp:3600,shards:1000,dm:2.5},
+ gullet:{name:'OLD GULLET',title:'The Harbour\'s Mouth',w:60,h:24,hp:2500,shards:1100,fly:true,dm:1.65},
  // Chapter III
  kerrin:{name:'ABBOT KERRIN',title:'The Frozen Penitent',w:22,h:52,hp:2600,shards:1500,dm:2},
  stag:{name:'THE RIMEHART STAG',title:'Who Followed the Hunt Home',w:60,h:46,hp:2600,shards:1600,dm:2.1},
- isolde:{name:'LADY ISOLDE',title:'The White Widow',w:18,h:46,hp:2800,shards:2000,dm:2.2},
+ isolde:{name:'LADY ISOLDE',title:'The White Widow',w:18,h:46,hp:2800,shards:2000,dm:2.2,phases:3},
  hroth:{name:'HROTH',title:'The Frost-Giant',w:44,h:84,hp:3000,shards:1700,dm:2},
  sentinel:{name:'THE HOLLOW SENTINEL',title:'Keeper of the Reliquary',w:22,h:54,hp:2700,shards:1700,dm:2.1}
 };
@@ -25,7 +25,8 @@ class Boss{
  hurtbox(){return this.alpha<0.5||this.kneel?null:this}
  hurt(dmg,dir,o={}){if(!this.active||this.dead||this.kneel)return 'none';this.hp-=dmg*(this.stunT>0?1.5:1);this.flash=.1;if(!o.noStagger)this.onHurt&&this.onHurt(dmg);
   if(this.hp<=0){this.hp=0;this.toKneel();return 'kill'}
-  if(this.phase===1&&this.hp<this.maxHp*.5){this.phase=2;this.spd=0.82;Music.intensity=2;if(SET.flash)G.white=Math.max(G.white,.45);G.slowT=Math.max(G.slowT,.35);G.addShake(8);this.onPhase2&&this.onPhase2()}return 'hit'}
+  if(this.D.phases===3&&this.phase===2&&this.hp<this.maxHp*.33){this.phase=3;this.spd=.72;Music.intensity=2;if(SET.flash)G.white=Math.max(G.white,.55);G.slowT=Math.max(G.slowT,.45);G.addShake(10);this.onPhase3&&this.onPhase3();return 'hit'}
+  if(this.phase===1&&this.hp<this.maxHp*(this.D.phases===3?.66:.5)){this.phase=2;this.spd=0.82;Music.intensity=2;if(SET.flash)G.white=Math.max(G.white,.45);G.slowT=Math.max(G.slowT,.35);G.addShake(8);this.onPhase2&&this.onPhase2()}return 'hit'}
  parried(){if(this.kneel||this.dead)return;this.end&&this.end();this.stunT=.9;this.flash=.15;this.vx=-this.face*60;G.ftxt.push({x:this.cx,y:this.y-8,text:'STAGGERED',t:0,c:'#ffcf8a'})}
  toKneel(){this.kneel=true;this.state='kneel';this.t=0;this.vx=0;this.stunT=0;this.burn=0;SFX.roar();G.addShake(10);G.slowT=.5;G.haz=[];G.proj=G.proj.filter(q=>q.friendly);
   for(const e of G.enemies)if(e.summon)e.dead=true;Music.set(null)}
@@ -44,7 +45,7 @@ class Boss{
   if(this.burn>0){this.burn-=dt;this.bt-=dt;if(this.bt<=0){this.bt=.5;this.hurt(5,0,{noStagger:1})}}
   if(!this.active){this.idle&&this.idle(dt);if(!this.D.fly){this.vy=Math.min(this.vy+GRAV*dt,MAXFALL);moveEntity(this,dt)}return}
   if(this.stunT>0){this.stunT-=dt;this.vx=approach(this.vx,0,600*dt)}
-  else if(G.player.dead){this.vx=approach(this.vx,0,500*dt)}else this.ai(dt);
+  else if(G.player.dead){this.vx=approach(this.vx,0,500*dt)}else{if(this.phase>2&&this.cool>0)this.cool-=dt*.6;this.ai(dt)}   // phase 3: less rest between moves
   if(!this.D.fly&&!this.noGrav)this.vy=Math.min(this.vy+GRAV*dt,MAXFALL);
   moveEntity(this,dt);const b=roomBounds(G.room);this.x=clamp(this.x,b.x+32,b.x+b.w-32-this.w)}
 }
@@ -122,6 +123,7 @@ blob([n[0]-5,n[1]-3,n[0]+4,n[1]-3,n[0]+3,n[1]+14,n[0]-8+sw,n[1]+38,n[0]-22+sw,n[
 
 // ---------- Mother Sallow ----------
 class Sallow extends Boss{
+ onPhase3(){SFX.lullaby();G.ftxt.push({x:this.cx,y:this.y-10,text:'Hush now, lamb. Hush.',t:0,c:'#d8b0ff'});this.go('tele')}
  perilous(s){return s==='roots'||s==='beam'||s==='lullaby'}
  constructor(...a){super(...a);this.noGrav=true;this.hits=[];this.hover=0}
  idle(dt){this.vy=0;this.y=this.homeY+Math.sin(this.anim*2)*3}
@@ -130,7 +132,9 @@ class Sallow extends Boss{
   const hoverY=fy-this.h-8+Math.sin(this.anim*2.2)*4;
   switch(this.state){
   case 'idle':case 'float':{this.face2();const tx=p.cx+(this.cx<p.cx?-1:1)*120;this.vx=approach(this.vx,clamp((tx-this.cx)*1.2,-70,70),200*dt);this.y=lerp(this.y,hoverY,.08);this.cool-=dt;
-   if(this.cool<=0){let o=['volley','roots','volley','tele'];if(G.enemies.filter(e=>!e.dead).length<2)o.push('crows');o.push('lullaby');if(this.phase>1)o.push('beam','volley');this.go(pick(o));this.vx=0}break}
+   if(this.cool<=0){let o=['volley','roots','volley','tele'];if(G.enemies.filter(e=>!e.dead).length<2)o.push('crows');o.push('lullaby');if(this.phase>1)o.push('beam','volley');if(this.phase>2)o.push('witching','witching');this.go(pick(o));this.vx=0}break}
+  case 'witching':this.vx=0;this.y=lerp(this.y,hoverY-24,.06);if(this.t<dt*1.5){SFX.lullaby();G.peril(this)}if(this.t>.7&&!this.cast){this.cast=1;const d=this.cx<b.x+b.w/2?1:-1,x0=d>0?b.x+40:b.x+b.w-64;
+    for(let i=0;i*28<b.w-80;i++)G.haz.push({kind:'root',x:x0+d*i*28,y:fy-42,w:24,h:42,warn:.55+i*.07,act:.35,t:0,dmg:20})}if(this.t>2.6){this.cast=0;this.end()}break;
   case 'volley':this.vx=0;this.face2();this.y=lerp(this.y,hoverY,.08);if(this.t<dt*1.5)SFX.magic();
    if(this.t>=.6*k&&!this.fired){this.fired=1;const n=this.phase>1?5:3,a0=Math.atan2(p.cy-(this.y+14),p.cx-this.cx);
     for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*0.2;G.proj.push({x:this.cx-3,y:this.y+12,w:6,h:6,vx:Math.cos(a)*165,vy:Math.sin(a)*165,g:0,dmg:15,life:3,friendly:false,kind:'thorn'})}}
@@ -277,13 +281,18 @@ class Gnasher extends Boss{
 // A towering Loyalist officer: horned crown great-helm, crimson crest and cape, tower shield, halberd, and a fist
 // closed around his oath-coal. Shield Wall blocks frontal hits (heavy attacks break through); three blocked hits earn a counter-charge.
 class Captain extends Boss{
+ onPhase3(){SFX.horn();G.ftxt.push({x:this.cx,y:this.y-10,text:'Banner up! The bridge holds!',t:0,c:'#ffb090'});this.volleyT=2}
+ // Last Stand: the bridge's crossbows keep firing on their own
+ tick3(dt){if(this.phase<3||!this.active||this.kneel)return;this.volleyT-=dt;if(this.volleyT<=0){this.volleyT=5;const b=roomBounds(G.room),p=G.player;SFX.horn();for(let i=0;i<4;i++){const x=clamp(p.cx+rand(-110,110),b.x+40,b.x+b.w-52);G.haz.push({kind:'bolt',x:x-4,y:floorY()-22,w:8,h:22,warn:.7+i*.15,act:.15,t:0,dmg:14})}}}
  perilous(s){return s==='bash'||s==='horn'||s==='brand'}
  hurt(dmg,dir,o={}){if(this.state==='wall'&&dir===-this.face&&!o.brk&&this.active&&!this.kneel){SFX.clang();this.flash=.05;this.walled=(this.walled||0)+1;
    Parts.burst(this.cx+this.face*16,this.cy-8,10,{c:['#fff0c0','#ffb060'],sp0:40,sp1:140,l0:.1,l1:.25});return 'block'}return super.hurt(dmg,dir,o)}
- ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room);
+ ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room);this.tick3(dt);
   switch(this.state){
   case 'idle':case 'walk':this.face2();this.vx=adx>60?this.face*(this.phase>1?72:58):0;this.cool-=dt;
-   if(this.cool<=0){const o=adx<80?['thrust','thrust','sweep','wall','bash']:['bash','horn','thrust','wall'];if(this.phase>1)o.push('brand','sweep');this.ci=0;this.go(pick(o));this.vx=0}break;
+   if(this.cool<=0){const o=adx<80?['thrust','thrust','sweep','wall','bash']:['bash','horn','thrust','wall'];if(this.phase>1)o.push('brand','sweep');if(this.phase>2)o.push('brandcharge','brandcharge');this.ci=0;this.go(pick(o));this.vx=0}break;
+  case 'brandcharge':if(this.t<.55*k){this.vx=0;if(this.t<dt*1.5){this.face2();SFX.roar();G.peril(this)}}else if(this.t<.55*k+.7){if(!this.sw){this.sw=1;SFX.heavy()}this.vx=this.face*300;this.strike(this.fhb(-4,-44,30,44),24,{unblock:true});
+    if(Math.random()<dt*16)G.haz.push({kind:'fire',x:this.cx-12,y:floorY()-12,w:24,h:12,warn:0,act:1.4,t:0,dmg:10,multi:1});if(this.hitWall)this.t=.55*k+.7}else{this.sw=0;this.vx=approach(this.vx,0,900*dt);if(this.t>.55*k+1.2){this.go('recover');this.rt=.4}}break;
   case 'thrust':{const n=this.phase>1?3:2,wd=(this.ci?.3:.48)*k;this.vx=approach(this.vx,0,700*dt);
    if(this.t<wd){if(this.t<dt*1.5)this.face2()}else if(this.t<wd+.14){if(!this.sw){this.sw=1;this.hitDone=false;SFX.thrust();this.vx=this.face*170}this.strike(this.fhb(0,-30,64,14),22)}
    else if(this.t>wd+.26){this.sw=0;this.ci++;if(this.ci>=n){this.go('recover');this.rt=.6}else this.t=0}break}
@@ -439,12 +448,15 @@ class Matron extends Boss{
 // Halvard's sister, keeper of Saltmere's lighthouse, and once the Prince's nurse. She took his ember "so the boy can find his way home",
 // and burns it in the great lamp. Half-blind from the light, she speaks to the lamp more than to you.
 class Elda extends Boss{
+ onPhase3(){SFX.boom();G.addShake(8);G.ftxt.push({x:this.cx,y:this.y-10,text:'Then let it all burn! He will see it from the sea!',t:0,c:'#ffe0a0'})}
  perilous(s){return s==='beam'||s==='flare'}
  ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room),fy=floorY();
   switch(this.state){
   case 'idle':case 'walk':this.face2();this.vx=adx>64?this.face*(this.phase>1?62:48):0;this.cool-=dt;
    if(this.cool<=0){const o=adx<80?['swing','swing','slam','flare']:['beam','slam','swing','wick'];if(this.phase>1)o.push('beam','flare');if(!this.called&&this.hp<this.maxHp*.7){this.called=1;o.length=0;o.push('call')}
-    this.ci=0;this.go(pick(o));this.vx=0}break;
+    if(this.phase>2)o.push('wildfire');this.ci=0;this.go(pick(o));this.vx=0}break;
+  case 'wildfire':this.vx=0;if(this.t<dt*1.5){SFX.rise();G.peril(this)}if(this.t>.8&&!this.thrown){this.thrown=1;SFX.fire();G.addShake(5);const safe=Math.floor(rand(0,4));
+    for(let i=0,x=b.x+36;x<b.x+b.w-60;i++,x+=26){if(i%5===safe)continue;G.haz.push({kind:'fire',x,y:fy-12,w:24,h:12,warn:.5,act:1.8,t:0,dmg:12,multi:1})}}if(this.t>2.4){this.thrown=0;this.go('recover');this.rt=.2}break;
   case 'swing':{const n=this.phase>1?3:2,wd=(this.ci?.3:.5)*k;this.vx=approach(this.vx,0,700*dt);
    if(this.t<wd){if(this.t<dt*1.5)this.face2()}else if(this.t<wd+.16){if(!this.sw){this.sw=1;this.hitDone=false;SFX.swing();this.vx=this.face*130}this.strike(this.fhb(-8,-48,62,40),22)}
    else if(this.t>wd+.3){this.sw=0;this.ci++;if(this.ci>=n){this.go('recover');this.rt=.55}else this.t=0}break}
@@ -452,7 +464,7 @@ class Elda extends Boss{
     for(let i=1;i<=3;i++)for(const d of[-1,1]){const x=this.cx+this.face*34+d*i*24-12;if(x>b.x+20&&x<b.x+b.w-40)G.haz.push({kind:'fire',x,y:fy-12,w:24,h:12,warn:.06*i,act:1.4,t:0,dmg:12,multi:1})}}
    else if(this.t>.75*k+.9){this.slammed=0;this.go('recover');this.rt=.5}break;
   // the lamp is raised and its beam sweeps the floor: roll through it
-  case 'beam':this.vx=0;if(this.t<dt*1.5)SFX.rise();if(this.t>.8&&!this.lit){this.lit=1;SFX.magic();const ds=this.phase>1?[-1,1]:[this.face];for(const d of ds)G.haz.push({kind:'lamp',x:this.cx-10,y:fy-64,w:20,h:64,vx:d*210,t:0,dmg:22})}
+  case 'beam':this.vx=0;if(this.t<dt*1.5)SFX.rise();if(this.t>.8&&!this.lit){this.lit=1;SFX.magic();const ds=this.phase>1?[-1,1]:[this.face];for(const d of ds)G.haz.push({kind:'lamp',x:this.cx-10,y:fy-64,w:20,h:64,vx:d*210,t:0,dmg:22});if(this.phase>2)for(const d of ds)G.haz.push({kind:'lamp',x:d>0?b.x+b.w-30:b.x+10,y:fy-64,w:20,h:64,vx:-d*190,t:-1.1,dmg:22})}
    if(this.t>2){this.lit=0;this.go('recover');this.rt=.3}break;
   // she unshutters the lamp: a blinding flare, then the heat
   case 'flare':this.vx=0;if(this.t>.95&&!this.flared){this.flared=1;SFX.boom();if(SET.flash)G.white=Math.max(G.white,.55);G.addShake(6);this.strike({x:this.cx-78,y:this.by-70,w:156,h:70},26,{unblock:true});
@@ -669,12 +681,14 @@ class Stag extends Boss{
 // ---------- Lady Isolde, the White Widow (silver and black) ----------
 // She was to marry the Prince. Since Corran she has kept vigil in Hallowmere's bell-tower in her wedding mourning. She knows you.
 class Isolde extends Boss{
+ onPhase3(){SFX.bell();G.ftxt.push({x:this.cx,y:this.y-10,text:'Then dance with me. One last time.',t:0,c:'#e8e8f0'})}
  perilous(s){return s==='knell'||s==='veil'}
  hurt(dmg,dir,o={}){if(this.state==='stance'&&this.active&&!this.kneel&&!o.proj){this.go('riposte');SFX.parry();G.ftxt.push({x:this.cx,y:this.y-8,text:'PARRIED',t:0,c:'#e8e8f0'});return 'block'}return super.hurt(dmg,dir,o)}
  ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room),fy=floorY();
   switch(this.state){
   case 'idle':case 'walk':this.face2();this.vx=adx>50?this.face*(this.phase>1?82:66):0;this.cool-=dt;
-   if(this.cool<=0){const o=adx<80?['flurry','flurry','stance','veil']:['lunge','lunge','veil','knell'];if(this.phase>1)o.push('knell','veil');this.ci=0;this.go(pick(o));this.vx=0}break;
+   if(this.cool<=0){const o=adx<80?['flurry','flurry','stance','veil']:['lunge','lunge','veil','knell'];if(this.phase>1)o.push('knell','veil');if(this.phase>2){o.push('danse','danse')}this.ci=0;this.go(pick(o));this.vx=0}break;
+  case 'danse':this.dance=3;this.go('veil');break;
   case 'flurry':{const n=this.phase>1?5:4,wd=(this.ci?.16:.38)*k;this.vx=approach(this.vx,0,800*dt);
    if(this.t<wd){if(this.t<dt*1.5)this.face2()}else if(this.t<wd+.1){if(!this.sw){this.sw=1;this.hitDone=false;SFX.thrust();this.vx=this.face*110}this.strike(this.fhb(0,-32,56,10),17)}
    else if(this.t>wd+.16){this.sw=0;this.ci++;if(this.ci>=n){this.go('recover');this.rt=.6}else this.t=0}break}
@@ -684,7 +698,7 @@ class Isolde extends Boss{
   case 'riposte':this.vx=0;if(this.t>.18&&this.t<.34){if(!this.sw){this.sw=1;SFX.swing();this.vx=this.face*160}this.strike(this.fhb(-6,-40,60,40),28,{unblock:true})}if(this.t>.8){this.sw=0;this.go('recover');this.rt=.4}break;
   // she is gone in a swirl of veil, and comes back behind you
   case 'veil':if(this.t<.4){this.vx=0;this.alpha=1-this.t/.4}else if(!this.moved){this.moved=1;const side=p.face>0?-1:1;this.x=clamp(p.cx+side*40-this.w/2,b.x+40,b.x+b.w-40-this.w);this.face2();SFX.magic()}
-   else if(this.t<.7){this.alpha=(this.t-.4)/.3}else if(this.t<.86){this.alpha=1;if(!this.sw){this.sw=1;SFX.swing()}this.strike(this.fhb(-8,-40,56,40),24)}else{this.sw=0;this.moved=0;this.alpha=1;this.go('recover');this.rt=.5}break;
+   else if(this.t<.7){this.alpha=(this.t-.4)/.3}else if(this.t<.86){this.alpha=1;if(!this.sw){this.sw=1;SFX.swing()}this.strike(this.fhb(-8,-40,56,40),24)}else{this.sw=0;this.moved=0;this.alpha=1;if(this.dance>1){this.dance--;this.go('veil')}else{this.dance=0;this.go('recover');this.rt=.5}}break;
   // the funeral bell: silver rings roll out from her
   case 'knell':this.vx=0;if(this.t>.6&&!this.rung){this.rung=1;SFX.bell();G.haz.push({kind:'ring',col:'b',x:this.cx,y:this.cy,r:6,spd:160,max:300,dmg:20,t:0});if(this.phase>1)G.haz.push({kind:'ring',col:'b',x:this.cx,y:this.cy,r:6,spd:120,max:300,dmg:20,t:-.35})}
    if(this.t>1.4){this.rung=0;this.go('recover');this.rt=.2}break;
