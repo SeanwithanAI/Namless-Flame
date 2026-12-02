@@ -45,6 +45,24 @@ const ROOMS = null; // every room (read from the game)
     console.log('lower sword', ok ? '(mercy)' : '(no mercy)', JSON.stringify(res));
     if (res.ending !== (ok ? 'ash' : 'fall')) errs.push(`lower sword (${ok}): ending ${res.ending}`);
   }
+  // Weapons: every weapon's combo, heavy, air attack, rising attack and skill must land; the pickups and Pell's sale give them
+  const wpn = await pg.evaluate(()=>{const A=__api,G=__G,step=n=>{for(let i=0;i<n;i++){A.update(1/60);A.Input.endFrame()}},out={};
+    G.ui=null;G.slot=2;const s=A.newSave();Object.assign(s,{shards:2000});s.bosses.sallow=true;s.bosses.brann=true;G.save=s;const r=A.ROOMS.village;A.startPlay('village',r.shrine.x+60,r.shrine.y);G.ui=null;step(10);
+    A.touchObj({kind:'item',id:'wpn_daggers',type:'weapon',x:0,y:0});G.ui=null;A.touchObj({kind:'item',id:'wpn_scythe',type:'weapon',x:0,y:0});G.ui=null;
+    const m=A.ShopMenu();const k=A.SHOP?0:0;G.ui=m;for(let i=0;i<12&&!s.weapons.includes('fists');i++){const its=[];A.Input.taps.Enter=true;step(1);if(G.ui&&G.ui!==m)G.ui=m;A.Input.taps.ArrowDown=true;step(1)}G.ui=null;
+    out.have=s.weapons.join(',');
+    for(const w of Object.keys(A.WEAPONS)){s.weapon=w;const res={};for(const mv of['combo','heavy','air','rise','skill']){const p=G.player;p.x=r.shrine.x+60;p.y=r.shrine.y-p.h;p.vx=p.vy=0;p.state='normal';p.face=1;p.st=p.maxSt();p.soul=100;p.onGround=true;step(2);
+      const e=new A.Enemy('husk',p.cx+22,p.by,'t'+w+mv);e.maxHp=e.hp=99999;G.enemies=[e];
+      if(mv==='combo'){for(let i=0;i<6;i++){A.Input.buf.attack=.2;step(14)}}
+      if(mv==='heavy'){p.startHeavy();step(50)}
+      if(mv==='air'){p.vy=-260;p.onGround=false;step(4);p.startAttack(false);step(30)}
+      if(mv==='rise'){A.Input.held.up=true;p.startAttack(false);A.Input.held.up=false;step(30)}
+      if(mv==='skill'){p.startSkill();step(70)}
+      res[mv]=Math.round(99999-e.hp)}out[w]=res}
+    out.err=window.__err||null;return out});
+  console.log('weapons', JSON.stringify(wpn));
+  if (!['daggers','scythe','fists'].every(w => wpn.have.split(',').includes(w))) errs.push('weapon pickups / shop did not give the new weapons: ' + wpn.have);
+  for (const w of ['sword','greatsword','spear','daggers','scythe','fists']) for (const mv of ['combo','heavy','air','skill']) if (!(wpn[w] && wpn[w][mv] > 0)) errs.push(`weapon ${w} ${mv} did no damage`);
   // Heroic echoes: from a shrine once Chapter I is done; dying costs nothing, the first win pays 2 ore
   const hero = await pg.evaluate(()=>{const A=__api,G=__G,step=n=>{for(let i=0;i<n;i++){A.update(1/60);A.Input.endFrame()}},close=()=>{for(let k=0;k<40&&G.ui;k++){A.Input.taps.Enter=true;step(4)}};
     G.ui=null;G.slot=2;const s=A.newSave();Object.assign(s,{level:25,vit:10,shards:500,hasDJ:true,hasDash:true});for(const b of['brann','ossian','gnasher','captain','sallow'])s.bosses[b]=true;s.shrine={room:'village'};G.save=s;

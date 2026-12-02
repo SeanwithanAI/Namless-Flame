@@ -21,8 +21,29 @@ const WEAPONS={
  spear:{name:'Houndfang',skill:"Hound's Lunge",snd:'thrust',
   combo:[{w:.07,a:.08,r:.15,d:18,st:10,hb:[4,-20,50,10],lg:60,arc:'t'},{w:.07,a:.08,r:.15,d:19,st:10,hb:[4,-20,50,10],lg:60,arc:'t'},{w:.1,a:.12,r:.26,d:31,st:14,hb:[4,-22,58,14],lg:220,arc:'t'}],
   air:{w:.05,a:.11,r:.13,d:20,st:9,hb:[2,-21,48,14],lg:0,arc:'t'},
-  heavy:{w:.34,a:.12,r:.3,d:42,st:20,hb:[4,-23,68,16],lg:290,arc:'t',brk:1,heavy:1},plunge:{d:32,st:16}}
+  heavy:{w:.34,a:.12,r:.3,d:42,st:20,hb:[4,-23,68,16],lg:290,arc:'t',brk:1,heavy:1},plunge:{d:32,st:16}},
+ // Twin daggers: very fast, every cut lands twice (twin), little stamina, short reach. Heavy dashes through a foe.
+ daggers:{name:'Saltfangs',skill:'Undertow',snd:'swing',
+  combo:[{w:.03,a:.07,r:.11,d:6,st:6,hb:[0,-25,27,21],lg:70,arc:'d',twin:1},{w:.03,a:.07,r:.11,d:6,st:6,hb:[0,-25,27,21],lg:70,arc:'d2',twin:1},{w:.03,a:.07,r:.11,d:7,st:6,hb:[0,-25,27,21],lg:70,arc:'d',twin:1},
+   {w:.07,a:.1,r:.22,d:11,st:9,hb:[0,-27,33,24],lg:180,arc:'x',twin:1}],
+  air:{w:.03,a:.14,r:.12,d:9,st:7,hb:[-14,-34,40,38],lg:0,arc:'air',twin:1},
+  heavy:{w:.16,a:.14,r:.26,d:30,st:18,hb:[-6,-25,44,22],lg:330,arc:'x',brk:1,heavy:1,twin:1},plunge:{d:24,st:14},
+  rise:{w:.04,a:.1,r:.18,d:9,st:7,hb:[-6,-54,32,54],lg:40,arc:'rise',twin:1}},
+ // Scythe: wide sweeps that also catch what is behind you; the third cut is a full turn.
+ scythe:{name:'Rimereaper',skill:'Grave Wind',snd:'swing',
+  combo:[{w:.12,a:.12,r:.26,d:24,st:15,hb:[-26,-36,76,36],lg:60,arc:'sc'},{w:.12,a:.12,r:.26,d:26,st:15,hb:[-26,-40,76,40],lg:60,arc:'sc2'},{w:.16,a:.2,r:.34,d:34,st:19,hb:[-48,-42,96,42],lg:30,arc:'spin'}],
+  air:{w:.06,a:.16,r:.16,d:22,st:12,hb:[-34,-42,68,48],lg:0,arc:'spin'},
+  heavy:{w:.36,a:.14,r:.36,d:58,st:26,hb:[-10,-64,78,64],lg:90,arc:'reap',brk:1,heavy:1},plunge:{d:40,st:18},
+  rise:{w:.08,a:.12,r:.24,d:24,st:14,hb:[-12,-64,50,64],lg:40,arc:'rise'}},
+ // Gauntlets: a five-blow chain ending in an uppercut, a charged blast that breaks guards, and a plunge that shakes the ground.
+ fists:{name:'Forgehands',skill:'Ember Burst',snd:'swing',
+  combo:[{w:.03,a:.06,r:.1,d:8,st:5,hb:[2,-23,23,15],lg:50,arc:'p'},{w:.03,a:.06,r:.1,d:8,st:5,hb:[2,-23,23,15],lg:50,arc:'p2'},{w:.03,a:.06,r:.1,d:9,st:5,hb:[2,-23,23,15],lg:50,arc:'p'},
+   {w:.04,a:.06,r:.12,d:9,st:6,hb:[2,-23,23,15],lg:50,arc:'p2'},{w:.08,a:.1,r:.24,d:20,st:10,hb:[0,-44,27,44],lg:60,arc:'upper'}],
+  air:{w:.03,a:.1,r:.1,d:12,st:7,hb:[0,-29,27,25],lg:0,arc:'p'},
+  heavy:{w:.32,a:.1,r:.3,d:54,st:22,hb:[0,-27,36,23],lg:240,arc:'blast',brk:1,heavy:1,boom:1},plunge:{d:34,st:16,quake:1},
+  rise:{w:.06,a:.1,r:.2,d:14,st:8,hb:[-4,-50,28,50],lg:30,arc:'upper'}}
 };
+const WEAPON_LEN={sword:13,greatsword:19,spear:24,daggers:7,scythe:24,fists:0};
 const T=id=>!!(G.save&&G.save.talents[id]);
 // ---------- Progression (v0.7) ----------
 // A stat gives full value for its first 10 points, less up to 20, and a little after, so levels always help but never run away.
@@ -88,7 +109,8 @@ class Player{
   else if(st==='skill')this.skillUpd(dt);
   else if(st==='art')this.artUpd(dt);
   else if(st==='plunge'){this.vx=approach(this.vx,0,900*dt);this.vy=Math.max(this.vy,420);const P=WEAPONS[s.weapon].plunge;this.doHits({},{x:this.cx-9,y:this.by-10,w:18,h:16},P.d*this.dmgMul());
-   if(this.onGround){this.state='plungeR';this.t=0;SFX.boom();G.addShake(5);this.doHits({brk:1,heavy:1},{x:this.cx-28,y:this.by-16,w:56,h:18},P.d*.9*this.dmgMul()); // the landing burst only hits foes the blade missed
+   if(this.onGround){this.state='plungeR';this.t=0;SFX.boom();G.addShake(5);this.doHits({brk:1,heavy:1},{x:this.cx-28,y:this.by-16,w:56,h:18},P.d*.9*this.dmgMul());   /* the landing burst only hits foes the blade missed */
+    if(P.quake){G.addShake(4);for(const dir of[-1,1])G.proj.push({x:this.cx-6+dir*10,y:this.by-12,w:12,h:12,vx:dir*220,vy:0,g:0,dmg:18*this.dmgMul(),life:.4,friendly:true,kind:'quake',hits:new Set(),pierce:true,ground:true})}
     Parts.burst(this.cx,this.by,22,{c:['#ffd080','#ff8a2a','#8a7a6a'],sp0:40,sp1:150,a0:Math.PI,a1:Math.PI*2,g:300,l0:.2,l1:.5,s:1.5})}else if(this.t>1.4)this.state='normal'}
   else if(st==='plungeR'){this.vx=approach(this.vx,0,1200*dt);if(this.t>=0.3)this.state='normal';else if(this.t>=0.14)this.cancelInto()}
   else if(st==='bow'){this.vx=approach(this.vx,0,(this.onGround?1200:250)*dt);if(!this.fired&&this.t>=0.13){this.fired=true;SFX.bow();
@@ -172,16 +194,18 @@ class Player{
   else{this.step=chain?this.step+1:0;d=W.combo[this.step]}
   const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx&&mx!==this.face&&!air)this.vx=0;if(mx)this.face=mx;   // turning into a hit kills the old momentum, so it lands where you face
   this.atkBonus=1;if(this.ripT>0){this.atkBonus*=1.6;this.ripT=0}if(this.pdT>0){this.atkBonus*=1.5;this.pdT=0}
-  this.useSt(d.st);this.state='attack';this.t=0;this.atk=d;this.atkAir=air;this.hitSet=new Set();this.queued=false;this.queuedH=false;this.queuedS=false;this.swung=false;this.lunged=false;this.quaked=false}
+  this.useSt(d.st);this.state='attack';this.t=0;this.atk=d;this.atkAir=air;this.hitSet=new Set();this.queued=false;this.queuedH=false;this.queuedS=false;this.swung=false;this.lunged=false;this.quaked=false;this.twinDone=false;this.boomed=false}
  // Heavy attack: a slower, committed swing that hits harder and breaks guards. In the air it becomes a plunge.
  startHeavy(){const W=WEAPONS[G.save.weapon],mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx&&mx!==this.face&&this.onGround)this.vx=0;if(mx)this.face=mx;
   this.atkBonus=1;if(this.ripT>0){this.atkBonus*=1.6;this.ripT=0}if(this.pdT>0){this.atkBonus*=1.5;this.pdT=0}
   if(!this.onGround&&!this.swim){if(this.airAtk)return;this.airAtk=true;this.useSt(W.plunge.st);this.state='plunge';this.t=0;this.vy=-60;this.hitSet=new Set();SFX.swing();return}
-  const d=W.heavy;this.step=W.combo.length-1;this.useSt(d.st);this.state='attack';this.t=0;this.atk=d;this.atkAir=false;this.hitSet=new Set();this.queued=false;this.queuedH=false;this.queuedS=false;this.swung=false;this.lunged=false;this.quaked=false}
+  const d=W.heavy;this.step=W.combo.length-1;this.useSt(d.st);this.state='attack';this.t=0;this.atk=d;this.atkAir=false;this.hitSet=new Set();this.queued=false;this.queuedH=false;this.queuedS=false;this.swung=false;this.lunged=false;this.quaked=false;this.twinDone=false;this.boomed=false}
  attackUpd(dt,mx){const d=this.atk,t=this.t,W=WEAPONS[G.save.weapon];
   if(!this.atkAir){this.vx=approach(this.vx,0,1300*dt);if(t>=d.w&&!this.lunged){this.lunged=true;this.vx=this.face*d.lg}}
   else this.vx=approach(this.vx,mx*RUN,700*dt);
   if(t>=d.w&&!this.swung){this.swung=true;SFX[W.snd]()}
+  if(d.twin&&!this.twinDone&&t>=d.w+d.a*.5){this.twinDone=true;this.hitSet=new Set();SFX.swing()}   /* twin blades: the second cut can land on the same foe */
+  if(d.boom&&t>=d.w&&!this.boomed){this.boomed=true;SFX.boom();G.addShake(4);const fx=this.cx+this.face*26;Parts.burst(fx,this.by-16,18,{c:['#fff0c0','#ffb060','#ff6a1a'],sp0:40,sp1:170,l0:.15,l1:.4,keep:1});artRing(fx,this.by-16,30,'255,170,90',.25)}
   if(t>=d.w&&t<d.w+d.a)this.doHits(d,this.hitbox(d));
   if(t>d.w*0.3&&Input.take('attack'))this.queued=true;
   if(t>d.w*0.3&&Input.take('skill')){if(this.soul>=(T('c4')?30:40))this.queuedS=true;else this.noSoul()}
@@ -198,11 +222,14 @@ class Player{
   if(t>=d.w+d.a+d.r||(this.atkAir&&this.onGround&&t>=d.w+d.a)){this.state='normal';if(this.queued&&this.canAct()&&!this.atkAir)this.startAttack(false)}}
  hitbox(d){const[ox,oy,w,h]=d.hb;return{x:this.face>0?this.cx+ox:this.cx-ox-w,y:this.by+oy,w,h}}
  doHits(d,hb,dmgOverride){const dmg=(dmgOverride||d.d*this.dmgMul())*this.atkBonus;
-  for(const e of G.enemies)if(!e.dead&&!this.hitSet.has(e)&&ov(hb,e)){this.hitSet.add(e);G.dealHit(e,dmg,this.face,{brk:d.brk,heavy:d.heavy},this.cx)}
-  const b=G.boss;if(b&&b.active&&!b.dead&&!b.kneel&&!this.hitSet.has(b)){const hb2=b.hurtbox();if(hb2&&ov(hb,hb2)){this.hitSet.add(b);G.dealHit(b,dmg,this.face,{brk:d.brk,heavy:d.heavy},this.cx)}}}
+  for(const e of G.enemies)if(!e.dead&&!this.hitSet.has(e)&&ov(hb,e)){this.hitSet.add(e);G.dealHit(e,dmg,this.face,{brk:d.brk,heavy:d.heavy,small:d.twin},this.cx)}
+  const b=G.boss;if(b&&b.active&&!b.dead&&!b.kneel&&!this.hitSet.has(b)){const hb2=b.hurtbox();if(hb2&&ov(hb,hb2)){this.hitSet.add(b);G.dealHit(b,dmg,this.face,{brk:d.brk,heavy:d.heavy,small:d.twin},this.cx)}}}
  startSkill(){const W=G.save.weapon;this.soul-=T('c4')?30:40;this.state='skill';this.t=0;this.hitSet=new Set();this.skillDone=false;this.skillInv=true;this.noGrav=false;this.skillMul=T('c4')?1.25:1;
   if(W==='sword'){this.vy=-340;this.vx=this.face*70;this.onGround=false;SFX.dash();this.skillFx='air'}
   else if(W==='greatsword'){this.skillFx=null;SFX.heavy();if(!this.onGround)this.vy=540}
+  else if(W==='daggers'){this.skillFx=null;this.vy=-280;this.vx=-this.face*150;this.onGround=false;SFX.dash()}   /* Undertow: flip back and throw three knives */
+  else if(W==='scythe'){this.skillFx='spin';SFX.swing()}   /* Grave Wind: a spinning advance */
+  else if(W==='fists'){this.skillFx=null;this.vx=0;SFX.rise()}   /* Ember Burst: gather, then explode */
   else{this.skillFx='t';SFX.dash()}}
  skillUpd(dt){const W=G.save.weapon,t=this.t,m=this.dmgMul()*this.skillMul;
   if(W==='sword'){this.skillA=-2.3+t*16;this.skillK=t/0.42;Parts.add(this.cx+rand(-10,10),this.cy+rand(-10,10),{c:pick(['#ff8a2a','#ffd080']),life:.3,s:2,vy:-20});
@@ -214,6 +241,17 @@ class Player{
     this.doHits({brk:1},{x:this.cx-34,y:this.by-30,w:68,h:30},50*m);
     Parts.burst(this.cx,this.by,30,{c:['#ff8a2a','#ffd080','#6a4a3a'],sp0:40,sp1:160,a0:Math.PI,a1:Math.PI*2,g:300,l0:.3,l1:.7,s:2})}
    if(this.skillDone&&t>0.65)this.state='normal';if(!this.skillDone&&t>1.2)this.state='normal'}
+  else if(W==='daggers'){this.skillA=t*24;this.vx=approach(this.vx,0,300*dt);
+   if(t>=.12&&!this.skillDone){this.skillDone=true;SFX.swing();for(const i of[-1,0,1])G.proj.push({x:this.cx-4+this.face*6,y:this.cy-3,w:8,h:3,vx:this.face*400*Math.cos(i*.14),vy:Math.sin(i*.14)*400,g:0,dmg:22*m,life:.8,friendly:true,kind:'knife',hits:new Set(),pierce:false})}
+   if(t>.3)this.skillInv=false;if(t>.32&&(this.onGround||t>.9))this.state='normal'}
+  else if(W==='scythe'){this.skillA=t*22;this.skillK=(t%.24)/.24;if(t<.72){this.vx=this.face*120;const tk=Math.floor(t/.12);if(tk!==this.lastTick){this.lastTick=tk;this.hitSet=new Set();if(tk%2===0)SFX.swing()}
+    this.doHits({},{x:this.cx-44,y:this.by-42,w:88,h:42},13*m);if(Math.random()<.5)Parts.add(this.cx+rand(-40,40),this.by-rand(4,36),{c:pick(['#e8f4ff','#a8d0f0','#ffd080']),vx:rand(-60,60),vy:rand(-40,10),life:.35,s:1.5})}
+   else this.vx=approach(this.vx,0,1200*dt);if(t>.2)this.skillInv=false;if(t>.84)this.state='normal'}
+  else if(W==='fists'){this.vx=approach(this.vx,0,1200*dt);this.skillA=t<.28?-1:1;
+   if(t<.28){if(Math.random()<.7){const a=rand(0,6.28);Parts.add(this.cx+Math.cos(a)*30,this.cy+Math.sin(a)*30,{c:pick(['#ffb060','#fff0c0']),vx:-Math.cos(a)*110,vy:-Math.sin(a)*110,life:.25,s:1.5})}}
+   else if(!this.skillDone){this.skillDone=true;SFX.boom();G.addShake(7);if(SET.flash)G.white=Math.max(G.white,.18);this.doHits({brk:1,heavy:1},{x:this.cx-46,y:this.by-52,w:92,h:58},58*m);artRing(this.cx,this.cy,56,'255,170,90',.35);
+    Parts.burst(this.cx,this.cy,34,{c:['#fff0c0','#ffb060','#ff6a1a'],sp0:60,sp1:220,l0:.2,l1:.5,keep:1})}
+   if(t>.42)this.skillInv=false;if(t>.62)this.state='normal'}
   else{this.skillA=0;this.skillK=(t%0.12)/0.12;if(t<0.32){this.vx=this.face*360;this.vy=0;this.noGrav=true;if(Math.floor(t/0.09)!==this.lastTick){this.lastTick=Math.floor(t/0.09);this.hitSet=new Set()}
     this.doHits({},{x:this.face>0?this.cx:this.cx-42,y:this.by-22,w:42,h:16},17*m)}
    else{this.noGrav=false;this.skillInv=false;this.vx=approach(this.vx,0,1300*dt);if(t>0.5)this.state='normal'}}

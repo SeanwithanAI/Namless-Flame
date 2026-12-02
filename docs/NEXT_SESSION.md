@@ -148,6 +148,15 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
 - **Rebalance after arts and the larger talent budget** (bot medians of boss HP left at the expected level, 12 fights):
   Brann 53%, Isolde 52% (HP 6700 -> 7700), Corvin 58%, Shadow 60%, Aldren 68% (HP 16000 -> 19000, dm 7.8 -> 8.4).
   The bot does not use arts, so real players gain more than this shows.
+- **Three new weapons**, each with its own combo, heavy, air, rising and plunge attacks, skill, poses and slash effects
+  (data in `WEAPONS`, skills in `startSkill`/`skillUpd`, art in `weaponShape`, `playerPose` and `slashFx`):
+  - *Saltfangs* (twin daggers; Saltmere Docks, on the east pier): four quick cuts that each land twice (`twin`), a dash-through
+    heavy, less Soul per hit; skill *Undertow* flips back and throws three knives.
+  - *Rimereaper* (scythe; Hallowmere cloister): wide sweeps that also reach behind, a full-turn third cut and an overhead reap;
+    skill *Grave Wind*, a spinning advance.
+  - *Forgehands* (ember gauntlets; Pell sells them for 900 Ash after Chapter I): five blows ending in an uppercut, a bursting
+    heavy (`boom`), a plunge that sends shockwaves (`plunge.quake`); skill *Ember Burst*.
+  `WEAPONS_ALL` now needs all six. `tools/playtest.js` checks every weapon's moves land.
 - Achievement checks can no longer stop the game on a save missing a newer field.
 
 ## Controls (v0.6)
@@ -171,7 +180,7 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
    - Full-screen white flash on a decisive hit or a perfect parry; big blood/ash bursts on impact.
    - Player attacks with long crescent smears, a tall vertical slash, and dash-slashes that leave a trail.
    Good homes for these: the Heroic echoes (v0.10) could each get a move of their own on top of the echo strike.
-2. More attack animation variety per weapon (dash attack, directional variants, smear shapes per weapon).
+2. More attack animation variety per weapon (dash attack, directional variants); the three v0.10 weapons have their own smears.
 3. Gear (look, protection, weight classes) and charms, as new field-menu tabs.
 4. Steam pieces: Steamworks setup for the achievements (see above), store assets, Steam Deck check.
 5. Balance from the owner's hand-play (every boss is tuned to Brann's difficulty; Aldren clearly harder; see above).

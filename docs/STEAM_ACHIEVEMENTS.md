@@ -49,7 +49,7 @@ are sent the next time the game starts on Steam.
 | `TAKE_ALL` | Every Ember | Take every flame offered to you, in one journey. |  | `TAKE_ALL.png` / `TAKE_ALL_locked.png` |
 | `SIGILS_ALL` | Written in Fire | Find every Ember Sigil. |  | `SIGILS_ALL.png` / `SIGILS_ALL_locked.png` |
 | `LORE_ALL` | What the Ash Remembers | Read every piece of lore. |  | `LORE_ALL.png` / `LORE_ALL_locked.png` |
-| `WEAPONS_ALL` | Every Blade | Carry the Rusted Longsword, the Tollbreaker and Houndfang. |  | `WEAPONS_ALL.png` / `WEAPONS_ALL_locked.png` |
+| `WEAPONS_ALL` | Every Blade | Carry all six weapons. |  | `WEAPONS_ALL.png` / `WEAPONS_ALL_locked.png` |
 | `ORE_MAX` | Tempered | Reinforce a weapon to +6. |  | `ORE_MAX.png` / `ORE_MAX_locked.png` |
 | `FLASK_MAX` | Ten Draughts | Carry ten Ember Draughts. |  | `FLASK_MAX.png` / `FLASK_MAX_locked.png` |
 | `LEVEL_20` | Kindled | Reach level 20. |  | `LEVEL_20.png` / `LEVEL_20_locked.png` |

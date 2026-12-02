@@ -57,9 +57,9 @@ const EXTRA_LORE={loft:[['loft_roll',6]],crypt:[['crypt_offering',9],['crypt_epi
 const EXTRA_ITEMS={village:[['gsig_village',54,0,'sigil3']],kennels:[['gsig_kennels',30,12,'sigil3']],strand:[['gsig_strand',30,15,'sigil3']],nave:[['gsig_nave',25,15,'sigil3']],gallery:[['gsig_gallery',34,9,'sigil3']],camp:[['sigil_camp',45,7,'sigil']],flagship:[['sigil_flag',21,9,'sigil']],saltgate:[['sigil_salt',30,8,'sigil']],reliquary:[['sigil_reliq',28,14,'sigil']],bailey:[['sigil_bailey',50,6,'sigil']],well:[['sigil_well',14,2],['ore_well',6,5,'ore']],tower:[['sigil_tower',4,12],['ore_tower',10,3,'ore']],fields2:[['sigil_rise',14,25]],millroad:[['sigil_road',37,8]],
  chapel:[['sigil_chapel',30,8]],undercroft:[['sigil_under',27,7]],bridge:[['sigil_bridge',10,19]],
  fleet:[['sigil_fleet',11,2],['ore_fleet',29,5,'ore']],drowned:[['sigil_drowned',44,11]],stair:[['sigil_stair',2,16]],
- highpass:[['sigil_pass',20,1]],whitewood:[['gsig_wood',34,14,'sigil3'],['sigil_wood',25,4],['ore_wood',47,12,'ore']],cellars:[['sigil_cellar',3,14]],belltower:[['sigil_bell',6,15]],frozenstair:[['gsig_frozen',23,12,'sigil3'],['ore_frozen',44,10,'ore']],cloister:[['sigil_cloister',25,10,'sigil'],['ore_cloister',31,6,'ore']],
+ highpass:[['sigil_pass',20,1]],whitewood:[['gsig_wood',34,14,'sigil3'],['sigil_wood',25,4],['ore_wood',47,12,'ore']],cellars:[['sigil_cellar',3,14]],belltower:[['sigil_bell',6,15]],frozenstair:[['gsig_frozen',23,12,'sigil3'],['ore_frozen',44,10,'ore']],cloister:[['sigil_cloister',25,10,'sigil'],['wpn_scythe',6,10,'weapon'],['ore_cloister',31,6,'ore']],
  // Cinder Ore: three hidden in each chapter (and one from every boss), enough to fully reinforce about one weapon
- catacombs:[['sigil_cata',34,11,'sigil'],['ore_cata',39,6,'ore']],belfry:[],docks:[['gsig_docks',32,15,'sigil3'],['ore_docks',12,4,'ore']],harbour:[['ore_harbour',9,8,'ore']]};
+ catacombs:[['sigil_cata',34,11,'sigil'],['ore_cata',39,6,'ore']],belfry:[],docks:[['gsig_docks',32,15,'sigil3'],['ore_docks',12,4,'ore'],['wpn_daggers',49,12,'weapon']],harbour:[['ore_harbour',9,8,'ore']]};
 const NPCNAME={agna:'Sister Agna',captain:'Captain Garran',halvard:'Brother Halvard',maren:'Maren',tobin:'Tobin',dace:'Sergeant Dace',pell:'Pell the Peddler',wynn:'Corporal Wynn',brann:'Brann',ossian:'Ser Ossian',gnasher:''};
 // Each stage: [first conversation, repeat 1, repeat 2, ...]. Repeats cycle.
 const NPCTALK={
@@ -168,12 +168,17 @@ const FOES={
  ossian:{name:'Ser Ossian, the Bell-Knight',desc:'Sworn knight of King Edmar. He guards the bell that rang for the crowning of Prince Varek, and has sworn it will never ring again.\n\nHe had the bell\'s clapper melted down and beaten into his helm, so that the bell could never ring while he lived. When he walks, the helm hums.',take:'The bell rang once, for the king who never was.',spare:'He keeps his watch still, and no longer asks who you are.'},
  gnasher:{name:'Gnasher, the Prince\'s Hound',desc:'Largest of the royal hounds. It will take meat from no hand but its master\'s, and it has not stopped howling since Corran.\n\nThe Prince raised it from the runt of the litter, on scraps from his own plate and coals from his own hearth. It grew as his war grew.',take:'It closed its eyes when you reached for the flame.',spare:'It lies in the pit still, its tail stirring whenever you pass.'}
 };
+// what you read when you pick up a weapon (60_game.js)
+const WEAPON_FIND={daggers:'Two gutting knives in an oilskin roll, left on the dock for someone who never came back for them.',scythe:'A grave-digger\'s scythe, frozen to the cloister wall. It comes away in your hands as if it had been waiting.'};
 const ARMS=[
  {id:'sword',name:'Rusted Longsword',have:s=>true,desc:'In your hand when you woke. Old steel, carefully kept, its edge notched by a great many battles. You do not remember any of them.\nSkill (Soul): Ember Rise, a rising flame-slash.'},
  {id:'shield',name:'Scorched Shield',have:s=>true,desc:'A knight\'s shield. Whatever sigil it once bore has been burned away. Only scorch marks remain where the emblem was.\nBlock to reduce damage. Block at the last moment to parry.'},
  {id:'bow',name:"Hunter's Bow",have:s=>s.hasBow,desc:'A Dawnguard longbow found in the Blackwheat Fields. Its owner did not need it any more.'},
  {id:'greatsword',name:'Tollbreaker',have:s=>s.weapons.includes('greatsword'),desc:'Forged from the cracked coronation bell. Slow and crushing; it breaks shields.\nSkill: Cinder Quake, a slam that sends fire racing along the ground.'},
  {id:'spear',name:'Houndfang',have:s=>s.weapons.includes('spear'),desc:'Carved from the great hound\'s fang. Long reach and quick thrusts. It still smells of its master.\nSkill: Hound\'s Lunge, a charging flurry.'},
+ {id:'daggers',name:'Saltfangs',have:s=>s.weapons.includes('daggers'),desc:'A pair of gutting knives, found on the Saltmere docks. Smugglers\' blades, quick and quiet. Every cut lands twice.\nSkill: Undertow, a back-flip that throws three knives.'},
+ {id:'scythe',name:'Rimereaper',have:s=>s.weapons.includes('scythe'),desc:'A grave-digger\'s scythe from the Hallowmere cloister, its blade rimed white. Wide sweeps that catch what is behind you.\nSkill: Grave Wind, a spinning advance.'},
+ {id:'fists',name:'Forgehands',have:s=>s.weapons.includes('fists'),desc:'Smith\'s gauntlets with coals set in the knuckles, bought from Pell. Five quick blows and an uppercut; the heavy blow bursts.\nSkill: Ember Burst, an explosion all around you.'},
  {id:'draught',name:'Ember Draught',have:s=>true,desc:'A measure of shrine-fire, carried in a clay flask. Drinking it mends the body. The shrines refill them when you rest.'},
  {id:'fragment',name:'Ember Fragment',have:s=>Object.keys(s.items).some(k=>k.startsWith('frag')),desc:'A sliver of old fire, warm as a heartbeat. Each one found adds an Ember Draught.'},
  {id:'ascent',name:'Ember of Ascent',have:s=>s.hasDJ,desc:'Taken back from the Shepherd. Your legs remember a lightness you never learned.\nDouble jump.'},
@@ -188,13 +193,14 @@ const ARMS=[
  {id:'satchel',name:"Smuggler's Satchel",have:s=>!!s.bosses.twins,desc:'Oiled leather, full of sealed letters with a horned crown on the wax. You have not opened them.'},
  {id:'ore',name:'Cinder Ore',have:s=>s.ore>0||Object.values(s.wlv||{}).some(Boolean),desc:'Dark ore, warm to the touch. Every guardian leaves a piece of it behind; more lies hidden.\nReinforce a weapon with it at a shrine.'}];
 // Inventory sections: what each ARMS entry is filed under
-const INV_CAT={sword:'Weapons',greatsword:'Weapons',spear:'Weapons',shield:'Weapons',bow:'Tools',hook:'Tools',breath:'Embers',grip:'Tools',rime:'Embers',ascent:'Embers',shadow:'Embers',
+const INV_CAT={sword:'Weapons',greatsword:'Weapons',spear:'Weapons',daggers:'Weapons',scythe:'Weapons',fists:'Weapons',shield:'Weapons',bow:'Tools',hook:'Tools',breath:'Embers',grip:'Tools',rime:'Embers',ascent:'Embers',shadow:'Embers',
  oathember:'Keepsakes',lantern:'Keepsakes',pearl:'Keepsakes',satchel:'Keepsakes',draught:'Supplies',fragment:'Supplies',ore:'Supplies'};
 const INV_ORDER=['Weapons','Tools','Embers','Keepsakes','Supplies'];
 // Pell's wares. 'st' is the story stage (bosses of note beaten) at which he has it; each is sold once.
 const SHOP=[
  {id:'vessel',name:'Ember Vessel',desc:'+1 Ember Draught (healing charge)',cost:320,st:0},
  {id:'charm',name:'Ashen Charm',desc:'+15 max stamina',cost:380,st:0},
+ {id:'fists',name:'Forgehands',desc:'A new weapon: ember gauntlets',cost:900,st:1,weapon:'fists'},
  {id:'whet',name:'Dawnsteel Whetstone',desc:'+12% damage with all weapons',cost:520,st:0},
  {id:'ore1',name:'Cinder Ore',desc:'Reinforces a weapon at a shrine',cost:700,st:1,ore:1},
  {id:'vessel2',name:'Grey Vessel',desc:'+1 Ember Draught',cost:1500,st:2},
@@ -554,7 +560,7 @@ const ACH=[
  {id:'TAKE_ALL',name:'Every Ember',desc:'Take every flame offered to you, in one journey.',cat:'mercy'},
  {id:'SIGILS_ALL',name:'Written in Fire',desc:'Find every Ember Sigil.',cat:'explore'},
  {id:'LORE_ALL',name:'What the Ash Remembers',desc:'Read every piece of lore.',cat:'explore'},
- {id:'WEAPONS_ALL',name:'Every Blade',desc:'Carry the Rusted Longsword, the Tollbreaker and Houndfang.',cat:'explore'},
+ {id:'WEAPONS_ALL',name:'Every Blade',desc:'Carry all six weapons.',cat:'explore'},
  {id:'ORE_MAX',name:'Tempered',desc:'Reinforce a weapon to +6.',cat:'explore'},
  {id:'FLASK_MAX',name:'Ten Draughts',desc:'Carry ten Ember Draughts.',cat:'explore'},
  {id:'LEVEL_20',name:'Kindled',desc:'Reach level 20.',cat:'explore'},
