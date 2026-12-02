@@ -5,7 +5,9 @@
 //     curl -s -d '{"hold":["KeyD"],"frames":30}' localhost:8377/act      hold keys for N frames
 //     curl -s -d '{"tap":["KeyJ"],"frames":12,"shot":true}' localhost:8377/act   tap keys, step, screenshot
 //     curl -s -d '{"js":"__api.startPlay(\"village\",1500,256)"}' localhost:8377/eval   setup / teleport
-//   node tools/agent.js run [report.md]    Play Chapter I in order with the combat bot and write a report.
+//   node tools/agent.js run [report.md]    Play Chapter I in order with the combat bot and write a report
+//                                          (plus report_saves.json: the save at each boss door). TRIES=n sets tries.
+//   node tools/agent.js bosses report_saves.json brann 10   Fight one boss 10 times from that save: win rate.
 //
 // The game runs in manual mode (window.__manual): it only advances when the harness steps it, at 60 frames
 // per second of game time, so the bot or an AI driving it can react frame by frame.
@@ -119,18 +121,8 @@ async function serve(port) {
       res.end(JSON.stringify(out)) } catch (e) { res.statusCode = 500; res.end(String(e)) } }) }).listen(port, () => console.log('agent harness on http://localhost:' + port));
 }
 
-// Chapter I in order. Travel between rooms is by teleport; all combat is played by the bot.
-const ROUTE = [
-  ['crypt', 'start'], ['catacombs', 'west'], ['village', 'shrine'], ['well', 'top'], ['chapel', 'shrine'], ['fields1', 'west'], ['fields2', 'shrine'],
-  ['BOSS', 'brann'], ['undercroft', 'east'], ['tower', 'bottom'], ['BOSS', 'ossian'], ['camp', 'shrine'], ['bridge', 'deck'], ['BOSS', 'captain'],
-  ['millroad', 'west'], ['mill', 'shrine'], ['BOSS', 'sallow'], ['kennels', 'west'], ['BOSS', 'gnasher'], ['roadsend', 'west']];
-async function run(reportPath) {
-  const b = await chromium.launch(), { pg, errs } = await boot(b), rows = [];
-  await pg.evaluate(() => { const A = __api, G = __G; G.slot = 1; G.save = A.newSave(); A.startPlay('crypt', A.ROOMS.crypt.start.x, A.ROOMS.crypt.start.y); G.ui = null });
-  for (const [what, where] of ROUTE) {
-    const boss = what === 'BOSS', id = boss ? where : what;
-    for (let attempt = 1; attempt <= (+process.env.TRIES || 3); attempt++) {
-      const r = await pg.evaluate(([boss, id, where]) => { const A = __api, G = __G, s = G.save, H = __H;
+// One fight or room, played by the bot in the page. [isBoss, id, where]
+const ATTEMPT = ([boss, id, where]) => { const A = __api, G = __G, s = G.save, H = __H;
         const room = boss ? A.ROOM_LIST.find(r => r.boss === id) : A.ROOMS[id];
         if (boss && s.bosses[id]) return { skip: true };
         // abilities arrive in story order even if the bot meets things out of order
@@ -155,7 +147,21 @@ async function run(reportPath) {
         // let the death screen or the boss's mercy menu resolve
         for (let i = 0; i < 600 && (G.ui || G.player.dead); i++) H.step([], G.ui ? ['Enter'] : [], 1);
         const bh = boss ? (s.bosses[id] ? 0 : H.bossPct ?? null) : null; H.bossPct = null;
-        return Object.assign({ id, start, bossHpLeftPct: bh, mercy: s.mercy[id] || null, enemiesLeft: G.enemies.filter(e => !e.dead).map(e => e.type).join(' ') }, res) }, [boss, id, where]);
+        return Object.assign({ id, start, bossHpLeftPct: bh, mercy: s.mercy[id] || null, enemiesLeft: G.enemies.filter(e => !e.dead).map(e => e.type).join(' ') }, res) };
+
+// Chapter I in order. Travel between rooms is by teleport; all combat is played by the bot.
+const ROUTE = [
+  ['crypt', 'start'], ['catacombs', 'west'], ['village', 'shrine'], ['well', 'top'], ['chapel', 'shrine'], ['fields1', 'west'], ['fields2', 'shrine'],
+  ['BOSS', 'brann'], ['undercroft', 'east'], ['tower', 'bottom'], ['BOSS', 'ossian'], ['camp', 'shrine'], ['bridge', 'deck'], ['BOSS', 'captain'],
+  ['millroad', 'west'], ['mill', 'shrine'], ['BOSS', 'sallow'], ['kennels', 'west'], ['BOSS', 'gnasher'], ['roadsend', 'west']];
+async function run(reportPath) {
+  const b = await chromium.launch(), { pg, errs } = await boot(b), rows = [], saves = {};
+  await pg.evaluate(() => { const A = __api, G = __G; G.slot = 1; G.save = A.newSave(); A.startPlay('crypt', A.ROOMS.crypt.start.x, A.ROOMS.crypt.start.y); G.ui = null });
+  for (const [what, where] of ROUTE) {
+    const boss = what === 'BOSS', id = boss ? where : what;
+    for (let attempt = 1; attempt <= (+process.env.TRIES || 3); attempt++) {
+      if (boss && !saves[id]) saves[id] = await pg.evaluate(() => JSON.stringify(__G.save));
+      const r = await pg.evaluate(ATTEMPT, [boss, id, where]);
       if (r.skip) break;
       if (boss) await pg.evaluate(id => { __H.passed[id] = 1 }, id);  // if the bot can't beat a boss, grant its ability anyway so the rest of the route still gets tested
       rows.push(Object.assign({ attempt }, r)); console.log(JSON.stringify(Object.assign({ attempt }, r)));
@@ -167,8 +173,21 @@ async function run(reportPath) {
   const md = ['# Agent playthrough of Chapter I', '', '| Room / boss | Try | Result | Time (s) | Damage taken | Hits | Deaths | Draughts used | Start HP | Level | Boss HP left | Enemies left |', '|---|---|---|---|---|---|---|---|---|---|---|---|',
     ...rows.map(r => `| ${r.id} | ${r.attempt} | ${r.deaths ? 'died' : r.done ? 'cleared' : 'timed out'} | ${r.secs} | ${r.dmg} | ${r.hits} | ${r.deaths} | ${r.flasksUsed} | ${r.start.hp}/${r.start.maxHp} | ${r.start.lvl} | ${r.bossHpLeftPct ?? ''} | ${r.enemiesLeft} |`),
     '', '## Anomalies', ...(anomalies.length ? anomalies.map(a => '- ' + a) : ['- none']), '', '## Page errors', ...(errs.length ? errs.map(e => '- ' + e) : ['- none']), '', '## Final state', '```', JSON.stringify(final, null, 1), '```'];
-  fs.writeFileSync(reportPath, md.join('\n')); console.log('wrote', reportPath); await b.close();
+  fs.writeFileSync(reportPath, md.join('\n')); console.log('wrote', reportPath);
+  const sf = reportPath.replace(/\.md$/, '') + '_saves.json'; fs.writeFileSync(sf, JSON.stringify(saves)); console.log('wrote', sf, '(the save at each boss door, for: bosses)'); await b.close();
+}
+
+// Fight one boss N times from the save the bot had at its door; reports the win rate.
+async function bosses(saveFile, id, n) {
+  const saves = JSON.parse(fs.readFileSync(saveFile, 'utf8')), b = await chromium.launch(), { pg } = await boot(b); let wins = 0; const left = [];
+  for (let i = 0; i < n; i++) {
+    await pg.evaluate(sv => { const A = __api, G = __G; G.slot = 1; G.save = JSON.parse(sv); A.startPlay('crypt', A.ROOMS.crypt.start.x, A.ROOMS.crypt.start.y); G.ui = null; __H.passed = {} }, saves[id]);
+    const r = await pg.evaluate(ATTEMPT, [true, id, '']); if (r.bossHpLeftPct === 0 && !r.deaths) wins++; left.push(r.bossHpLeftPct) }
+  const lvl = JSON.parse(saves[id]).level;
+  console.log(JSON.stringify({ id, level: lvl, fights: n, wins, winRate: +(wins / n).toFixed(2), bossHpLeftPct: left })); await b.close();
 }
 
 const [mode, arg] = process.argv.slice(2);
-if (mode === 'serve') serve(+(arg || 8377)); else if (mode === 'run') run(arg || 'agent_report.md'); else console.log('usage: node tools/agent.js serve [port] | run [report.md]');
+const rest = process.argv.slice(4);
+if (mode === 'serve') serve(+(arg || 8377)); else if (mode === 'run') run(arg || 'agent_report.md'); else if (mode === 'bosses') bosses(arg, rest[0], +(rest[1] || 10));
+else console.log('usage: node tools/agent.js serve [port] | run [report.md] | bosses <report_saves.json> <boss> [fights]');
