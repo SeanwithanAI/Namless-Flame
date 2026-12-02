@@ -48,8 +48,11 @@ memory), and the optional Brine Twins and Old Gullet (underwater); NPC arcs for 
 in-engine boss intro cutscenes (letterbox, camera pan, signature pose, name card) for every boss.
 Owner decisions this round: Brann stays at his original difficulty (900 HP; a friend beat him that way); the first
 room teaches movement only; the lower-the-sword finale is designed in DESIGN.md (Castle Varek).
-**Still to do for Chapter II:** extend `tools/agent.js` (route, a bot that swims and grapples) and tune the five new
-bosses to about one bot win in five; a playthrough by hand; ship hull art in the Scuttled Fleet looks like plain rock.
+**Boss difficulty (owner, 2026-12-02): every boss as hard as Brann** (900 HP, his original form). Measured with
+`agent.js bosses` (20 fights each at the expected level: Brann 2, Ossian/Captain 3, Sallow 5, Gnasher 6, Morrow 7,
+Matron/Twins 8, Gullet 9, Elda 10): the bot never wins and dies with about 60-70% of the boss's health left, as
+against Brann (Gnasher: it dies at the start of his phase 2). **Still to do:** a playthrough by hand; the full-route
+bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the Scuttled Fleet looks like plain rock.
 
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
@@ -73,5 +76,5 @@ bosses to about one bot win in five; a playthrough by hand; ship hull art in the
 2. More attack animation variety per weapon (dash attack, directional variants, smear shapes per weapon).
 3. Gear (look, protection, weight classes) and charms, as new field-menu tabs.
 4. Steam demo pieces: end-of-demo screen, credits, achievements, Steam Deck check.
-5. Balance from the owner's hand-play (boss HP and damage are tuned so the agent bot wins about 1 fight in 5 at the expected level: Brann 2, Ossian 3, Captain 3, Sallow 5, Gnasher 6 (`agent.js bosses`); check the first-room enemy pressure).
+5. Balance from the owner's hand-play (every boss is tuned to Brann's difficulty; see above).
 6. Chapter II: the Drowned Coast.

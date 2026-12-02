@@ -3,7 +3,7 @@ const BOSSDEF={
  brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:900,shards:420},
  sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:910,shards:620,fly:true,dm:1.3},
  ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:20,h:44,hp:1220,shards:520,dm:1.8},
- gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:3000,shards:520,dm:2.8},
+ gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:2600,shards:520,dm:2.5},
  captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:2000,shards:560,dm:1.7},
  // Chapter II
  morrow:{name:'ADMIRAL MORROW',title:'The Drowned Admiral',w:24,h:52,hp:2400,shards:900,dm:2.1},
@@ -260,7 +260,7 @@ class Gnasher extends Boss{
     for(let i=0;i<4;i++)G.haz.push({kind:'rock',x:clamp(p.cx+rand(-120,120),b.x+40,b.x+b.w-52),y:floorY()-12,w:12,h:12,warn:.8+i*.2,act:.2,t:0,dmg:16})}
    if(this.t>1.8){this.howled=0;this.end()}break;
   case 'recover':this.vx=approach(this.vx,0,900*dt);if(this.t>this.rt)this.end();break}}
- end(){this.go('prowl');this.cool=this.phase>1?rand(.12,.45):rand(.35,.85)}
+ end(){this.go('prowl');this.cool=this.phase>1?rand(.04,.22):rand(.18,.5)}
  onPhase2(){this.go('howl')}
  draw(t){const b=this,s=this.state;sprite(this.cx,this.by,180,96,()=>{ctx.save();ctx.translate(b.cx,b.by+(b.kneel?4:0));ctx.scale(b.face,1);
   const run=(s==='charge'&&b.t>.65*b.spd)||(s==='prowl'&&Math.abs(b.vx)>5);quad(b,2.75,{body:'#2a201c',dk:'#181210',mane:'#2e1a14',maneTip:b.phase>1?'#ff7a2a':'#a8401c',collar:'#4a3220',eye:s==='stun'||b.kneel?'#6a5a4a':'#ff7a2a',barding:'#3a3c46',trim:'#b8902a',muzzle:'#4e505a',chain:'#5e5e66',hot:b.phase>1&&!b.kneel},
