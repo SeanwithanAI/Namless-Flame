@@ -139,6 +139,7 @@ R.append(r)
 r = Room('bellchamber', 'The Bell-Chamber', 'abbey', 832, -78, 34, 17, extra=",boss:'isolde',lore:['widow_letter']")
 r.rect(0, 0, 33, 1, '#'); r.rect(0, 15, 33, 16, '#'); r.rect(13, 15, 15, 15, 'G'); r.rect(13, 16, 15, 16, '.'); side(r, 0, None); side(r, 33, None)
 r.put(24, 14, 'B'); r.put(6, 14, 'L')
+r.rect(33, 11, 33, 14, 'H')                     # east, to the rope bridge and the castle, once she is beaten
 R.append(r)
 
 src = open(W).read()

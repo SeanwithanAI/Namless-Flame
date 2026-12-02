@@ -443,3 +443,77 @@ Object.assign(REWARDS,{
  sentinel:{name:"Sentinel's Oath",desc:'The ember from the empty helm. It still remembers who it swore to guard.',gain:'+1 Talent point.',take:'+10% damage',takeApply(s){s.bonusDmg=(s.bonusDmg||0)+.1},apply(s){s.tp++}}});
 // The third memory, after the bell-tower. Strong, but it still never names him.
 const VISION3=['A third memory, out of the snow.','A chapel at midnight. A rider\'s cloak, black, dripping on the stones.','Your own hands on the altar rail. In the candlelight they are a young man\'s hands, and the hair that falls across them is dark.','An old priest is saying something gentle. You are saying, over and over, "I have to. I have to. Forgive me."','The memory does not tell you what you had to do.'];
+
+// ================= CHAPTER IV: CASTLE VAREK =================
+// The twist lands here. Before the Crowned Shadow falls, everything can still be read the old way: the Loyalists kneel
+// because they are mad, Corvin's eyes are old. After it falls, Aldren says the name, and the fourth memory settles it.
+Object.assign(LORE,{
+ bridge_rope:['The rope bridge to the castle, slung across the gorge from the bell-tower ledge. The planks are new.','Someone has been carrying food across it. Bread crusts, wrapped in cloth, are tied to the rail every few yards, out of the wind.'],
+ gate_banner:['The castle\'s great banner, red with the horned crown, has been cut down and trampled at the gate.','Someone has folded one corner of it, carefully, the way you fold a flag for a funeral.'],
+ bailey_orders:['Dawnguard orders, nailed to the bailey door:','"Take the castle. Hold the gate. If the man with the ash-white hair comes, do not engage. Send for me. — A."','Under it, in a different hand: "Too late for that, sir."'],
+ rampart_view:['From the ramparts you can see all of Corran below, still burning after three years.','The fire never spread past the city walls, and never went out. It is as if something has been keeping it.'],
+ hall_table:['The long table in the Steward\'s Hall is laid for one: linen, a silver cup, a candle. The plate is clean.','A card by the plate reads: "For His Highness, when he wakes." It has been rewritten many times. The newest is three days old.'],
+ steward_book:['The steward\'s daybook. Every entry for three years is the same:','"Swept the throne room. Laid His Highness\'s place. Kept the fire in. He did not come."','The last entry: "The Dawnguard are at the gate. The fire is in. If he comes, he will find it lit."'],
+ gallery_portrait:['A tall portrait under a dust-sheet, the only one in the gallery still covered.','A brass plate on the frame: VAREK, SON OF EDMAR. AT HIS CROWNING.'],
+ gallery_family:['A family portrait. King Edmar, grey and smiling. A queen in blue. Between them a boy of about eight, solemn, holding a toy sword the wrong way up.','The boy\'s face has not been cut out. Somebody could not bring themselves to.'],
+ throne_crown:['The empty throne. The cushion is still dented. Ash lies on it in the shape of someone sitting.','Scratched into the arm, very small, as if by a fingernail over a long time: I DID NOT WANT IT. I DID NOT WANT IT. I DID NOT WANT IT.'],
+ oubliette_names:['The oubliette under the bailey. The walls are covered in names, scratched with a spoon.','At the bottom of the list, newer than the rest: "Oren of Wenhollow. I came to ask him to stop. He listened. He said he could not."'],
+ wall_stone:['The broken wall above the sea. A Dawnguard spear is still wedged in the stones where it fell, three years rusted.','There is a dark stain on the rock that the rain has never washed away. Two sets of bootprints, cut into the moss, face each other.']});
+Object.assign(LORE_META,{bridge_rope:['The Rope Bridge','sign'],gate_banner:['The Cut Banner','sign'],bailey_orders:['Orders at the Gate','sign'],rampart_view:['The View of Corran','tablet'],hall_table:['A Place Laid for One','tablet'],
+ steward_book:["The Steward's Daybook",'book'],gallery_portrait:['The Covered Portrait','sign'],gallery_family:['The Royal Family','sign'],throne_crown:['The Empty Throne','tablet'],oubliette_names:['Names in the Dark','tablet'],wall_stone:['The Broken Wall','tablet']});
+// after the reveal the covered portrait can be read again: the cloth has slipped
+const PORTRAIT_AFTER=['The dust-sheet has slipped from the portrait. A young man in a crown, nineteen, dark-haired, not smiling.','You know the face. You have only ever seen it from the inside.','He looks so tired, for someone so young.'];
+Object.assign(NPCNAME,{agna_k:'Sister Agna',kneel_a:'Loyalist',kneel_b:'Loyalist',kneel_c:'Loyalist',corvin:'Seneschal Corvin',aldren_n:'Aldren'});
+Object.assign(NPCTALK,{
+ agna_k:[[["Child. I followed the bell down the mountain. An old blind woman can still find a castle that is on fire.","The Loyalists kneel when you pass. Did you notice? They think I cannot see it. I hear them do it.","Your spark is so loud now. It is the loudest thing on this cliff. Louder than his was, the night I sat on the chapel steps.","Whatever is waiting at the top, remember what you promised me. Give one back."],["Go on up. I will sit by the gate fire. Somebody should."]],
+  [["You beat the old steward. I heard him weeping from down here. Not from the wound, I think."],["Go on up, child. The throne room is at the top of the stair."]],
+  [["You know now. I can hear it in the way you walk.","I knew on the chapel steps, child. I wanted you to find it with your own hands, the way you found everything else.","He is on the wall, the bright one. Whatever you do there, I will still be sitting by this fire when you come down."],["Go. And give one back."]]],
+ kneel_a:[[["The Loyalist does not raise his head. \"Highness,\" he says, very quietly. \"We kept it. We kept it all, like you said.\""],["\"Highness.\""]]],
+ kneel_b:[[["She is kneeling on the wet stones with her sword laid flat in front of her. \"The Dawnguard are in the bailey, Highness. We will not lift a hand to them. Not unless you say.\""],["She does not look up."]]],
+ kneel_c:[[["An old Loyalist, one arm gone. \"I held the coal at the oath,\" he says. \"Till it went out. Look.\" He shows you the scar across his palm. \"It's still warm, Highness. Feel.\""],["\"It's still warm.\""]]],
+ corvin:[[["I have laid a second place. You will forgive the linen; it is three years old.","Sit, if you like. Nobody has sat at this table since the coronation."],["The fire is in. I keep it in."]],
+  [["...Highness.","I knew. Gods forgive me, I knew in the hall, and I swung at you anyway. I am old, and I wanted it to be a thief."],["The fire is in, Highness. It never went out."]]],
+ aldren_n:[[["Aldren sits on the broken wall with his helm beside him, watching the city.","\"The fires are going out down there,\" he says. \"One street at a time. I keep waiting for it to be a trick.\"","\"Go home, Varek. Wherever that is now.\""],["\"Go home.\""]]]});
+Object.assign(PEOPLE,{
+ corvin:{name:'Seneschal Corvin',bio:['Steward of Castle Varek under King Edmar and his son. For three years he has kept the Prince\'s house exactly as it was: the throne room swept, a place laid at table, the hearth lit.']},
+ varek:{name:'Prince Varek',bio:PEOPLE.varek.bio,bio3:['You.','He made the pact to save something. The price was the March. On the night before Corran he rode to Hallowmere and confessed what he meant to do, and then he rode to the wall and lowered his sword.','The pact kept its word. While one ember burned, he did not truly die.']}});
+Object.assign(FOES,{
+ paladin:{name:'Dawnguard Paladin',desc:'The Dawnguard\'s heavy foot, in gilded plate with a tower shield and a war-hammer. They took the castle gate and mean to hold it.\n\nThe shield stops anything from the front. The hammer comes down hard enough to shake the stones: roll the shockwave, then hit them while the hammer is still in the ground.'},
+ corvin:{name:'Seneschal Corvin',desc:'Steward of the Prince\'s house, who has kept it exactly as it was for three years.\n\nTwo sabres, thrown knives and a leaping cross-cut. Once, he calls for the guard. Later, the hearth he kept lit answers him.',take:'The candle at the end of the table went out.',spare:'He laid a second place at the table.'},
+ shadow:{name:'The Crowned Shadow',desc:'The last vessel of the pact: an ember grown on the empty throne into the shape of the one who made it, wearing his crown.\n\nIt fights the way you fight. Your combo, your heavy, your roll, your Ember Rise, your draughts. Hit it while it drinks.',take:'It came home.',spare:'It came home.'},
+ aldren:{name:'Aldren, the Dawnblade',desc:'Hero of the Dawnguard, who met Prince Varek on the castle wall at Corran three years ago.\n\nA swordsman first. Then wings of light, blades that fall in a line, orbs that follow you, a dive from the sky and Dawnbreak. At the very end he will not fall when he should.',take:'You took the Dawnblade\'s light.',spare:'You left him on the wall, alive.'}});
+Object.assign(BOSSLINES,{
+ corvin:{intro:[['','The Steward\'s Hall. The long table is laid for one, with linen and a candle, and the hearth is lit.'],['Seneschal Corvin','Another one. They come up the cliff every week now, to pick over the Prince\'s house.'],['Seneschal Corvin','Three years I have kept this hall. Swept it. Laid his place. Kept the fire in.'],['Seneschal Corvin','Draw, thief. The household is at home.']],
+  kneel:[['Seneschal Corvin','Highness?'],['Seneschal Corvin','No... forgive me. I am old. The light in here is poor.'],['Seneschal Corvin','Finish it, whoever you are.']],
+  take:[['Seneschal Corvin','Mind the fire... for him...'],['','The candle at the end of the long table goes out.']],
+  spare:[['Seneschal Corvin','Spared. By a thief. Well, then. I shall lay a second place.'],['','He gets up, slowly, and goes to put another log on the fire.']]},
+ shadow:{intro:[['','The throne room. At the far end, on the throne, a figure in black sits very still under a crown of fire.'],['','It stands as you stand. It lifts its sword as you lift yours.'],['The Crowned Shadow','So. The hero comes home.'],['The Crowned Shadow','Come, then. Take it back. Take all of it.']],
+  kneel:[['The Crowned Shadow','You cannot... kill...'],['','It does not kneel to you. It reaches for you, like a child reaching for its father.']],
+  take:[['','The crown falls and rolls across the floor. The figure comes apart into sparks, and every spark pours into you.'],['','The last flame of the pact is home. For the first time since you woke in the tomb, you are whole.']],
+  spare:[['','It comes home.']]},
+ aldren:{intro:[['Aldren','This is the place. The rain was just like this.'],['Aldren','You put your sword down that night, Varek. And I did not stop. I have asked myself every night since if I should have.'],['Aldren','Not tonight. Tonight I finish it. Whatever you are now.']],
+  kneel:[['Aldren','So. On my knees, on this wall.'],['Aldren','Go on, then. You were always going to.']],
+  take:[['','']],spare:[['','']]}});
+Object.assign(REWARDS,{
+ corvin:{name:"Steward's Keys",desc:'A ring of iron keys to every door in the castle. One is newer than the rest and is tied with a red thread: the gallery.',gain:'+1 Ember Draught.',take:'+30 max HP, +8% damage',takeApply(s){s.bonusHp+=30;s.bonusDmg=(s.bonusDmg||0)+.08},apply(s){addFlask(s)}},
+ shadow:{name:'The Last Ember',desc:'The heart of the pact, from the empty throne. It is the warmest thing you have ever held. It was always yours.',gain:'+1 Ember Draught and +1 Talent point.',take:'+40 max HP, +10% damage',takeApply(s){s.bonusHp+=40;s.bonusDmg=(s.bonusDmg||0)+.1},apply(s){addFlask(s);s.tp++}},
+ aldren:{name:'The Dawnblade\'s Light',desc:'',gain:'',take:'',takeApply(s){},apply(s){}}});
+// The fourth memory: the wall, the rain, his blade. Now it names him.
+const VISION4=['The last memory does not surface. It breaks.','Rain on the broken wall. Corran burning below. Your sword is in your hand, and your hand is shaking.','Across the stones the bright knight raises his blade. Aldren. He is shouting something you cannot hear over the fire.',
+ 'You lower your sword. You rode all night from the mountain to do it.','"It ends here," he says.','"Yes," you say. "Please."','Cold steel. Falling. The smoke.','And then the pact, keeping its word: while one ember burns, he shall not truly die.','You are Varek, son of Edmar. The fire was yours. The war was yours. Every flame you have taken back was yours.'];
+const REVEAL_LINES=[['Aldren','...'],['Aldren','Varek.'],['Aldren','I put you over that wall myself. I looked for your body for three days.'],['Aldren','Then the stories started. A man with ash-white hair, walking the March in my name, and every one of your flames going out behind him.'],['Aldren','I knew. I think I knew before you did.'],['Aldren','Meet me on the wall. Where we left it.']];
+// Endings. Each is a run of pages; the last is the title card.
+const ENDINGS={
+ ash:{title:'ASH AND DAWN',pages:{lower:['You lower your sword. You set its point on the wet stones and kneel, the way you knelt here once.','Aldren\'s blade stops a hand\'s breadth from your neck. It shakes. Then he lowers it.'],
+   spare:['You stand over him with the sword in your hand, and you do not take his flame.','You set the point on the wet stones and kneel across from him, the way you knelt here once.'],
+   common:['Neither of you speaks for a long time. The rain comes down.','"Varek," he says at last. Just your name. Not a curse. Not a sentence.','You put your hand on your chest. The flames you carried home rise out of you as sparks, one for every guardian of the March, each in its own colour, and drift out over the burning city.','Below the wall, the fires begin to go out. One street at a time.','The last spark is your own. You let it go too.']},
+  epilogue:'In the spring the bell at Wenhollow rang again. Seventeen strokes, slow as a heartbeat. No one could say who rang it.'},
+ fall:{title:'THE SECOND FALL',pages:{lower:['You lower your sword. Aldren\'s blade does not stop.','"You don\'t get to stop now," he says. "Not after all of it."'],
+   spare:['You spare him, and turn away. But the flames you took will not be put down.','They roar out of you. The old wall cracks under you both, and the rain takes you over the edge together.'],
+   common:['Cold steel. Falling. The smoke.','Somewhere in the March, people who never unswore lift a stone lid in the dark and lay a man with ash-white hair beneath it.','They scratch a mark inside the lid, next to the others. They will wait.']},
+  epilogue:'While one ember burns, he shall not truly die. Somewhere, one still burns.'},
+ tyrant:{title:'THE TYRANT RETURNS',pages:{take:['You take his flame. The Dawnblade\'s light goes out of the rain, and into you.'],
+   common:['You walk back through the castle. In the bailey the Loyalists kneel, and this time you let them.','You sit the throne. The crown fits. It always did.','Below the wall, Corran burns on. You find that you do not mind the light it gives.']},
+  epilogue:'The March of Elmorra was a land of wheat and bells. Then Prince Varek came back.'}};
+// The credits: the maker, and thanks to the players. Nothing else.
+const CREDITS=['THE NAMELESS FLAME','A game by\nSeanwithanAI','Thank you for playing.','For every flame you gave back, and every one you kept:\nthank you for carrying it this far.'];

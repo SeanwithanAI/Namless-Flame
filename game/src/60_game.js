@@ -6,7 +6,7 @@ const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[]
 G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
 G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
 function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,oathEmber:false,hasDJ:false,hasDash:false,hasGrapple:false,hasDive:false,hasClimb:false,hasShield:false,ore:0,wlv:{},flaskPow:0,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
- weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0}}
+ weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0,ng:0,cleared:0,endings:{}}}
 function readMeta(){try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(e){return{}}}
 function writeMeta(m){try{localStorage.setItem(META_KEY,JSON.stringify(m))}catch(e){}}
 function loadSlot(i){try{const s=localStorage.getItem(SLOT_KEY(i));if(!s)return null;return Object.assign(newSave(),JSON.parse(s))}catch(e){return null}}
@@ -35,7 +35,7 @@ function enterRoom(r,quiet){const s=G.save,prev=G.room,first=!s.visited[r.id];G.
  G.enemies=[];G.proj=[];G.haz=[];G.objs=[];G.boss=null;r.fight=false;
  r.spawns.forEach((sp,i)=>{const k=r.id+':'+i;if(!s.killed[k])G.enemies.push(new Enemy(sp.type,sp.x,sp.y,k))});
  if(r.shrine)G.objs.push({kind:'shrine',x:r.shrine.x,y:r.shrine.y});
- for(const n of r.npcList){const w=NPC_WHEN[n.id];if(w&&!w(s))continue;const bid=NPC_BOSS[n.id];if(bid){const b=makeBoss(bid,n.x,n.y);b.kneel=bid==='gnasher';G.objs.push({kind:'npc',id:n.id,x:n.x,y:n.y,boss:b})}else G.objs.push({kind:'npc',id:n.id,x:n.x,y:n.y})}
+ for(const n of r.npcList){const w=NPC_WHEN[n.id];if(w&&!w(s))continue;const bid=NPC_BOSS[n.id];if(bid){const b=makeBoss(bid,n.x,n.y);b.kneel=bid==='gnasher';if(bid==='aldren')b.helmOff=true;G.objs.push({kind:'npc',id:n.id,x:n.x,y:n.y,boss:b})}else G.objs.push({kind:'npc',id:n.id,x:n.x,y:n.y})}
  for(const l of r.loreList)G.objs.push({kind:'lore',id:l.id,x:l.x,y:l.y});
  for(const it of r.itemList)if(!s.items[it.id])G.objs.push({kind:'item',id:it.id,type:it.type,n:it.n,x:it.x,y:it.y});
  if(s.echo&&s.echo.room===r.id)G.objs.push({kind:'echo',x:s.echo.x,y:s.echo.y});
@@ -68,15 +68,17 @@ G.respawnSafe=()=>{const p=G.player,sf=p.safe;G.fade=1;if(sf&&sf.room===G.room.i
 // The arena seals, black bars close in, the camera travels to the boss, it shows its signature move, its name comes up,
 // and it speaks. Then the bars open and the fight starts. Confirm or attack skips ahead to the dialogue.
 const INTRO_POSE={brann:['flock','bellshake'],sallow:['lullaby','lullaby'],ossian:['toll','bell'],gnasher:['howl','roar'],captain:['horn','horn'],
- morrow:['anchor','chain'],matron:['requiem','note'],elda:['beam','rise'],twins:['throw','thrust'],gullet:['lure','magic']};
+ morrow:['anchor','chain'],matron:['requiem','note'],elda:['beam','rise'],twins:['throw','thrust'],gullet:['lure','magic'],
+ corvin:['whirl','chain'],shadow:['guard','parry'],aldren:['stance','bell']};
 function startBoss(){const b=G.boss,r=G.room;r.fight=true;SFX.boom();G.addShake(4);G.cine={b,t:0};G.bars=G.bars||0;Music.set(null);const p=G.player;p.vx=0;if(p.state!=='normal')p.state='normal'}
-function updateCine(dt){const c=G.cine,b=c.b;c.t+=dt;
+function updateCine(dt){const c=G.cine,b=c.b;c.t+=dt;if(c.scene){c.scene(dt,c);return}
  if(c.t>.9&&!c.posed){c.posed=1;const pz=INTRO_POSE[b.id];if(pz){b.state=pz[0];b.t=0;b.hitDone=true;if(SFX[pz[1]])SFX[pz[1]]()}}
  if(c.t>1.7&&!c.carded){c.carded=1;G.card={name:b.D.name,title:b.D.title,t:0};SFX.roar();G.addShake(5)}
  if(c.t>3.6||(c.t>.4&&(Input.confirm()||Input.pressed.attack))){Input.flush();if(!c.carded)G.card={name:b.D.name,title:b.D.title,t:0};
   openUI(Dialog(BOSSLINES[b.id].intro,()=>{G.cine=null;b.state=b.D.fly?'float':'walk';if(b.id==='gullet')b.state='swim';b.t=0;b.hitDone=false;b.active=true;b.cool=1;Music.set('boss')}))}}
 function startBossNow(){const b=G.boss;G.cine=null;b.active=true;b.cool=1}
-G.onBossKneel=b=>{openUI(Dialog(BOSSLINES[b.id].kneel,()=>openUI(MercyMenu(b))))};
+G.onBossKneel=b=>{const L=BOSSLINES[b.id].kneel;if(b.D.nomercy)return openUI(Dialog(L,()=>b.take()));   // the Shadow: no choice, it comes home
+ if(b.id==='aldren')return openUI(Dialog(L,()=>openUI(FinalMenu(b))));openUI(Dialog(L,()=>openUI(MercyMenu(b))))};
 function MercyMenu(b){const Rw=REWARDS[b.id];return Menu('Their flame is yours',()=>[
  {label:'Take the flame',sub:`Full power: ${Rw.take}`,act:()=>{closeUI();b.take()}},
  {label:'Spare them',sub:'They live. Your choice will be remembered.',act:()=>{closeUI();b.spare()}}],{sub:true,w:640,noBack:true,header:()=>'What remains of their fire waits for your hand.'})}
@@ -88,7 +90,8 @@ G.onBossDefeated=(b,choice)=>{const s=G.save,Rw=REWARDS[b.id];s.bosses[b.id]=tru
  openUI(Dialog(BOSSLINES[b.id][choice],()=>openUI(Popup(pop,()=>{Music.set(AREAS[G.room.area].music);G.card={big:choice==='take'?'FLAME RECLAIMED':'MERCY SHOWN',t:0};
   if(b.id==='sallow')openUI(Cutscene(VISION,()=>openUI(Cutscene(chapterEnd(),()=>Music.set(AREAS[G.room.area].music))),{music:'vision',white:true}));
   if(b.id==='elda')openUI(Cutscene(VISION2,()=>openUI(Cutscene(chapterEnd2(),()=>Music.set(AREAS[G.room.area].music))),{music:'vision',white:true}));
-  if(b.id==='isolde')openUI(Cutscene(VISION3,()=>openUI(Cutscene(chapterEnd3(),()=>Music.set(AREAS[G.room.area].music))),{music:'vision',white:true}))}))))};
+  if(b.id==='isolde')openUI(Cutscene(VISION3,()=>openUI(Cutscene(chapterEnd3(),()=>Music.set(AREAS[G.room.area].music))),{music:'vision',white:true}));
+  if(b.id==='shadow')startReveal()}))))};
 function respawn(){const s=G.save,p=G.player;s.deaths++;let ex=p.cx,ey=p.by;if(p.safe&&p.safe.room===G.room.id){ex=p.safe.x+5;ey=p.safe.y+p.h}else ey=floorBelow(p.cx,p.cy);
  if(!SET.keepAsh){s.echo={room:G.room.id,x:ex,y:ey,n:s.shards};s.shards=0;s.lockedHeal=true}s.killed={};s.flasks=effMaxFlasks();
  const r=ROOMS[s.shrine.room]||ROOMS.crypt,sh=r.shrine||r.start;saveGame();unsealArenas();G.boss=null;G.player=new Player(sh.x+16,sh.y);G.room=null;enterRoom(r,true);camUpdate(1,true);G.fade=1;
@@ -96,20 +99,20 @@ function respawn(){const s=G.save,p=G.player;s.deaths++;let ex=p.cx,ey=p.by;if(p
 function rest(){Music.sting('rest');const s=G.save,p=G.player;s.flags.unbroken=0;p.hp=p.maxHp();p.hpGhost=p.hp;p.st=p.maxSt();s.flasks=effMaxFlasks();s.killed={};s.shrine={room:G.room.id};SFX.shrine();if(SET.flash)G.white=.45;
  enterRoom(G.room,true);saveGame();Parts.burst(G.room.shrine.x,G.room.shrine.y-24,30,{c:['#ffd080','#ff8a2a','#fff0c0'],sp0:20,sp1:80,g:-40,l0:.5,l1:1.2,keep:1});openUI(ShrineMenu())}
 // Story stage: Chapter I's two great bosses, then Chapter II's three. Chapter II NPCs start counting at 2 (NPCOFF).
-function stage(){const s=G.save;return['brann','sallow','morrow','matron','elda','kerrin','stag','isolde'].filter(b=>s.bosses[b]).length}
-const NPCOFF={tobin_c:2,agna_c:2,agna_d:5};
+function stage(){const s=G.save;return['brann','sallow','morrow','matron','elda','kerrin','stag','isolde','corvin','shadow'].filter(b=>s.bosses[b]).length}
+const NPCOFF={tobin_c:2,agna_c:2,agna_d:5,agna_k:8,corvin:9};
 // Bosses that stay where you spared them (standing, or kneeling), and those that leave no one behind
-const STANDING=['ossian','captain','morrow','matron','elda','twins','kerrin','isolde'],NO_NPC=['sallow','gullet'];
+const STANDING=['ossian','captain','morrow','matron','elda','twins','kerrin','isolde','corvin'],NO_NPC=['sallow','gullet','shadow','aldren'];
 // Who is where, and when. Tobin and Agna follow you to the coast; spared bosses turn up later as witnesses.
 const NPC_WHEN={tobin:s=>!s.visited.saltgate,agna:s=>!s.visited.nave,agna_c:s=>!s.visited.cloister,morrow_c:s=>s.mercy.morrow==='spare',matron_c:s=>s.mercy.matron==='spare',tobin_c:s=>!s.bosses.elda,tobin_l:s=>!!s.bosses.elda,
- captain_c:s=>s.mercy.captain==='spare',ossian_c:s=>s.mercy.ossian==='spare',gnasher_c:s=>s.mercy.gnasher==='spare'};
-const NPC_BOSS={captain_c:'captain',ossian_c:'ossian',gnasher_c:'gnasher',morrow_c:'morrow',matron_c:'matron'};
+ captain_c:s=>s.mercy.captain==='spare',aldren_n:s=>s.ending==='ash',ossian_c:s=>s.mercy.ossian==='spare',gnasher_c:s=>s.mercy.gnasher==='spare'};
+const NPC_BOSS={aldren_n:'aldren',captain_c:'captain',ossian_c:'ossian',gnasher_c:'gnasher',morrow_c:'morrow',matron_c:'matron'};
 function talk(id){const s=G.save;
  if(id==='wynn'&&s.flags.wynn)return openUI(Dialog([N('Corporal Wynn is gone. His hand still grips a dented shield painted with a rising sun.')]));
  const sets=id==='tobin_l'?TOBIN_AFTER[s.mercy.elda||'spare']:NPCTALK[id],st=sets[Math.min(Math.max(0,stage()-(NPCOFF[id]||0)),sets.length-1)],key=id+stage(),n=s.talk[key]||0,lines=n===0||st.length===1?st[0]:st[1+(n-1)%(st.length-1)];s.talk[key]=n+1;s.met[id]=1;
  openUI(Dialog(lines.map(t=>[NPCNAME[id],t]),()=>{if(id==='pell'||id==='pell_c')openUI(ShopMenu());if(id==='wynn'){s.flags.wynn=1;saveGame()}}))}
 function interact(o){if(o.kind==='shrine')rest();else if(o.kind==='npc')talk(o.id);else if(o.kind==='lore'){const first=!G.save.lore[o.id];
-  if(o.id==='nave_relic'){const p=G.player;p.hp=Math.max(1,p.hp-8);p.flash=.2;SFX.fire();G.addShake(3);Parts.burst(p.cx+p.face*6,p.cy-4,14,{c:['#ffd080','#ff8a2a','#fff0c0'],sp0:20,sp1:80,l0:.2,l1:.5})}G.save.lore[o.id]=1;openUI(Dialog(LORE[o.id].map(t=>['',t]),()=>{if(first){G.ftxt.push({x:o.x,y:o.y-30,text:'Added to Journal',t:0,c:'#c8b890'})}}))}}
+  if(o.id==='nave_relic'){const p=G.player;p.hp=Math.max(1,p.hp-8);p.flash=.2;SFX.fire();G.addShake(3);Parts.burst(p.cx+p.face*6,p.cy-4,14,{c:['#ffd080','#ff8a2a','#fff0c0'],sp0:20,sp1:80,l0:.2,l1:.5})}G.save.lore[o.id]=1;openUI(Dialog((o.id==='gallery_portrait'&&G.save.flags.revealed?PORTRAIT_AFTER:LORE[o.id]).map(t=>['',t]),()=>{if(first){G.ftxt.push({x:o.x,y:o.y-30,text:'Added to Journal',t:0,c:'#c8b890'})}}))}}
 function touchObj(o){const s=G.save;
  if(o.kind==='echo'){o.gone=true;const n=s.echo?s.echo.n:0;s.echo=null;if(s.lockedHeal){s.lockedHeal=false;s.flasks=Math.min(s.maxFlasks,s.flasks+1)}G.addShards(n,o.x,o.y-10);SFX.pickup();
   G.ftxt.push({x:o.x,y:o.y-20,text:'RECLAIMED',t:0,c:'#ffd080'});saveGame()}
@@ -126,11 +129,59 @@ function chapterEnd2(){const s=G.save,sp=Object.values(s.mercy).filter(v=>v==='s
 function chapterEnd3(){const s=G.save,sp=Object.values(s.mercy).filter(v=>v==='spare').length,left=['hroth','sentinel'].filter(b=>!s.bosses[b]).length;
  return['CHAPTER III: THE FROST PEAKS\nComplete',s.mercy.isolde==='spare'?'The bell rang once, softly, as you went down the tower. She did not come to the window. She did not need to.':'The bell rang once as you went down. The bell-tower is empty now, and very quiet.',
   `You have shown mercy ${sp} time${sp===1?'':'s'}. The mountain will remember.`,'Below the peaks, on its cliff above the sea, the castle waits. The golden knight is already inside. So is everything you have been carrying back.',
-  left?`Chapter IV: Castle Varek is not yet written.\n${left===2?'Two hidden guardians still wait':'One hidden guardian still waits'} in the peaks.`:'Chapter IV: Castle Varek is not yet written.\nEvery guardian of the peaks has fallen.']}
+  left?`From the bell-tower ledge a rope bridge crosses to the castle.\n${left===2?'Two hidden guardians still wait':'One hidden guardian still waits'} in the peaks.`:'From the bell-tower ledge a rope bridge crosses to the castle.\nEvery guardian of the peaks has fallen.']}
 function chapterEnd(){const s=G.save,left=['ossian','gnasher','captain'].filter(b=>!s.bosses[b]).length,sp=Object.values(s.mercy).filter(v=>v==='spare').length;
  return['CHAPTER I: THE CINDER MARCH\nComplete','The Shepherd and the Witch are fallen. Their flames burn in you now, and you are more yourself than you have been since Corran.',
   `You have shown mercy ${sp} time${sp===1?'':'s'}. The March will remember.`,'East lies the Drowned Coast. Beyond it, the Prince\'s castle. And somewhere on that road, a stranger in golden armour wears your colours.\n\nYou follow.',
   left?`Chapters II and III are not yet written.\nYou may keep exploring the March. ${left===2?'Two hidden guardians still wait':'One hidden guardian still waits'} for you.`:'Chapters II and III are not yet written.\nEvery guardian of the March has fallen.']}
+
+// ---------- Chapter IV: the reveal, the wall, the endings ----------
+// The true ending needs Saint Elda and Lady Isolde spared, and at least half of the other guardians you defeated.
+function mercyMet(s){const m=s.mercy;if(m.elda!=='spare'||m.isolde!=='spare')return false;const o=Object.keys(m).filter(b=>!['elda','isolde','shadow','aldren'].includes(b));return o.filter(b=>m[b]==='spare').length*2>=o.length}
+// A scripted scene: the boss intro's black bars and camera, with a function that runs it frame by frame
+function scene(fn,focus){G.cine={scene:fn,t:0,b:focus};G.bars=G.bars||0}
+const midOf=(a,b,dy=0)=>({get cx(){return(a.cx+b.cx)/2},get cy(){return a.cy+dy}});
+// After the Shadow: Aldren walks in, takes off his helm and says your name. The fourth memory. Then he goes to the wall.
+function startReveal(){const p=G.player,rb=roomBounds(G.room),a=makeBoss('aldren',rb.x+rb.w-40,floorY());a.face=-1;
+ const o={kind:'npc',id:'aldren_r',x:a.cx,y:a.by,boss:a,actor:1};G.objs.push(o);p.vx=0;p.state='normal';Music.set(null);
+ scene((dt,c)=>{c.st=c.st||0;
+  if(c.st===0){if(c.t>.8){a.state='walk';a.vx=-62;a.face=-1;a.x+=a.vx*dt;if(Math.abs(a.cx-p.cx)<50||c.t>7){c.st=1;c.t0=c.t;a.vx=0;a.state='idle';p.face=a.cx>p.cx?1:-1}}}
+  else if(c.st===1){if(c.t>c.t0+.9&&!a.helmOff){a.helmOff=true;SFX.clank()}
+   if(c.t>c.t0+1.8){c.st=2;openUI(Dialog(REVEAL_LINES.slice(0,2),()=>openUI(Cutscene(VISION4,()=>{Music.set(null);openUI(Dialog(REVEAL_LINES.slice(2),()=>{c.st=3;c.t0=c.t;G.save.flags.revealed=1;saveGame()}))},{music:'vision',white:true}))))}}
+  else if(c.st===3){a.state='walk';a.vx=70;a.face=1;a.x+=a.vx*dt;a.alpha=Math.max(0,1-(c.t-c.t0)/1.6);if(c.t>c.t0+1.7){o.gone=true;G.cine=null;Music.set(AREAS[G.room.area].music)}}
+  o.x=a.cx;o.y=a.by},midOf(a,p,-10))}
+// Holding {interact} while Aldren is spent after a Dawnbreak: you plant your sword and kneel.
+G.lowerSword=b=>{const p=G.player,ok=mercyMet(G.save);b.active=false;b.state='walk';b.noGrav=false;G.haz=[];G.proj=G.proj.filter(q=>q.friendly);for(const e of G.enemies)if(e.summon)e.dead=true;
+ p.state='kneel';p.vx=0;p.t=0;SFX.clank();Music.set(null);
+ scene((dt,c)=>{c.st=c.st||0;b.face=p.cx<b.cx?-1:1;
+  if(c.st===0){if(Math.abs(b.cx-p.cx)>36&&c.t<4){b.vx=b.face*80;b.state='walk'}else{b.vx=0;b.state='held';c.st=1;c.t0=c.t;SFX.rise()}}
+  else if(c.st===1&&c.t>c.t0+1.5){c.st=2;c.t0=c.t;if(ok){b.state='lower';b.helmOff=true;SFX.bell()}else{b.state='strike';SFX.heavy();G.addShake(10);G.white=SET.flash?1:.4}}
+  else if(c.st===2&&c.t>c.t0+(ok?2.8:1.2)){G.cine=null;finale(ok?'ash':'fall','lower')}},midOf(b,p,-6))};
+function FinalMenu(b){return Menu('His flame is yours',()=>[
+ {label:'Take his flame',sub:'End it. Everything that was yours, and his.',act:()=>{closeUI();b.done=true;finaleBeat(b,'take')}},
+ {label:'Spare him',sub:'Lay down the blade.',act:()=>{closeUI();b.done=true;finaleBeat(b,'spare')}}],{sub:true,w:640,noBack:true,header:()=>'Aldren kneels on the broken wall, in the rain.'})}
+function finaleBeat(b,path){const p=G.player,kind=path==='take'?'tyrant':mercyMet(G.save)?'ash':'fall';
+ scene((dt,c)=>{if(path==='take'){b.alpha=Math.max(.25,1-c.t/2);if(Math.random()<.7)Parts.add(b.cx+rand(-8,8),b.cy+rand(-14,14),{c:pick(['#fff0c0','#ffd080']),vx:(p.cx-b.cx)*1.6,vy:(p.cy-b.cy)*1.6-20,life:.6,s:1.5})}
+  if(c.t>2.2){G.cine=null;finale(kind,path)}},midOf(b,p))}
+function finale(kind,path){const s=G.save,E=ENDINGS[kind];s.bosses.aldren=true;s.seen.aldren=1;s.mercy.aldren=path==='take'?'take':'spare';s.ending=kind;s.endings=s.endings||{};s.endings[kind]=1;s.cleared=(s.cleared||0)+1;saveGame();
+ openUI(Cutscene([...(E.pages[path]||[]),...E.pages.common,E.title,E.epilogue],()=>openUI(CreditsUI(kind)),{music:'ending',white:kind==='ash',big:[E.title]}))}
+// Credits: the maker, and thanks to whoever played. Then back into the world.
+const CRED_T=4.5;
+function CreditsUI(kind){const end=CREDITS.length*CRED_T;return{t:0,update(dt){this.t+=dt;const go=Input.confirm()||Input.pressed.attack||Input.pressed.jump||Input.pressed.interact;
+  if(this.t>end+1.5&&go){closeUI();afterEnding(kind)}else if(this.t>1&&this.t<end&&(go||Input.back()))this.t=Math.ceil(this.t/CRED_T)*CRED_T},
+ draw(){uiRect(0,0,UW,UH,'#050306');const i=Math.floor(this.t/CRED_T),k=(this.t%CRED_T)/CRED_T;
+  for(let j=0;j<30;j++){const x=(hash2(j,1)*UW+G.time*8*(hash2(j,2)-.5)+UW)%UW,yy=UH-((G.time*18*hash2(j,3)+hash2(j,4)*UH)%(UH+20));uiRect(x,yy,2,2,'rgba(255,150,70,.45)')}
+  if(i<CREDITS.length){const a=k<.2?k/.2:k>.82?Math.max(0,(1-k)/.18):1,ls=CREDITS[i].split('\n');let y=275-ls.length*22;for(const l of ls){const name=l==='SeanwithanAI';txt(l,UW/2,y,{size:i===0?34:name?32:20,align:'center',a,w:i===0||name?700:400,c:i===0||name?'#ffcf8a':'#e8dcc8'});y+=46}}
+  else{const a=Math.min(1,(this.t-end)*1.2);txt(ENDINGS[kind].title,UW/2,220,{size:24,align:'center',a,w:700,c:'#ffcf8a'});txt('Your story is saved.',UW/2,276,{align:'center',a,c:'#d8cbb8'});
+   txt('New Game+ waits on the title screen, whenever you want it.',UW/2,306,{align:'center',a,c:'#a89880'});if(this.t>end+1.5)txt('Press any button to return to the March',UW/2,400,{align:'center',a:.6+Math.sin(G.time*3)*.3,c:'#ffe0b0'})}}}}
+function afterEnding(kind){const s=G.save;s.shrine={room:'castlegate'};s.killed={};s.lockedHeal=false;s.flasks=s.maxFlasks;s.echo=null;saveGame();unsealArenas();G.boss=null;
+ const r=ROOMS.castlegate,sh=r.shrine;G.player=new Player(sh.x+16,sh.y);G.room=null;enterRoom(r,true);camUpdate(1,true);G.fade=1;
+ G.tip={text:'The March is still yours to walk. New Game+ starts from the title screen: keep your level, talents and weapons, and every guardian waits again, stronger.',t:0}}
+// New Game+: keep what you grew into, lose what you found. Guardians and foes are tougher each time (BOSS_NG / ENEMY_NG).
+function newGamePlus(i){const o=loadSlot(i),s=newSave();
+ for(const k of['level','vit','end','might','bonusHp','bonusSt','bonusDmg','wlv','ore','tp','talents','weapons','weapon','maxFlasks','flaskPow','bought','hasBow','shards','lore','seen','endings','cleared','time','deaths'])if(o[k]!==undefined)s[k]=JSON.parse(JSON.stringify(o[k]));
+ s.ng=(o.ng||0)+1;s.flasks=s.maxFlasks;
+ G.slot=i;G.save=s;saveGame();Input.flush();startPlay('crypt',ROOMS.crypt.start.x,ROOMS.crypt.start.y);G.banner={text:'New Game+'+(s.ng>1?s.ng:''),t:0}}
 
 // ---------- UI: dialog / popup / cutscene ----------
 function Dialog(lines,onDone){lines=lines.map(l=>Array.isArray(l)?{who:l[0],text:l[1]}:(typeof l==='string'?{who:'',text:l}:l));
@@ -148,8 +199,8 @@ function Popup(Rw,onDone){return{t:0,update(dt){this.t+=dt;if(this.t>.7&&(Input.
 function Cutscene(pages,onDone,o={}){if(o.music)Music.set(o.music);
  const next=u=>{u.i++;u.t=0;SFX.menu();if(u.i>=pages.length){closeUI();G.fade=1;onDone&&onDone()}};
  return{i:0,t:0,update(dt){this.t+=dt;if(this.t>.6&&(Input.confirm()||Input.back()||Input.pressed.attack||Input.pressed.jump))next(this);else if(this.t>10)next(this)},
- draw(){uiRect(0,0,UW,UH,o.white?'#0c0a0e':'#050306');const p=pages[this.i];if(!p)return;const a=Math.min(1,this.t*1.5),big=p.includes('CHAPTER');const ls=wrapText(p,Math.min(760,UW-120),big?26:18);
-  let y=270-ls.length*(big?22:15);for(const l of ls){const title=big&&l.includes('CHAPTER');txt(l,UW/2,y,{size:title?28:18,align:'center',a,w:title?700:400,c:title?'#ffcf8a':(o.white?'#e8dcc8':'#d8cbb8')});y+=big?44:30}
+ draw(){uiRect(0,0,UW,UH,o.white?'#0c0a0e':'#050306');const p=pages[this.i];if(!p)return;const a=Math.min(1,this.t*1.5),big=p.includes('CHAPTER')||!!(o.big&&o.big.includes(p));const ls=wrapText(p,Math.min(760,UW-120),big?26:18);
+  let y=270-ls.length*(big?22:15);for(const l of ls){const title=big&&(l.includes('CHAPTER')||!!(o.big&&o.big.includes(l)));txt(l,UW/2,y,{size:title?28:18,align:'center',a,w:title?700:400,c:title?'#ffcf8a':(o.white?'#e8dcc8':'#d8cbb8')});y+=big?44:30}
   for(let i=0;i<24;i++){const x=(hash2(i,1)*UW+G.time*10*(hash2(i,2)-.5)+UW)%UW,yy=540-((G.time*20*hash2(i,3)+hash2(i,4)*540)%560);uiRect(x,yy,2,2,'rgba(255,150,70,.5)')}
   if(this.t>.6)txt('▸',UW-60,510,{c:'#6a5a4a'})}}}
 
@@ -331,8 +382,8 @@ function OptionsUI(back){const tabs=['Display','Audio','Controls','Gameplay'];
 // ---------- Journal ----------
 function journalEntries(tab){const s=G.save,st=stage();
  if(tab===0){const out=[];for(const r of ROOM_LIST)for(const l of r.loreList)out.push({title:s.lore[l.id]?LORE_META[l.id][0]:'???',sub:s.visited[r.id]?r.name:'Unexplored',body:s.lore[l.id]?LORE[l.id].join('\n\n'):'Not yet found.',has:!!s.lore[l.id]});return out}
- if(tab===1){const ids=['aldren','varek','halvard','maren','tobin','dace','pell','wynn','agna','brann','ossian','captain','morrow','matron','elda','twins','kerrin','isolde','hroth'];return ids.filter(id=>id==='aldren'||id==='varek'||s.met[id]||(s.mercy[id]==='spare')).map(id=>{const P=PEOPLE[id];let b=P.bio.join('\n\n');if(id==='aldren'&&st>=2)b+='\n\n'+P.bio2.join(' ');if(id==='wynn'&&s.flags.wynn)b+='\n\nHe died on the mill road, holding the line.';return{title:P.name,sub:'',body:b,has:true}})}
- if(tab===2){const ids=['husk','hound','archer','crow','knight','dawnguard','warden','wisp','deckhand','acolyte','lamprey','sentry','penitent','wolf','wraith','pathfinder','brann','sallow','ossian','gnasher','captain','morrow','matron','elda','twins','gullet','kerrin','stag','isolde','hroth','sentinel'].filter(id=>FOES[id]);return ids.map(id=>{const F=FOES[id],k=!!s.seen[id];let b=F.desc;if(k&&s.mercy[id])b+='\n\n'+(s.mercy[id]==='take'?'Flame taken. ':'Spared. ')+F[s.mercy[id]];return{title:k?F.name:'???',sub:BOSSDEF[id]?'Guardian':'',body:k?b:'Defeat this foe to learn more.',has:k}})}
+ if(tab===1){const ids=['aldren','varek','halvard','maren','tobin','dace','pell','wynn','agna','brann','ossian','captain','morrow','matron','elda','twins','kerrin','isolde','hroth','corvin'];return ids.filter(id=>id==='aldren'||id==='varek'||s.met[id]||(s.mercy[id]==='spare')).map(id=>{const P=PEOPLE[id];let b=P.bio.join('\n\n');if(id==='aldren'&&st>=2)b+='\n\n'+P.bio2.join(' ');if(id==='varek'&&s.flags.revealed)b+='\n\n'+P.bio3.join('\n\n');if(id==='wynn'&&s.flags.wynn)b+='\n\nHe died on the mill road, holding the line.';return{title:P.name,sub:'',body:b,has:true}})}
+ if(tab===2){const ids=['husk','hound','archer','crow','knight','dawnguard','warden','wisp','deckhand','acolyte','lamprey','sentry','penitent','wolf','wraith','pathfinder','paladin','brann','sallow','ossian','gnasher','captain','morrow','matron','elda','twins','gullet','kerrin','stag','isolde','hroth','sentinel','corvin','shadow','aldren'].filter(id=>FOES[id]);return ids.map(id=>{const F=FOES[id],k=!!s.seen[id];let b=F.desc;if(k&&s.mercy[id])b+='\n\n'+(s.mercy[id]==='take'?'Flame taken. ':'Spared. ')+F[s.mercy[id]];return{title:k?F.name:'???',sub:BOSSDEF[id]?'Guardian':'',body:k?b:'Defeat this foe to learn more.',has:k}})}
  return ARMS.filter(a=>a.have(s)).map(a=>({title:a.name,sub:'',body:a.desc,has:true}))}
 function JournalUI(back){const tabs=['Lore','People','Foes'];return{tab:0,sel:0,scroll:0,
  update(){const M=Input.menu,list=journalEntries(this.tab),h=hover();
@@ -354,9 +405,10 @@ function JournalUI(back){const tabs=['Lore','People','Foes'];return{tab:0,sel:0,
 
 // ---------- Save slots ----------
 function slotSummary(i){const s=loadSlot(i);if(!s)return null;const n=Object.keys(s.bosses).length;
- return{s,area:s.roomName||'The Nameless Tomb',line:`Level ${s.level}  ·  ${n} guardian${n===1?'':'s'}  ·  ${fmtTime(s.time)}`,date:s.savedAt?new Date(s.savedAt).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}}
+ return{s,area:(s.ng?`NG+${s.ng>1?s.ng:''}  `:'')+(s.roomName||'The Nameless Tomb'),line:`Level ${s.level}  ·  ${n} guardian${n===1?'':'s'}  ·  ${fmtTime(s.time)}${s.cleared?'  ·  ✦':''}`,date:s.savedAt?new Date(s.savedAt).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}}
 function SlotsUI(mode){const self={sel:0,
  pick(i){const sum=slotSummary(i);
+  if(mode==='ng'){if(!sum||!sum.s.cleared){SFX.no();return}openUI(Menu(`Begin New Game+ in slot ${i}?`,()=>[{label:'Yes, begin again',sub:'Keep your level, stats, talents, weapons and their reinforcement. Every guardian waits again, stronger.',act:()=>{closeUI();newGamePlus(i)}},{label:'No',act:()=>openUI(SlotsUI('ng'))}],{sub:true,header:()=>`${sum.area} · ${sum.line}`,w:680,onBack:()=>openUI(SlotsUI('ng'))}));return}
   if(mode==='new'){if(sum)openUI(Menu(`Overwrite slot ${i}?`,()=>[{label:'Yes, begin anew',act:()=>{closeUI();newGame(i)}},{label:'No',act:()=>openUI(SlotsUI('new'))}],{header:()=>`${sum.area} · ${sum.line}`,w:620}));else{closeUI();newGame(i)}return}
   if(!sum){SFX.no();return}
   openUI(Menu(`Slot ${i}`,()=>[{label:'Load',act:()=>{closeUI();continueGame(i)}},
@@ -365,13 +417,13 @@ function SlotsUI(mode){const self={sel:0,
    {label:'Back',act:()=>openUI(SlotsUI('load'))}],{header:()=>`${sum.area} · ${sum.line}`,w:620,onBack:()=>openUI(SlotsUI('load'))}))},
  update(){const M=Input.menu,h=hover();if(M.up){this.sel=(this.sel+2)%3;SFX.menu()}if(M.down){this.sel=(this.sel+1)%3;SFX.menu()}
   if(typeof h==='number'&&Input.mouse.moved)this.sel=h;if(M.ok||(Input.mouse.click&&h===this.sel)){SFX.ok();this.pick(this.sel+1)}else if(Input.back())closeUI()},
- draw(){uiRect(0,0,UW,UH,'rgba(0,0,0,.6)');const w=Math.min(720,UW-60),x=UW/2-w/2;panel(x,40,w,460,.96);txt(mode==='new'?'New Game: choose a slot':'Load Game',UW/2,86,{size:26,align:'center',w:700,c:'#ffcf8a'});
+ draw(){uiRect(0,0,UW,UH,'rgba(0,0,0,.6)');const w=Math.min(720,UW-60),x=UW/2-w/2;panel(x,40,w,460,.96);txt(mode==='new'?'New Game: choose a slot':mode==='ng'?'New Game+: choose a finished story':'Load Game',UW/2,86,{size:26,align:'center',w:700,c:'#ffcf8a'});
   for(let i=0;i<3;i++){const y=112+i*118,sel=i===this.sel,sum=slotSummary(i+1);hit(x+30,y,w-60,104,i);uiRect(x+30,y,w-60,104,sel?'rgba(232,168,96,.16)':'rgba(255,255,255,.04)');
    if(sel){ctx.save();uiT();ctx.strokeStyle='#ffcf8a';ctx.lineWidth=2;ctx.strokeRect(x+30,y,w-60,104);ctx.restore()}
    txt(`SLOT ${i+1}`,x+54,y+32,{c:sel?'#ffcf8a':'#a89880',w:700});
    if(sum){txt(sum.area,x+170,y+32,{size:24,c:'#f0e0c8'});txt(sum.line,x+170,y+62,{c:'#cfc2b0'});txt(`Deaths: ${sum.s.deaths}   ·   ${sum.date}`,x+170,y+88,{c:'#8a7a6a'})}
    else txt('Empty',x+170,y+58,{c:'#6a5f58'})}
-  txt(mode==='new'?'Choose where to begin your journey.':'Confirm a slot to load, copy or delete it.',UW/2,486,{align:'center',c:'#8a7a6a'})}};return self}
+  txt(mode==='new'?'Choose where to begin your journey.':mode==='ng'?'Only a slot whose story has ended (✦) can begin again.':'Confirm a slot to load, copy or delete it.',UW/2,486,{align:'center',c:'#8a7a6a'})}};return self}
 
 // ---------- Title ----------
 let TART=null;
@@ -407,7 +459,7 @@ function buildTitleArt(){const W=VW,H=VH;const mk=()=>{const c=mkCanvas(W,H);ret
 const Title={sel:0,started:false,t:0,pre:0,
  items(){const m=readMeta(),last=m.last&&loadSlot(m.last)?m.last:([1,2,3].find(k=>loadSlot(k))||0);const any=[1,2,3].some(k=>loadSlot(k));const o=[];
   if(last)o.push({l:'Continue',a:()=>{Input.flush();continueGame(last)}});if(any)o.push({l:'Load Game',a:()=>openUI(SlotsUI('load'))});
-  o.push({l:'New Game',a:()=>openUI(SlotsUI('new'))});o.push({l:'Options',a:()=>openUI(OptionsUI())});if(DESKTOP)o.push({l:'Quit',a:()=>DESKTOP.quit()});return o},
+  o.push({l:'New Game',a:()=>openUI(SlotsUI('new'))});if([1,2,3].some(k=>{const s=loadSlot(k);return s&&s.cleared}))o.push({l:'New Game+',a:()=>openUI(SlotsUI('ng'))});o.push({l:'Options',a:()=>openUI(OptionsUI())});if(DESKTOP)o.push({l:'Quit',a:()=>DESKTOP.quit()});return o},
  update(dt){this.t+=dt;if(this.pre<ROOM_LIST.length){const r=ROOM_LIST[this.pre++];if(!r.canvas)renderRoom(r)}
   if(G.ui){G.ui.update(dt);return}
   if(!this.started){if(ACTIONS.some(a=>Input.pressed[a])||Input.menu.ok||Input.mouse.click){this.started=true;Snd.init();Music.set('title');SFX.ok();Input.flush()}return}
@@ -467,7 +519,7 @@ function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+
  p.update(rdt);if(!s.flags.dropTip&&p.onGround&&p.onOneWay()&&G.room.id==='village'){s.flags.dropTip=1;showTip('drop')}
  for(const e of G.enemies)e.update(edt);G.enemies=G.enemies.filter(e=>!e.gone);
  if(G.boss){G.boss.update(edt);const b=G.boss;
-  if(b&&!b.active&&!b.kneel&&!p.dead&&(p.onGround||p.swim)&&G.room.gates.every(g=>Math.abs(g.x*TILE+8-p.cx)>40||Math.abs(g.y*TILE+8-p.cy)>40))startBoss()}
+  if(b&&!b.active&&!b.kneel&&!G.cine&&!p.dead&&(p.onGround||p.swim)&&G.room.gates.every(g=>Math.abs(g.x*TILE+8-p.cx)>40||Math.abs(g.y*TILE+8-p.cy)>40))startBoss()}
  if(G.ui)return;
  updateProj(edt);updateHaz(edt);Parts.update(dt);ambient(dt);updateCritters(dt);
  if(!p.dead&&p.hp<p.maxHp()*.25){G.hbT=(G.hbT||0)-rdt;if(G.hbT<=0&&Snd.ac){G.hbT=.9;G.hbPulse=1;const t=Snd.ac.currentTime;INST.heart(0,t,.3,.22,{}).connect(Snd.sfx);INST.heart(0,t+.22,.3,.15,{}).connect(Snd.sfx)}}if(G.hbPulse>0)G.hbPulse-=rdt*1.6;
@@ -522,7 +574,7 @@ function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  for(const [vx,vy] of r.veils){drawVeil(vx,vy,t);lights.push({x:vx*TILE+8,y:vy*TILE+8,r:22,i:.5,c:'rgba(120,50,170,.25)'})}
  for(const d of r.decor){if(d.k==='T'){drawTorch(d,t);lights.push({x:d.x,y:d.y-28,r:80+Math.sin(t*9+d.x)*4,c:'rgba(255,140,60,.28)'})}if(d.k==='F'){drawFire(d,t);lights.push({x:d.x,y:d.y-8,r:120+Math.sin(t*7)*6,c:'rgba(255,120,40,.35)'})}}
  for(const o of G.objs){if(o.kind==='shrine'){drawShrine(o,t,G.save.shrine.room===r.id);lights.push({x:o.x,y:o.y-26,r:110,c:'rgba(255,150,70,.35)'})}
-  else if(o.kind==='npc'){if(o.boss){o.boss.face=p.cx<o.x?-1:1;o.boss.anim=t;o.boss.draw(t)}else drawNPC(o,t);if(o.id==='halvard'||o.id==='agna')lights.push({x:o.x+6,y:o.y-12,r:50,c:'rgba(255,190,100,.2)'})}
+  else if(o.kind==='npc'){if(o.boss){if(!o.actor)o.boss.face=p.cx<o.x?-1:1;o.boss.anim=t;o.boss.draw(t)}else drawNPC(o,t);if(o.id==='halvard'||o.id.startsWith('agna'))lights.push({x:o.x+6,y:o.y-12,r:50,c:'rgba(255,190,100,.2)'})}
   else if(o.kind==='lore'){drawLore(o,t);lights.push({x:o.x,y:o.y-24,r:30,i:.6})}
   else if(o.kind==='item'){drawOrb(o.x,o.y,t,o.type==='bow'?'#e8dcb0':o.type==='ashes'?'#d8c8a0':o.type==='sigil'?'#cfe0ff':o.type==='ore'?'#c8a0a0':'#ff9a4a',o.type==='ashes'?'#8a7a60':o.type==='sigil'?'#5a7ad0':o.type==='ore'?'#7a2a2a':'#ff6a1a');lights.push({x:o.x,y:o.y-10,r:50,c:'rgba(255,150,70,.3)'})}
   else if(o.kind==='echo'){drawOrb(o.x,o.y,t,'#ffd080','#c86a2a',3);lights.push({x:o.x,y:o.y-10,r:40,c:'rgba(255,200,120,.25)'})}}
@@ -570,7 +622,8 @@ function drawHUD(){const s=G.save,p=G.player,t=G.time;
   ctx.save();uiT();ctx.translate(UW-150,UH-38);ctx.fillStyle='#ffd080';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,0);ctx.lineTo(0,10);ctx.lineTo(-7,0);ctx.fill();ctx.fillStyle='#fff0c0';ctx.fillRect(-2,-5,3,4);ctx.restore();
   txt(`${s.shards}`,UW-132,UH-26,{size:24,c:'#ffe0b0'});if(G.shardPop)txt(`+${G.shardPop.n}`,UW-24,UH-60,{align:'right',c:'#ffb45e',a:Math.max(0,1-G.shardPop.t/2)})}
  const b=G.boss;if(b&&b.active&&!b.kneel&&!b.dead){const bw=Math.min(620,UW-420),bx=UW/2-bw/2,by=UH-40;txt(b.D.name+(b.D.title?'  ·  '+b.D.title:''),bx,by-12,{c:'#e8d0b0'});ornateBar(bx,by,bw,10,b.hp/b.maxHp,'#a8202a','#d84a4a',b.hpGhost/b.maxHp);
-  for(const f of b.D.phases===3?[.66,.33]:[.5])uiRect(bx+bw*f-1,by-3,2,16,b.hp/b.maxHp>f?'#e8d0b0':'#5a3a30')}   // phase marks
+  for(const f of b.D.phases===3?[.66,.33]:[.5])uiRect(bx+bw*f-1,by-3,2,16,b.hp/b.maxHp>f?'#e8d0b0':'#5a3a30');   // phase marks
+  if(b.lowerOK){const k=Math.min(1,(b.lowerT||0)/1.1),a=.75+Math.sin(G.time*5)*.25;const py=UH*.37;uiRect(UW/2-170,py-26,340,52,'rgba(0,0,0,.45)');richTxt('Hold {interact}  Lower your sword',UW/2,py-2,{align:'center',c:'#fff0c0',a,size:20});uiRect(UW/2-120,py+12,240,3,'rgba(255,255,255,.15)');uiRect(UW/2-120,py+12,240*k,3,'#fff0c0')}}
  if(G.banner){const k=G.banner.t,a=k<.6?k/.6:k>2.4?Math.max(0,1-(k-2.4)/.8):1;txt(G.banner.text,UW/2,130,{size:34,align:'center',w:700,c:'#f0d8b0',a});uiRect(UW/2-150,144,300,1,`rgba(200,144,90,${a*.7})`)}
  drawCard();
  if(G.tip){const k=G.tip.t,a=k<.5?k*2:k>6?Math.max(0,1-(k-6)):1;const w=Math.min(UW-80,richW(G.tip.text)+40);uiRect(UW/2-w/2,164,w,32,`rgba(10,6,8,${a*.8})`);richTxt(G.tip.text,UW/2,187,{align:'center',c:'#eadfcf',a})}

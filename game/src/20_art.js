@@ -185,12 +185,12 @@ function buildBG(area){if(BG[area])return BG[area];const A=AREAS[area],W=1024,H=
  }else if(area==='castle'||area==='wall'){
   // the red moon, the castle's towers, and far below the city of Corran still burning
   const wl=area==='wall';
-  layer(.03,.86,(g,c)=>{g.fillStyle='#d8584a';g.beginPath();g.arc(760,90,34,0,7);g.fill();g.fillStyle='rgba(255,120,100,.15)';g.beginPath();g.arc(760,90,60,0,7);g.fill();
+  layer(.03,.86,(g,c)=>{g.fillStyle='rgba(255,120,100,.12)';g.beginPath();g.arc(760,132,48,0,7);g.fill();g.fillStyle='#c84a40';g.beginPath();g.arc(760,132,26,0,7);g.fill();g.fillStyle='rgba(255,170,150,.25)';g.beginPath();g.arc(754,126,20,0,7);g.fill();
    g.fillStyle=c;for(let i=0;i<4;i++){g.globalAlpha=.5;g.beginPath();g.ellipse(hash2(i,120)*W,50+hash2(i,121)*60,160,22,0,0,7);g.fill()}g.globalAlpha=1;
    if(!wl)castleSil(g,180,300,2.4,mixC(c,S,.2),'#ffb070')});
   layer(.12,.62,(g,c)=>{g.fillStyle=c;g.fillRect(0,262,W,H);for(let i=0;i<34;i++){const x=hash2(i,122)*W,h=8+hash2(i,123)*40;g.fillRect(x,262-h,10+hash2(i,124)*16,h)}
    g.save();g.globalCompositeOperation='lighter';for(let i=0;i<26;i++){const x=hash2(i,125)*W,y=262-hash2(i,126)*30;const gr=g.createRadialGradient(x,y,0,x,y,26);gr.addColorStop(0,'rgba(255,130,50,.45)');gr.addColorStop(1,'rgba(255,80,30,0)');g.fillStyle=gr;g.fillRect(x-26,y-26,52,52)}
-   for(let i=0;i<8;i++){const x=hash2(i,127)*W;g.fillStyle='rgba(60,40,40,.35)';for(let k=0;k<20;k++){g.beginPath();g.arc(x+Math.sin(k*.6)*10+k*2,250-k*10,6+k,0,7);g.fill()}}g.restore()});
+   g.restore();for(let i=0;i<6;i++){const x=hash2(i,127)*W;for(let k=0;k<14;k++){const px=x+k*5+(hash2(i,k+200)-.5)*16,py=256-k*14,r=10+k*2.4,gr=g.createRadialGradient(px,py,0,px,py,r);gr.addColorStop(0,'rgba(50,34,36,.16)');gr.addColorStop(1,'rgba(50,34,36,0)');g.fillStyle=gr;g.fillRect(px-r,py-r,r*2,r*2)}}});
   layer(.4,.35,(g,c)=>{g.fillStyle=c;for(let i=0;i<5;i++){const x=i*210+hash2(i,128)*40;g.fillRect(x,120,40,H);for(let k=0;k<4;k++)g.fillRect(x-4+k*12,110,8,12);g.fillStyle='rgba(255,170,90,.5)';g.fillRect(x+16,160,6,10);g.fillStyle=c}
    if(wl){g.fillRect(0,300,W,40);for(let i=0;i<W;i+=40)if(hash2(i,129)<.6)g.fillRect(i,288,26,14)}});
  }else if(area==='keep'){
@@ -382,6 +382,7 @@ function playerPose(p){const st=p.state==='spiked'?'hurt':p.state,t=p.anim,P={k:
  if(st==='attack'&&p.atk.heavy&&p.t<p.atk.w){P.lean-=.18;P.bob+=1.2}  // heavy wind-up: rear back further
  if(st==='plunge'||st==='plungeR'){P.armF=[.25,.05];P.wa=1.45;P.legF=st==='plunge'?[.9,1.6]:[.7,1.2];P.legB=st==='plunge'?[-.2,1.1]:[-.5,.6];P.lean=.1;P.bob=st==='plungeR'?2:0}
  if(st==='skill'){P.armF=[1.4,.3];P.wa=p.skillA??0;P.lean=.3}
+ if(st==='kneel'){P.legF=[1.5,2.6];P.legB=[-.3,.1];P.bob=4.5;P.armB=[.7,1.3];P.armF=[.35,.5];P.wa=1.57;P.headTilt=.5;P.lean=.3}   // the sword planted point-down
  if(st==='heal'){P.legF=[1.3,2.2];P.legB=[-.3,.1];P.bob=4;P.armB=[2.6,1.2];P.armF=[1.9,1.7];P.wa=1.3;P.headTilt=.3;P.lean=.2}
  if(st==='hurt'){P.lean=-.35;P.armF=[-.6,.4];P.armB=[-1,.3];P.headTilt=-.3;P.legF=[.4,.3];P.legB=[-.2,.2]}
  if(st==='bow'){P.armF=[1.6,0];P.armB=[1.5,-.1];P.lean=.05}
@@ -410,7 +411,7 @@ function drawHairWorld(p){const h=p.hair;if(!h)return;const C=PC;chainShape(h[2]
 function drawCapeWorld(p){const c=p.cape;if(!c)return;chainShape(c,1.5,.9,PC.capeDk,true);const L=[],Rr=[];for(let i=0;i<c.length;i++){const w=.9+i*.08;const a=c[Math.max(0,i-1)],b=c[Math.min(c.length-1,i+1)];const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
   L.push(c[i].x-dy/d*w,c[i].y+dx/d*w);Rr.push(c[i].x+dy/d*w,c[i].y-dx/d*w)}
  const p2=[];for(let i=0;i<L.length;i+=2)p2.push((L[i]*.35+c[i/2].x*.65),(L[i+1]*.35+c[i/2].y*.65));for(let i=Rr.length-2;i>=0;i-=2)p2.push(Rr[i],Rr[i+1]);poly(p2,PC.cape)}
-function playerHead(k){const C=PC,bl=Math.sin(G.time*.9)>.985;
+function playerHead(k,C=PC){const bl=Math.sin(G.time*.9)>.985;
  R(-.9,-1.6,2.4,2.6,C.skinDk);                                                     // neck
  ctx.fillStyle=C.skin;ctx.beginPath();ctx.moveTo(-2.6,-1.6);ctx.quadraticCurveTo(-3.6,-7.6,.6,-7.8);ctx.quadraticCurveTo(3.8,-7.6,3.7,-4.6);
  ctx.lineTo(4.5,-3.3);ctx.lineTo(3.6,-2.9);ctx.quadraticCurveTo(3.5,-1.4,2,-.9);ctx.quadraticCurveTo(-.4,-.4,-2.6,-1.6);ctx.fill();   // skull, brow, nose, jaw
@@ -510,7 +511,7 @@ function quad(e,k,C,pose){const ph=pose.ph||0,run=pose.run||0,cr=pose.crouch||0,
 // Ember glow (telegraphs): additive blur-free glow drawn inside the sprite.
 function glow(x,y,r,a,c='255,120,40'){ctx.globalCompositeOperation='lighter';circ(x,y,r,`rgba(${c},${a*.35})`);circ(x,y,r*.45,`rgba(${c},${a})`);ctx.globalCompositeOperation='source-over'}
 function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk=st==='attack'||st==='leap'||st==='swoop';
- const big=e.type==='knight',bw=big?96:72,bh=big?70:58;
+ const big=e.type==='knight'||e.type==='paladin',bw=big?96:72,bh=big?70:58;
  sprite(e.cx,e.by,bw,bh,()=>{ctx.save();ctx.translate(e.cx,e.by);ctx.scale(e.face,1);
  switch(e.type){
  case 'husk':{const w=Math.abs(e.vx)>4,ph=t*7,cmb=e.step===1,lunge=st==='lunge'||st==='lungeW',up=wind||st==='lungeW',heat=up?Math.min(1,e.t/0.4):0;
@@ -611,6 +612,17 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
    frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);weaponShape('spear',spA,20);ctx.restore()}};
   const H=humanoid(P,{limb:'#7a8090',limbDk:'#5a6070',body:'#6a7284',bodyDk:'#4a5060',bodyHi:'#b0b8c8',tabard:'#2a4a8a',belt:'#4a3420',buckle:'#e0b040',hand:'#c8a890',fore:'#8a90a0',shin:'#7a8090',boot:'#2e2a28'});
   for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.4:-.6),H.hip[1]+.4,(i?.05:-.25)-lean*.6+Math.sin(T0*3+i*2)*.1,6.4,2.8,i?'#2a4a8a':'#22407a',.1,4);break}
+ // Dawnguard Paladin: gilded plate, a white tower shield with the sun, a war-hammer
+ case 'paladin':{const ph=t*4,w=st==='chase'&&Math.abs(e.vx)>4,sw=st==='slamW',sl=st==='slam',bash=st==='bash',stg=st==='stagger',ha=sw?-2.7:sl?1.5:.7;
+  const P={k:1.2,bob:w?-Math.abs(Math.sin(ph))*.8:sl?2:0,lean:sw?-.12:sl?.45:bash?.5:.12,legF:w?[Math.sin(ph)*.45,.4+Math.max(0,-Math.cos(ph))*.45]:sl?[.8,1.2]:[.35,.3],legB:w?[Math.sin(ph+3)*.45,.4]:[-.4,.3],
+   armF:[ha+Math.PI/2,.15],armB:stg?[.2,.3]:[1.3,.5],shieldFront:!stg&&!sw&&!sl,headTilt:0,
+   head:()=>{blob([-3.6,.2,-4,-5.8,-1,-8.6,3,-8,4.4,-4.6,4,.2],'#e0c878');blob([-3.6,.2,-4,-5.8,-1.4,-8.2,-.6,.2],'#a89048');R(1,-5,3.4,1,'#1a140c');R(2.4,-5.6,.9,4,'#1a140c');
+    for(let i=0;i<5;i++){const an=-Math.PI/2+(i-2)*.35;poly([.2,-8.4,.2+Math.cos(an)*4,-8.4+Math.sin(an)*4,.2+Math.cos(an+.12)*3,-8.4+Math.sin(an+.12)*3],'#fff0b0')}},
+   backItem:h=>{ctx.save();ctx.translate(h[0]+2.4,h[1]-4);blob([-4,-9,5,-9,5.4,7,.6,11,-4.4,7],'#c8c2b0');blob([-3,-8,4.2,-8,4.4,6.2,.6,9.6,-3.4,6.2],'#f4f0e6');
+    circ(.6,-1,2.4,'#d8b040');for(let i=0;i<8;i++){const a=i*.785;R(.6+Math.cos(a)*3.8-.4,-1+Math.sin(a)*3.8-.4,.8,.8,'#d8b040')}ctx.restore()},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);ctx.rotate(ha);R(-2,-.8,16,1.6,'#5a4430');R(12,-3.6,5,7.2,'#8a8a96');R(12,-3.6,5,1.2,'#d8d8e0');if(sw&&e.t>.5){ctx.globalCompositeOperation='lighter';circ(14.5,0,4,'rgba(255,220,150,.4)');ctx.globalCompositeOperation='source-over'}ctx.restore()}};
+  const H=humanoid(P,{limb:'#c8b070',limbDk:'#9a8448',body:'#dcc27c',bodyDk:'#b09450',bodyHi:'#fff6d8',tabard:'#f4f0e6',belt:'#4a3420',buckle:'#e0b040',pauldron:'#e8d08a',hand:'#c8b070',fore:'#d8c080',shin:'#c8b070',boot:'#4a3e30'});
+  for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.4:-.6),H.hip[1]+.4,(i?.05:-.25)+Math.sin(T0*3+i*2)*.1,7,3,i?'#f4f0e6':'#d8d4c8',.1,4);break}
  // ---- Chapter III ----
  // Penitent: a monk bound in chains, hood frosted white, swinging an iron flail; when it rages its back bleeds light
  case 'penitent':{const ph=t*5,w=st==='chase'&&Math.abs(e.vx)>4,rage=e.hp<e.maxHp*.5,sw=st==='attack';const fa=wind?-2.6:sw?1.4:.6+Math.sin(t*2)*.2;
@@ -666,7 +678,7 @@ function npcFace(skin,skinDk,o={}){R(-.9,-1.6,2.4,2.6,skinDk);
  ctx.lineTo(4.4+(o.nose||0),-3.3);ctx.lineTo(3.6,-2.9);ctx.quadraticCurveTo(3.5,-1.4,2,-.9);ctx.quadraticCurveTo(-.4,-.4,-2.6,-1.6);ctx.fill();
  ctx.fillStyle=skinDk;ctx.beginPath();ctx.moveTo(-1.2,-1.1);ctx.quadraticCurveTo(1.4,-.6,2.6,-1.3);ctx.lineTo(2.2,-.9);ctx.quadraticCurveTo(.2,-.3,-1.2,-1.1);ctx.fill();
  R(2,-4.5,1.1,o.closed?.35:1.1,'#1c1622');if(o.old){R(2.9,-3.8,.9,.35,skinDk);R(1.4,-3.2,1.2,.35,skinDk)}}
-function drawNPC(n,t){const face=G.player&&G.player.cx<n.x?-1:1,T0=G.time;const AL={tobin_c:'tobin',tobin_l:'tobin',agna_c:'agna',pell_c:'pell'};if(AL[n.id])n=Object.assign({},n,{id:AL[n.id]});
+function drawNPC(n,t){const face=G.player&&G.player.cx<n.x?-1:1,T0=G.time;const AL={tobin_c:'tobin',tobin_l:'tobin',agna_c:'agna',agna_d:'agna',agna_k:'agna',pell_c:'pell'};if(AL[n.id])n=Object.assign({},n,{id:AL[n.id]});
  if(n.id==='wynn'){const dead=G.save.flags.wynn,br=dead?0:Math.sin(t*1.1)*.4;sprite(n.x,n.y,64,44,()=>{ctx.save();ctx.translate(n.x,n.y);
   // Corporal Wynn, propped against a rock with a wound in his side
   blob([-14,0,-15,-6,-11,-10,-6,-9,-4,-3,-5,0],'#3a3540');blob([-14,0,-15,-6,-13,-8.6,-11,-1],'#2a2630');
@@ -681,6 +693,15 @@ function drawNPC(n,t){const face=G.player&&G.player.cx<n.x?-1:1,T0=G.time;const 
   ctx.fillStyle='#4a3020';ctx.beginPath();ctx.moveTo(-3.2,-2);ctx.quadraticCurveTo(-4,-8.6,1,-8.2);ctx.quadraticCurveTo(3.8,-8,3.6,-6);ctx.lineTo(1,-6.2);ctx.lineTo(-1,-4.4);ctx.fill();
   if(!dead)R(2.4,-2,1.2,.4,'#6a4a3a');ctx.restore();
   tseg(-6,-12,-.2,5,2.6,2,'#2c3a5a');ctx.restore()});return}
+ // Loyalists in the castle, on one knee, heads bowed. They do not get up when you pass.
+ if(n.id.startsWith('kneel_')){const v=n.id.charCodeAt(6)-97;sprite(n.x,n.y,64,48,()=>{ctx.save();ctx.translate(n.x,n.y);ctx.scale(face,1);
+  const P={k:1.05,bob:4.5+Math.sin(t*1.3+v)*.2,lean:.45,legF:[1.5,2.6],legB:[-.2,.2],armF:v===2?[.25,.4]:[.9,1.5],armB:v===2?[1.4,.2]:[.6,1.1],headTilt:.65,
+   head:()=>{blob([-3.4,.4,-4,-5.6,-1,-8.4,3,-7.8,4.4,-4.4,4,.4],'#5a6070');blob([-3.4,.4,-4,-5.6,-1.4,-8,-.6,.4],'#3a3f4a');R(1,-4.8,3.2,1,'#100c10');R(-3.6,-7.6,7.4,1.2,'#c8a03a');
+    for(let i=0;i<3;i++)poly([-2.8+i*2.4,-7.5,-2.2+i*2.4,-9.6,-1.6+i*2.4,-7.5],'#c8a03a')},
+   frontItem:h=>{if(v===1)return;ctx.save();ctx.translate(h[0],h[1]);weaponShape('sword',1.5,14);ctx.restore()}};
+  humanoid(P,{limb:'#3b3f4a',limbDk:'#2a2d36',body:'#4a4f5c',bodyDk:'#353944',bodyHi:'#c8a03a',tabard:'#7a1b24',belt:'#2a1a12',buckle:'#c8a03a',hand:'#3b3f4a',fore:'#4a505c',shin:'#4a505c',boot:'#22252c'});
+  if(v===1){R(4,-1.4,16,1.4,'#bdb6a8');R(2,-2.4,3,3,'#9a8a5a')}   // her sword, laid flat before her
+  ctx.restore()});return}
  sprite(n.x,n.y,56,52,()=>{ctx.save();ctx.translate(n.x,n.y);ctx.scale(face,1);const br=Math.sin(t*1.6+n.x)*.4;
   const base={k:1,bob:br,lean:.04,legF:[.12,.15],legB:[-.12,.15],armF:[.3,.5],armB:[-.1,.5]};
   if(n.id==='agna'){const fl=Math.sin(t*9)*.4;   // Sister Agna: blind, hunched, a candle in her hand

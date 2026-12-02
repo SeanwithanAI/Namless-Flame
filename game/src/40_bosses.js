@@ -1,4 +1,6 @@
 // ================= BOSSES =================
+// New Game+: each cycle adds this much boss HP (and ENEMY_NG for foes; NG_DMG to the damage you take)
+const BOSS_NG=.5,ENEMY_NG=.4,NG_DMG=.3;
 const BOSSDEF={
  brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:900,shards:420},
  sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:1700,shards:620,fly:true,dm:1.7,phases:3},
@@ -16,11 +18,16 @@ const BOSSDEF={
  stag:{name:'THE RIMEHART STAG',title:'Who Followed the Hunt Home',w:60,h:46,hp:8000,shards:1600,dm:5.4},
  isolde:{name:'LADY ISOLDE',title:'The White Widow',w:18,h:46,hp:6700,shards:2000,dm:4.6,phases:3},
  hroth:{name:'HROTH',title:'The Frost-Giant',w:44,h:84,hp:9000,shards:1700,dm:7.0},
- sentinel:{name:'THE HOLLOW SENTINEL',title:'Keeper of the Reliquary',w:22,h:54,hp:5300,shards:1700,dm:3.9}
+ sentinel:{name:'THE HOLLOW SENTINEL',title:'Keeper of the Reliquary',w:22,h:54,hp:5300,shards:1700,dm:3.9},
+ // Chapter IV
+ corvin:{name:'SENESCHAL CORVIN',title:'The Last Loyalist',w:18,h:46,hp:8800,shards:2600,dm:5.4},
+ shadow:{name:'THE CROWNED SHADOW',title:'Who Sits the Empty Throne',w:12,h:34,hp:8000,shards:3200,dm:5.6,nomercy:true},
+ aldren:{name:'ALDREN',title:'The Dawnblade',w:20,h:48,hp:16000,shards:5000,dm:6.5,phases:3}
 };
 class Boss{
  constructor(id,x,y){const D=BOSSDEF[id];Object.assign(this,{id,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,active:false,dead:false,deathT:0,
-  state:'idle',t:0,cool:1.2,phase:1,flash:0,anim:0,hitDone:false,onGround:false,alpha:1,spd:1,hpGhost:D.hp,stunT:0,burn:0,bt:0,kneel:false});this.homeY=this.y;this._px=this.x;this._py=this.y}
+  state:'idle',t:0,cool:1.2,phase:1,flash:0,anim:0,hitDone:false,onGround:false,alpha:1,spd:1,hpGhost:D.hp,stunT:0,burn:0,bt:0,kneel:false});this.homeY=this.y;
+  const ng=(G.save&&G.save.ng)||0;if(ng)this.hp=this.maxHp=this.hpGhost=Math.round(D.hp*(1+BOSS_NG*ng));this._px=this.x;this._py=this.y}
  get cx(){return this.x+this.w/2} get by(){return this.y+this.h} get cy(){return this.y+this.h/2}
  hurtbox(){return this.alpha<0.5||this.kneel?null:this}
  hurt(dmg,dir,o={}){if(!this.active||this.dead||this.kneel)return 'none';this.hp-=dmg*(this.stunT>0?1.5:1);this.flash=.1;if(!o.noStagger)this.onHurt&&this.onHurt(dmg);
@@ -786,4 +793,271 @@ class Sentinel extends Boss{
   ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:8})}
 }
 
-function makeBoss(id,x,y){return new({brann:Brann,sallow:Sallow,ossian:Ossian,gnasher:Gnasher,captain:Captain,morrow:Morrow,matron:Matron,elda:Elda,twins:Twins,gullet:Gullet,kerrin:Kerrin,stag:Stag,isolde:Isolde,hroth:Hroth,sentinel:Sentinel}[id])(id,x,y)}
+// ================= CHAPTER IV BOSSES =================
+// ---------- Seneschal Corvin, the Last Loyalist (crimson and black) ----------
+// The castle's steward. For three years he has swept the throne room, laid the Prince's place at table and kept the hearth lit.
+// Two sabres, thrown knives, a leaping cross-cut. Once he calls the guard; no one has answered for three years. Later the hearth answers instead.
+function sabreShape(a){ctx.save();ctx.rotate(a);R(-3,-1,3.4,2,'#2a1a12');ctx.strokeStyle='#c8a03a';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(-1,0,2.6,-1.6,1.6);ctx.stroke();
+ ctx.fillStyle='#c8ccd6';ctx.beginPath();ctx.moveTo(.6,-1.1);ctx.quadraticCurveTo(14,-3.2,24,-6.4);ctx.quadraticCurveTo(15,-.6,.6,1.1);ctx.fill();
+ ctx.strokeStyle='#f4f6fa';ctx.lineWidth=.4;ctx.beginPath();ctx.moveTo(1,-1);ctx.quadraticCurveTo(14,-3,23.4,-6.2);ctx.stroke();ctx.restore()}
+class Corvin extends Boss{
+ perilous(s){return s==='crosscut'||s==='whirl'}
+ ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room),fy=floorY();
+  switch(this.state){
+  case 'idle':case 'walk':this.face2();this.vx=adx>56?this.face*(this.phase>1?88:72):0;this.cool-=dt;this.hearthT=(this.hearthT||0)-dt;
+   if(this.cool<=0){const o=adx<80?['cuts','cuts','backstep','crosscut']:['knives','crosscut','lunge','knives'];if(this.phase>1)o.push('whirl','knives','cuts');
+    if(!this.called&&this.hp<this.maxHp*.8){this.called=1;o.length=0;o.push('call')}
+    else if(this.phase>1&&this.hearthT<=0&&G.enemies.filter(e=>!e.dead).length<2){this.hearthT=14;o.length=0;o.push('hearth')}
+    this.ci=0;this.go(pick(o));this.vx=0}break;
+  // two sabres, one after the other
+  case 'cuts':{const n=this.phase>1?4:3,wd=(this.ci?.2:.42)*k;this.vx=approach(this.vx,0,800*dt);
+   if(this.t<wd){if(this.t<dt*1.5)this.face2()}else if(this.t<wd+.12){if(!this.sw){this.sw=1;this.hitDone=false;SFX.swing();this.vx=this.face*130}this.strike(this.fhb(-6,-40,54,32),18)}
+   else if(this.t>wd+.22){this.sw=0;this.ci++;if(this.ci>=n){this.go('recover');this.rt=.5}else this.t=0}break}
+  // a hop back, then the knives
+  case 'backstep':if(this.t<dt*1.5){this.face2();this.vx=-this.face*230;this.vy=-200;this.onGround=false;SFX.dash()}if((this.onGround&&this.t>.15)||this.t>1.2){this.go('knives');this.t=.25*k}break;
+  case 'knives':this.vx=approach(this.vx,0,900*dt);if(this.t<dt*1.5)this.face2();
+   if(this.t>.5*k&&!this.thrown){this.thrown=1;SFX.swing();const n=this.phase>1?5:3,a0=Math.atan2(p.cy-(this.y+14),p.cx-this.cx);
+    for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*.13;G.proj.push({x:this.cx-4,y:this.y+14,w:8,h:3,vx:Math.cos(a)*330,vy:Math.sin(a)*330,g:0,dmg:14,life:1.8,friendly:false,kind:'knife'})}}
+   if(this.t>.5*k+.45){this.thrown=0;this.go('recover');this.rt=.3}break;
+  case 'lunge':if(this.t<.4*k){this.vx=0;if(this.t<dt*1.5){this.face2();SFX.rise()}}else if(this.t<.4*k+.26){if(!this.sw){this.sw=1;SFX.thrust()}this.vx=this.face*380;this.strike(this.fhb(0,-36,40,14),22)}
+   else{this.sw=0;this.vx=approach(this.vx,0,1200*dt);if(this.t>.4*k+.7){this.go('recover');this.rt=.3}}break;
+  // he leaps with both blades high and comes down in an X
+  case 'crosscut':if(!this.jumped){this.vx=0;if(this.t<dt*1.5)this.face2();if(this.t>=.45*k){this.jumped=1;this.vy=-430;this.onGround=false;this.vx=clamp((p.cx-this.cx)/.62,-300,300);SFX.dash()}}
+   else if(!this.landT){if((this.onGround&&this.t>.45*k+.1)||this.t>3){this.landT=this.t;this.vx=0;SFX.heavy();G.addShake(5);this.hitDone=false}}
+   else{if(this.t<this.landT+.14)this.strike({x:this.cx-34,y:this.by-44,w:68,h:44},26,{unblock:true});if(this.t>this.landT+.6){this.jumped=0;this.landT=0;this.go('recover');this.rt=.4}}break;
+  // both sabres whirling, advancing
+  case 'whirl':if(this.t<.5*k){this.vx=0;if(this.t<dt*1.5)this.face2()}else if(this.t<.5*k+1.1){if(!this.sw){this.sw=1;SFX.chain()}this.vx=this.face*(this.phase>2?130:100);
+    const c=Math.floor(this.t*6);if(c!==this.cyc){this.cyc=c;this.hitDone=false;SFX.swing()}this.strike({x:this.cx-34,y:this.by-44,w:68,h:40},14,{unblock:true});if(this.hitWall)this.face=-this.face}
+   else{this.sw=0;this.vx=0;this.go('recover');this.rt=.7}break;
+  // once, he calls for the guard. No one has come for three years. An opening, if you take it.
+  case 'call':this.vx=0;if(this.t<dt*1.5){SFX.horn();G.ftxt.push({x:this.cx,y:this.y-10,text:'Guard! To me! GUARD!',t:0,c:'#ffb090'})}
+   if(this.t>1.2&&!this.said){this.said=1;G.ftxt.push({x:this.cx,y:this.y-10,text:'...No one. Still no one.',t:0,c:'#c8b8a8'})}if(this.t>2.2){this.said=0;this.go('recover');this.rt=.1}break;
+  // the hearth he kept lit answers him instead
+  case 'hearth':this.vx=0;if(this.t<dt*1.5){SFX.fire();G.ftxt.push({x:this.cx,y:this.y-10,text:'The fire, then. The fire never left.',t:0,c:'#ffb090'})}
+   if(this.t>.9&&!this.raised){this.raised=1;for(const d of[-1,1]){const e=new Enemy('wisp',clamp(this.cx+d*rand(60,110),b.x+40,b.x+b.w-40),fy-60,'summon');e.summon=true;e.aggro=true;e.state='chase';G.enemies.push(e);Parts.burst(e.cx,e.cy,14,{c:['#ff8a2a','#ffd080'],sp0:20,sp1:80})}}
+   if(this.t>1.4){this.raised=0;this.go('recover');this.rt=.2}break;
+  case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.06,.3):rand(.28,.6)}
+ onPhase2(){SFX.roar();G.addShake(6);G.ftxt.push({x:this.cx,y:this.y-10,text:'Three years I have kept this house. Not for a thief.',t:0,c:'#ffb090'});
+  Parts.burst(this.cx,this.cy,24,{c:['#ff8a2a','#ffd080','#7a1b24'],sp0:30,sp1:120,l0:.3,l1:.8})}
+ draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel;sprite(this.cx,this.by,190,130,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
+  const walk=Math.abs(b.vx)>10&&s==='walk',p=b.anim*6.5;let a=.7,a2=1;
+  if(s==='cuts'){const wd=(b.ci?.2:.42)*k,on=b.t>=wd;if(b.ci%2){a2=on?1.3:-2.3;a=.4}else{a=on?1.3:-2.3}}
+  else if(s==='knives'||s==='backstep')a=b.t<.5*k?-2.6:.8;else if(s==='lunge')a=0;
+  else if(s==='crosscut'){if(b.landT){a=1.4;a2=1.6}else{a=-2.6;a2=-2.3}}else if(s==='whirl'){a=b.t*16;a2=b.t*16+3.1}else if(s==='hearth')a=-1.2;
+  const air=s==='crosscut'&&b.jumped&&!b.landT;
+  const P={k:1.7,hs:1.3,bob:kn?6:walk?-Math.abs(Math.sin(p))*1:Math.sin(t*1.3)*.3,lean:kn?.6:s==='lunge'&&b.sw?.45:s==='call'?-.12:.1,
+   legF:kn?[1.5,2.6]:air?[.9,1.6]:walk?[Math.sin(p)*.55,.3+Math.max(0,-Math.cos(p))*.6]:[.35,.3],legB:kn?[-.2,.2]:air?[-.3,1.2]:walk?[Math.sin(p+3.1)*.55,.3]:[-.4,.3],
+   armF:s==='lunge'?[1.57,0]:[a+Math.PI/2,.15],armB:s==='call'?[2.8,.4]:[a2+Math.PI/2,.15],headTilt:kn?.55:s==='call'?-.35:0,
+   cape:(n)=>{const sw=Math.sin(t*2.4)*1.6-(walk?4:0);for(let i=0;i<5;i++)strand(n[0]-1+i*.6,n[1]+14,-.15-i*.06+Math.sin(t*2+i)*.06-(walk?.3:0),16+i,3.6,i%2?'#141014':'#24181e',.1,5);
+    blob([n[0]-4,n[1]-1,n[0]+2,n[1],n[0]+1,n[1]+16,n[0]-6+sw,n[1]+24,n[0]-9+sw,n[1]+10],'#1e161a')},
+   collar:(n)=>{ctx.strokeStyle='#c8a03a';ctx.lineWidth=1;ctx.beginPath();ctx.arc(n[0],n[1]+1,5.4,.2,2.9);ctx.stroke();for(let i=0;i<5;i++){const an=.4+i*.55;R(n[0]+Math.cos(an)*5.4-.7,n[1]+1+Math.sin(an)*5.4-.7,1.4,1.4,'#e8c860')}
+    R(n[0]-1.2,n[1]+6.2,2.4,2.6,'#e8c860');R(n[0]-.6,n[1]+6.8,1.2,1.2,'#7a1b24')},
+   head:()=>{npcFace('#d8c0b0','#a89080',{old:1});blob([-3.6,-2,-4.4,-6.4,-1.6,-8.8,2.4,-8.6,4,-6.6,1,-7,-1.8,-5.6,-2.4,-2.2],'#e8e4e0');
+    strand(-3.8,-3,-.3,7,1.8,'#d8d4d0',.4,5);strand(2.4,-2.4,1.9,3.6,1,'#f0ece8',.3,4);strand(2.6,-2.4,2.6,3,1,'#f0ece8',-.3,4);
+    if(b.phase>1&&!kn)glow(2.4,-4,.9,.7,'255,120,60')},
+   backItem:hb=>{if(s==='call')return;ctx.save();ctx.translate(hb[0],hb[1]);ctx.scale(1.4,1.4);sabreShape(a2);ctx.restore()},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);ctx.scale(1.4,1.4);if(s==='knives'&&b.t<.5*k){R(-1,-1,7,2,'#c8ccd6');ctx.restore();return}sabreShape(s==='lunge'?0:a);ctx.restore()}};
+  const H=humanoid(P,{limb:'#241c20',limbDk:'#181216',body:'#2a2026',bodyDk:'#1a1418',bodyHi:'#c8a03a',tabard:'#7a1b24',belt:'#1a1014',buckle:'#c8a03a',hand:'#d8c0b0',fore:'#2a2026',shin:'#2a2026',boot:'#100c0e'});
+  for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.4:-.6)*P.k,H.hip[1]+.4,(i?.08:-.3)-P.lean*.5+Math.sin(t*2.6+i*2)*.08-(walk?.3:0),16,4.6,i?'#7a1b24':'#24181e',.1,4);
+  ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:8})}
+}
+
+// ---------- The Crowned Shadow ----------
+// The last ember of the pact, grown on the empty throne into the Prince's shape and wearing his crown.
+// It fights the way you do: your combo, your heavy, your roll, your Ember Rise, your draughts. When pressed, your other weapons.
+const SHC={skin:'#9a8a88',skinDk:'#6a5a5c',hair:'#2a2228',hairHi:'#4a3a44',hairDk:'#161216',hairDeep:'#0c0a0c',ember:'#ff6a2a'};
+class Shadow extends Boss{
+ constructor(id,x,y){super(id,x,y);this.wpn='sword';this.draughts=2}
+ hurtbox(){return this.state==='roll'&&this.t<.3?null:super.hurtbox()}
+ perilous(s){return s==='heavy'||s==='quake'||s==='riposte'}
+ hurt(dmg,dir,o={}){if(this.state==='guard'&&this.active&&!this.kneel&&!o.proj){this.go('riposte');SFX.parry();G.ftxt.push({x:this.cx,y:this.y-8,text:'PARRIED',t:0,c:'#ff9a6a'});return 'block'}return super.hurt(dmg,dir,o)}
+ // hit it while it drinks and the draught is spilled
+ onHurt(){if(this.state==='draught'&&this.t<.7){this.go('recover');this.rt=.5;G.ftxt.push({x:this.cx,y:this.y-8,text:'SPILLED',t:0,c:'#ffb070'})}}
+ ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,fy=floorY();
+  switch(this.state){
+  case 'idle':case 'walk':this.face2();this.wpn='sword';this.vx=adx>36?this.face*(this.phase>1?120:100):0;this.cool-=dt;
+   if(this.cool<=0){let o=adx<60?['combo','combo','heavy','guard','roll']:adx<150?['roll','airdash','rise','combo']:['bow','airdash','roll'];
+    if(this.phase>1)o.push(adx<90?'quake':'hlunge','hlunge');
+    if(this.draughts>0&&this.hp<this.maxHp*(this.draughts>1?.6:.3)&&adx>80)o=['draught'];
+    this.ci=0;this.go(pick(o));this.vx=0}break;
+  case 'combo':{const n=this.phase>1?4:3,wd=(this.ci?.16:.3)*k;this.vx=approach(this.vx,0,800*dt);
+   if(this.t<wd){if(this.t<dt*1.5)this.face2()}else if(this.t<wd+.12){if(!this.sw){this.sw=1;this.hitDone=false;SFX.swing();this.vx=this.face*120}this.strike(this.fhb(-4,-32,42,30),17)}
+   else if(this.t>wd+.2){this.sw=0;this.ci++;if(this.ci>=n){this.go('recover');this.rt=.45}else this.t=0}break}
+  case 'heavy':this.vx=0;if(this.t<dt*1.5)this.face2();if(this.t>=.6*k&&this.t<.6*k+.14){if(!this.sw){this.sw=1;SFX.heavy();G.addShake(3);this.vx=this.face*90}this.strike(this.fhb(-6,-42,52,42),32)}
+   if(this.t>.6*k+.6){this.sw=0;this.go('recover');this.rt=.4}break;
+  // it rolls through you, and comes up swinging
+  case 'roll':if(this.t<dt*1.5){this.face2();SFX.roll()}if(this.t<.36)this.vx=this.face*280;else{this.vx=0;this.face2();if(adx<60){this.go('combo')}else{this.go('recover');this.rt=.15}}break;
+  // Ember Rise
+  case 'rise':if(this.t<.18*k){this.vx=0;if(this.t<dt*1.5)this.face2()}else if(!this.jumped){this.jumped=1;this.vy=-360;this.vx=this.face*90;this.onGround=false;SFX.dash();this.hitDone=false}
+   else{if(this.t<.18*k+.36)this.strike({x:this.cx-24,y:this.cy-24,w:48,h:48},20);if(Math.random()<.6)Parts.add(this.cx+rand(-10,10),this.cy+rand(-10,10),{c:pick(['#ff6a2a','#2a0a10']),life:.3,s:2,vy:-20});
+    if((this.onGround&&this.t>.18*k+.25)||this.t>2.5){this.jumped=0;this.go('recover');this.rt=.35}}break;
+  // a jump, then the shadow dash across the air at you
+  case 'airdash':if(!this.jumped){this.jumped=1;this.face2();this.vy=-320;this.onGround=false;SFX.jump()}
+   else if(this.t>.32&&this.t<.54){if(!this.sw){this.sw=1;this.face2();SFX.dash();this.hitDone=false}this.noGrav=true;this.vy=0;this.vx=this.face*420;this.strike(this,20)}
+   else if(this.t>=.54){this.noGrav=false;this.vx=approach(this.vx,0,900*dt);if(this.onGround||this.t>2.5){this.jumped=0;this.sw=0;this.go('recover');this.rt=.3}}break;
+  case 'bow':{this.vx=0;const n=this.phase>1?3:1;if(this.t<dt*1.5){this.face2();this.shots=0}if(this.shots<n&&this.t>.5*k+this.shots*.28){this.shots++;SFX.bow();this.face2();
+    G.proj.push({x:this.cx+this.face*8,y:this.y+12,w:10,h:2,vx:this.face*380,vy:0,g:0,dmg:14,life:1.6,friendly:false,kind:'arrow'})}if(this.t>.5*k+n*.28+.3){this.go('recover');this.rt=.2}break}
+  // it holds its guard as you do. Strike it and it answers
+  case 'guard':this.vx=0;if(this.t>1){this.go('recover');this.rt=.15}break;
+  case 'riposte':this.vx=0;if(this.t>.16&&this.t<.3){if(!this.sw){this.sw=1;SFX.swing();this.vx=this.face*150}this.strike(this.fhb(-6,-38,52,38),26,{unblock:true})}if(this.t>.75){this.sw=0;this.go('recover');this.rt=.35}break;
+  // it drinks from a draught of its own
+  case 'draught':this.vx=0;if(this.t<dt*1.5)SFX.heal();if(this.t>.75&&!this.drank){this.drank=1;this.draughts--;const h=Math.round(this.maxHp*.09);this.hp=Math.min(this.maxHp,this.hp+h);this.hpGhost=this.hp;
+    G.ftxt.push({x:this.cx,y:this.y-8,text:'+'+h,t:0,c:'#ffb070'});Parts.burst(this.cx,this.cy,14,{c:['#ff6a2a','#ffb070'],sp0:10,sp1:50,g:-40,l0:.3,l1:.7})}if(this.t>1.1){this.drank=0;this.go('recover');this.rt=.2}break;
+  // Cinder Quake, with your greatsword
+  case 'quake':this.wpn='greatsword';this.vx=0;if(this.t<dt*1.5)this.face2();if(this.t>=.58*k&&!this.slammed){this.slammed=1;SFX.boom();G.addShake(6);this.strike(this.fhb(4,-40,46,40),30);
+    for(const d of[-1,1])G.proj.push({x:this.cx-5+d*14,y:this.by-14,w:10,h:14,vx:d*220,vy:0,g:0,dmg:18,life:1.4,friendly:false,kind:'wave',pierce:true,ground:true})}
+   if(this.t>.58*k+.7){this.slammed=0;this.go('recover');this.rt=.4}break;
+  // Hound's Lunge, with your spear: a dash that bites three times
+  case 'hlunge':this.wpn='spear';if(this.t<.42*k){this.vx=0;if(this.t<dt*1.5){this.face2();SFX.rise()}}else if(this.t<.42*k+.32){if(!this.sw){this.sw=1;SFX.dash()}this.vx=this.face*360;const c=Math.floor(this.t/.09);if(c!==this.cyc){this.cyc=c;this.hitDone=false}this.strike(this.fhb(0,-30,40,16),10)}
+   else{this.sw=0;this.vx=approach(this.vx,0,1200*dt);if(this.t>.42*k+.7){this.go('recover');this.rt=.3}}break;
+  case 'recover':this.noGrav=false;this.vx=approach(this.vx,0,900*dt);if(this.t>this.rt)this.end();break}}
+ end(){this.go('walk');this.noGrav=false;this.cool=this.phase>1?rand(.04,.26):rand(.2,.5)}
+ onPhase2(){SFX.fire();G.addShake(7);G.ftxt.push({x:this.cx,y:this.y-10,text:'You would take it all? Then take it.',t:0,c:'#ff9a6a'});
+  Parts.burst(this.cx,this.y,30,{c:['#ff6a2a','#ffd080','#2a0a10'],sp0:30,sp1:140,l0:.3,l1:.9})}
+ draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel,ph2=b.phase>1&&!kn,S=1.35;
+  if((s==='airdash'&&b.sw)||(s==='roll'&&b.t<.36)||(s==='hlunge'&&b.sw)){ctx.save();for(let i=1;i<4;i++){ctx.globalAlpha=.3/i*b.alpha;ctx.fillStyle=i%2?'#2a0a14':'#5a1a14';ctx.beginPath();ctx.ellipse(b.cx-b.face*i*9,b.cy+2,6-i,15-i*2,0,0,7);ctx.fill()}ctx.restore()}
+  let a=.9,arc=null,ak=-1;
+  if(s==='combo'){const wd=(b.ci?.16:.3)*k;a=b.t<wd?-2.4:1.2;arc=['h1','h2','big1','h2'][b.ci%4];ak=(b.t-wd)/.32}
+  else if(s==='heavy'){a=b.t<.6*k?-2.7:1.3;arc='big1';ak=(b.t-.6*k)/.36}else if(s==='riposte'){a=b.t<.16?-2.4:1.1;arc='big2';ak=(b.t-.16)/.32}
+  else if(s==='guard')a=1.9;else if(s==='quake')a=b.t<.58*k?-2.8:1.5;else if(s==='hlunge'){a=0;if(b.sw){arc='t';ak=(b.t%.12)/.12}}
+  else if(s==='rise'&&b.jumped){a=-2.3+(b.t-.18*k)*16;arc='air';ak=(b.t-.18*k)/.42}else if(s==='airdash'&&b.sw){a=0;arc='t';ak=(b.t-.32)/.22}else if(s==='draught')a=1.3;
+  const rolling=s==='roll'&&b.t<.36;
+  sprite(this.cx,this.by,120,100,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
+   if(rolling){ctx.translate(0,-10);ctx.rotate(b.t/.36*Math.PI*2);ctx.translate(0,10)}
+   const walk=Math.abs(b.vx)>10&&s==='walk',p=b.anim*9,air=!b.onGround&&!kn;
+   const P={k:S,hs:1,bob:kn?5:rolling?6:s==='draught'?4:walk?-Math.abs(Math.sin(p))*1.2:Math.sin(t*2)*.3,lean:kn?.6:rolling?1.1:s==='draught'?.2:walk?.22:.1,
+    legF:kn||s==='draught'?[1.3,2.2]:rolling?[2,2.6]:air?[.8,1.4]:walk?[Math.sin(p)*.7,.3+Math.max(0,-Math.cos(p))*.8]:[.35,.35],legB:kn||s==='draught'?[-.3,.1]:rolling?[1.5,2.4]:air?[-.3,1]:walk?[Math.sin(p+3.1)*.7,.3]:[-.4,.3],
+    armF:s==='bow'?[1.6,0]:s==='draught'?[1.9,1.7]:s==='hlunge'?[1.57,0]:[a+Math.PI/2,.2],armB:s==='bow'?[1.5,-.1]:s==='draught'?[2.6,1.2]:[.4,.9],headTilt:kn?.5:s==='draught'?.3:0,
+    cape:(n)=>{const sw=Math.sin(t*3)*2-(walk?5:0);blob([n[0]-3,n[1]-1,n[0]+2,n[1],n[0],n[1]+12,n[0]-8+sw,n[1]+20,n[0]-11+sw,n[1]+8],'#1a0a10');
+     ctx.globalCompositeOperation='lighter';for(let i=0;i<4;i++){const f=Math.sin(t*9+i*1.7);strand(n[0]-10+i*2.4+sw,n[1]+17+i,Math.PI*.1+f*.2,3+f,1.6,i%2?'#ff4a1a':'#ff8a3a',.2,3)}ctx.globalCompositeOperation='source-over'},
+    head:()=>{playerHead(1,SHC);
+     // the crown: blackened gold, horned, burning
+     R(-3.4,-9.4,7.4,1.4,'#6a4a1a');R(-3.4,-9.4,7.4,.5,'#c8902a');for(let i=0;i<4;i++)poly([-3+i*2.1,-9.3,-2.4+i*2.1,-11.8-(i%3?0:.8),-1.8+i*2.1,-9.3],'#8a6a2a');
+     ctx.globalCompositeOperation='lighter';for(let i=0;i<5;i++){const f=Math.sin(t*12+i*2.1);strand(-3+i*1.7,-10.6,Math.PI+f*.25,(ph2?5:3)+f*1.4,1.8,i%2?'#ff5a1a':'#ffb040',f*.3,3)}ctx.globalCompositeOperation='source-over'},
+    backItem:hb=>{if(s==='bow')return;ctx.save();ctx.translate(hb[0],hb[1]-1);ctx.scale(S,S);ctx.rotate(.2);poly([-3,-6,4,-6,4,2,.5,6,-3,2],'#120c10');poly([-2.2,-5.2,3.2,-5.2,3.2,1.6,.5,5,-2.2,1.6],'#2a1a20');R(-.2,-3,1.4,4,'#ff4a1a');ctx.restore()},
+    frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);ctx.scale(S,S);if(s==='bow')weaponShape('bow',0,0);else weaponShape(b.wpn,s==='hlunge'?0:a,{sword:13,greatsword:19,spear:24}[b.wpn]);
+     if(s==='draught'){ctx.globalCompositeOperation='lighter';circ(0,-2,2.5+Math.sin(t*20)*.5,'#ff6a2a');circ(0,-2,1.2,'#ffd080')}ctx.restore()}};
+   humanoid(P,{limb:'#1c1a20',limbDk:'#121016',shin:'#16121a',boot:'#0c0a0c',body:'#201c26',bodyDk:'#14121a',bodyHi:'#ff5a2a',belt:'#2a1418',buckle:'#ff6a2a',fore:'#2a2228',foreDk:'#1c161a',hand:SHC.skin,armUp:'#201c26',armUpDk:'#14121a',scarf:'#3a0a14',scarfDk:'#22060c'});
+   ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:6,ol:'#1a0408'});
+  if(arc&&ak>=0&&ak<=1){ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face*S,S);slashFx(arc,ak,true);ctx.restore()}}
+ light(){return{x:this.cx,y:this.y,r:70,c:'rgba(255,90,40,.25)'}}
+}
+
+// ---------- Aldren, the Dawnblade ----------
+// On the broken wall, in the rain, where it began. Phase 1 is a swordsman's fight. At 66% his wings open: blades of light,
+// homing orbs, a dive from the air and Dawnbreak. At 33%, a ring of blades and no rest between. At 10% he will not fall: "Not yet!"
+// From phase 2, after each Dawnbreak he goes down on one knee for a breath, and you may hold {interact} to lower your sword.
+class Aldren extends Boss{
+ constructor(id,x,y){super(id,x,y);this.dbT=99;this.helmOff=false;this.dv=0}
+ hurtbox(){return this.state==='laststand'||(this.state==='dive'&&this.dv>0&&this.dv<3)?null:super.hurtbox()}
+ perilous(s){return s==='dawnbreak'||s==='dive'||s==='ring'||s==='riposte'}
+ get lowerOK(){return this.active&&!this.kneel&&this.phase>1&&this.state==='spent'}
+ strike(hb,dmg,o){super.strike(hb,Math.round(dmg*(this.last?1.2:1)),o)}
+ hurt(dmg,dir,o={}){if(!this.active||this.kneel||this.dead)return 'none';
+  if(this.state==='stance'&&!o.proj){this.go('riposte');SFX.parry();G.ftxt.push({x:this.cx,y:this.y-8,text:'PARRIED',t:0,c:'#fff0c0'});return 'block'}
+  // the last stand always comes: no single blow takes him past 10% before it
+  if(!this.last&&this.phase===3){const m=this.stunT>0?1.5:1;if(this.hp-dmg*m<=this.maxHp*.1){const r=super.hurt(Math.max(0,(this.hp-this.maxHp*.1+1)/m),dir,Object.assign({},o,{noStagger:1}));this.lastStand();return r}}
+  return super.hurt(dmg,dir,o)}
+ lastStand(){this.last=1;this.spd=.6;this.stunT=0;this.noGrav=false;this.dv=0;this.go('laststand');G.slowT=Math.max(G.slowT,.6);G.addShake(12);if(SET.flash)G.white=Math.max(G.white,.7);SFX.roar();SFX.bell();
+  G.ftxt.push({x:this.cx,y:this.y-12,text:'Not yet!',t:0,c:'#fff0c0'});G.haz.push({kind:'ring',col:'g',x:this.cx,y:this.cy,r:6,spd:200,max:360,dmg:20,t:0});this.dbT=4}
+ ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room),fy=floorY();
+  if(this.last&&Math.random()<.5)Parts.add(this.cx+rand(-12,12),this.by-rand(0,this.h),{c:pick(['#fff0c0','#ffd080']),vy:-rand(20,60),life:.5,s:1.5});
+  switch(this.state){
+  case 'idle':case 'walk':this.face2();this.vx=adx>60?this.face*(this.last?118:this.phase>2?104:this.phase>1?90:74):0;this.cool-=dt;this.dbT-=dt;
+   if(this.cool<=0){let o=adx<80?['combo','combo','stance','crescent','dash']:['dash','crescent','dash','combo'];
+    if(this.phase>1){o.push('blades','orbs','dive');if(adx>100)o.push('blades','orbs')}
+    if(this.phase>2)o.push('ring','ring','dash');
+    if(this.phase>1&&this.dbT<=0)o=['dawnbreak'];
+    this.ci=0;this.go(pick(o));this.vx=0}break;
+  // sword-work: three cuts, four with wings, five at the end; the last cut with wings rises
+  case 'combo':{const n=3+(this.phase>1?1:0)+(this.last?1:0),wd=(this.ci?.2:.42)*k,up=this.ci===n-1&&this.phase>1;this.vx=approach(this.vx,0,800*dt);
+   if(this.t<wd){if(this.t<dt*1.5)this.face2()}else if(this.t<wd+.13){if(!this.sw){this.sw=1;this.hitDone=false;SFX.swing();this.vx=this.face*150}this.strike(up?this.fhb(-6,-66,50,66):this.fhb(-8,-44,60,40),up?24:20)}
+   else if(this.t>wd+.24){this.sw=0;this.ci++;if(this.ci>=n){this.go('recover');this.rt=this.phase>2?.3:.55}else this.t=0}break}
+  // a dash-slash the length of the wall; with wings it leaves a trail of light that bursts
+  case 'dash':if(this.t<.48*k){this.vx=0;if(this.t<dt*1.5){this.face2();SFX.rise()}}
+   else if(this.t<.48*k+.3){if(!this.sw){this.sw=1;SFX.dash();this.lx=this.cx}this.vx=this.face*470;this.strike(this.fhb(-4,-42,36,36),24);
+    if(this.phase>1&&Math.abs(this.cx-this.lx)>30){this.lx=this.cx;G.haz.push({kind:'pillar',gold:1,x:this.cx-9,y:fy-52,w:18,h:52,warn:.45,act:.22,t:0,dmg:14})}if(this.hitWall)this.t=.48*k+.3}
+   else{this.sw=0;this.vx=approach(this.vx,0,1300*dt);if(this.t>.48*k+.75){if(this.phase>2&&Math.random()<.5){this.go('combo');this.face2()}else{this.go('recover');this.rt=.35}}}break;
+  // a crescent of light off the blade, along the ground; with wings a second, low one follows
+  case 'crescent':this.vx=0;if(this.t<dt*1.5)this.face2();
+   if(this.t>.55*k&&!this.thrown){this.thrown=1;SFX.swing();G.proj.push({x:this.cx+this.face*10-7,y:this.by-36,w:14,h:30,vx:this.face*300,vy:0,g:0,dmg:20,life:1.8,friendly:false,kind:'crescent',pierce:true})}
+   if(this.phase>1&&this.t>.85*k&&!this.thrown2){this.thrown2=1;SFX.swing();G.proj.push({x:this.cx+this.face*10-7,y:this.by-18,w:14,h:16,vx:this.face*370,vy:0,g:0,dmg:18,life:1.6,friendly:false,kind:'crescent',pierce:true,low:1})}
+   if(this.t>1.2*k){this.thrown=this.thrown2=0;this.go('recover');this.rt=.25}break;
+  // he reads you: strike his guard and he answers
+  case 'stance':this.vx=0;if(this.t>1.2){this.go('recover');this.rt=.15}break;
+  case 'riposte':this.vx=0;if(this.t>.16&&this.t<.32){if(!this.sw){this.sw=1;SFX.swing();this.vx=this.face*170}this.strike(this.fhb(-6,-44,62,44),30,{unblock:true})}if(this.t>.8){this.sw=0;this.go('recover');this.rt=.35}break;
+  // blades of light hang in a line above you and fall one after another
+  case 'blades':this.vx=0;if(this.t<dt*1.5){SFX.magic();const n=this.phase>2?7:5,sp=30,hw=sp*(n-1)/2,x0=clamp(p.cx,b.x+40+hw,b.x+b.w-40-hw),dir=Math.random()<.5?1:-1;
+    for(let i=0;i<n;i++){const j=dir>0?i:n-1-i;G.haz.push({kind:'sblade',x:x0+(j-(n-1)/2)*sp-5,y:fy-34,w:10,h:34,warn:.75+i*.16*k,act:.14,t:0,dmg:18})}}
+   if(this.t>2){this.go('recover');this.rt=.1}break;
+  // orbs of light that follow you: parry one to send it back
+  case 'orbs':this.vx=0;if(this.t>.55*k&&!this.thrown){this.thrown=1;SFX.magic();const n=this.phase>2?4:3;
+    for(let i=0;i<n;i++){const a=-Math.PI/2+(i-(n-1)/2)*.6;G.proj.push({x:this.cx-4,y:this.y+6,w:8,h:8,vx:Math.cos(a)*150,vy:Math.sin(a)*150,g:0,dmg:16,life:4,friendly:false,kind:'orb',home:true})}}
+   if(this.t>1.1){this.thrown=0;this.go('recover');this.rt=.2}break;
+  // up into the rain, a mark on the stones that follows you, then down like a falling star
+  case 'dive':if(!this.dv){this.dv=1;this.noGrav=true;this.vy=-560;this.vx=0;this.onGround=false;SFX.rise()}
+   if(this.dv===1){if(this.y<=fy-170||this.t>.45){this.vy=0;this.dv=2;this.d0=this.t;this.mx=p.cx}}
+   else if(this.dv===2){this.vy=0;this.mx=lerp(this.mx,p.cx,Math.min(1,dt*6));this.x=lerp(this.x,this.mx-this.w/2,Math.min(1,dt*5));if(this.t>this.d0+.8*k){this.dv=3;this.vy=780;this.hitDone=false;SFX.dash()}}
+   else if(this.dv===3){this.vy=780;this.strike(this,28,{unblock:true});if(this.onGround||this.t>this.d0+2.5){this.dv=4;this.noGrav=false;this.d0=this.t;SFX.boom();G.addShake(9);
+     for(const d of[-1,1])G.proj.push({x:this.cx-5+d*14,y:this.by-16,w:10,h:16,vx:d*230,vy:0,g:0,dmg:16,life:1.6,friendly:false,kind:'wave',gold:1,pierce:true,ground:true});
+     Parts.burst(this.cx,this.by,24,{c:['#fff0c0','#ffd080'],sp0:40,sp1:160,a0:Math.PI,a1:Math.PI*2,g:300})}}
+   else if(this.t>this.d0+.6){this.dv=0;this.go('recover');this.rt=.35}break;
+  // Dawnbreak: the light gathers, the whole wall goes white, and a ring of it bursts out. Then he is spent for a breath.
+  case 'dawnbreak':this.vx=0;if(this.t<dt*1.5){SFX.rise();G.peril(this);G.ftxt.push({x:this.cx,y:this.y-12,text:'Dawn breaks!',t:0,c:'#fff0c0'})}
+   if(this.t<1.3*k){if(Math.random()<.8){const a=rand(0,7),r=rand(40,90);Parts.add(this.cx+Math.cos(a)*r,this.cy-10+Math.sin(a)*r,{c:pick(['#fff0c0','#ffd080']),vx:-Math.cos(a)*r*2,vy:-Math.sin(a)*r*2,life:.45,s:1.5})}}
+   else if(!this.broke){this.broke=1;SFX.boom();SFX.bell();G.addShake(12);G.white=Math.max(G.white,SET.flash?1:.4);
+    G.haz.push({kind:'ring',col:'g',x:this.cx,y:this.cy-6,r:6,spd:240,max:460,dmg:26,t:0});if(this.phase>2)G.haz.push({kind:'ring',col:'g',x:this.cx,y:this.cy-6,r:6,spd:170,max:460,dmg:26,t:-.45})}
+   else if(this.t>1.3*k+.9){this.broke=0;this.go('spent');this.lowerT=0}break;
+  // spent: on one knee, breathing. An opening. Or a chance to stop.
+  case 'spent':this.vx=0;if(Input.held.interact&&this.phase>1&&!G.player.dead){this.lowerT=(this.lowerT||0)+dt;if(this.lowerT>1.1){this.lowerT=0;G.lowerSword&&G.lowerSword(this);break}}else this.lowerT=Math.max(0,(this.lowerT||0)-dt*2);
+   if(this.t>(this.last?1.8:3.2)){this.lowerT=0;this.dbT=this.last?7:this.phase>2?9:11;this.go('recover');this.rt=.1}break;
+  // a ring of blades around you, that close all at once
+  case 'ring':this.vx=0;if(this.t<dt*1.5){SFX.magic();const n=8;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=84;
+     G.proj.push({x:p.cx+Math.cos(a)*r-4,y:p.cy+Math.sin(a)*r-4,w:8,h:8,vx:-Math.cos(a)*360,vy:-Math.sin(a)*360,g:0,dmg:18,life:.6,friendly:false,kind:'sblade',pierce:true,wait:.85*k})}}
+   if(this.t>1.3){this.go('recover');this.rt=.2}break;
+  case 'laststand':this.vx=0;if(this.t>1.6){this.go('recover');this.rt=.05}break;
+  case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
+ end(){this.go('walk');this.noGrav=false;this.cool=this.last?rand(0,.14):this.phase>2?rand(.04,.24):this.phase>1?rand(.1,.34):rand(.3,.6)}
+ onPhase2(){SFX.bell();G.addShake(8);if(SET.flash)G.white=Math.max(G.white,.6);this.dbT=0;G.ftxt.push({x:this.cx,y:this.y-12,text:'Then I won\'t hold back. I never could, with you.',t:0,c:'#fff0c0'});
+  Parts.burst(this.cx,this.cy-10,40,{c:['#fff0c0','#ffd080','#ffffff'],sp0:40,sp1:180,l0:.4,l1:1})}
+ onPhase3(){SFX.bell();this.dbT=Math.min(this.dbT,3);G.ftxt.push({x:this.cx,y:this.y-12,text:'I buried you once. Don\'t make me do it twice.',t:0,c:'#fff0c0'})}
+ draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel,ph2=b.phase>1&&!kn&&b.active||s==='held';
+  // the mark on the stones under a dive
+  if(s==='dive'&&b.dv===2){const fy=floorY(),q=(b.t-b.d0)/(.8*k);ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,230,160,${.25+q*.5})`;ctx.beginPath();ctx.ellipse(b.mx,fy-1,22-q*10,3,0,0,7);ctx.fill();
+   R(b.mx-1,fy-220,2,220,`rgba(255,240,200,${.15+q*.3})`);ctx.restore()}
+  // the wings: light, not feathers
+  if(ph2&&b.alpha>.3){ctx.save();ctx.translate(b.cx,b.y+12);ctx.globalCompositeOperation='lighter';const fl=Math.sin(t*(b.last?7:4))*.18,sp=s==='dawnbreak'?1.25:1;
+   for(const d of[-1,1])for(let i=0;i<6;i++){const an=-Math.PI/2+d*(.5+i*.2+fl),L=(28+i*5)*sp;ctx.strokeStyle=`rgba(255,${230-i*8},${170-i*12},${.55-i*.06})`;ctx.lineWidth=3-i*.3;ctx.beginPath();ctx.moveTo(-b.face*2,0);
+    ctx.quadraticCurveTo(Math.cos(an-d*.4)*L*.6-b.face*2,Math.sin(an-d*.4)*L*.6,Math.cos(an)*L-b.face*2,Math.sin(an)*L);ctx.stroke()}
+   if(b.last){circ(0,8,30+Math.sin(t*9)*3,'rgba(255,220,150,.08)')}ctx.restore()}
+  const spent=s==='spent'||s==='lower';
+  sprite(this.cx,this.by,210,150,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
+   const walk=Math.abs(b.vx)>10&&s==='walk',p=b.anim*6.5,air=!b.onGround&&!kn;let a=.6;
+   if(s==='combo'){const wd=(b.ci?.2:.42)*k,n=3+(b.phase>1?1:0)+(b.last?1:0),up=b.ci===n-1&&b.phase>1;a=b.t<wd?(up?1.6:b.ci%2?1.8:-2.3):(up?-2.4:b.ci%2?-1:1.4)}
+   else if(s==='dash')a=b.t<.48*k?-2.6:.2;else if(s==='crescent')a=b.t<.55*k?-2.7:1.5;else if(s==='stance')a=1.9;else if(s==='riposte')a=b.t<.16?-2.4:1.1;
+   else if(s==='blades'||s==='orbs'||s==='ring')a=-2.9;else if(s==='strike')a=.9;else if(s==='dive')a=b.dv===3?.2:-2.9;else if(s==='dawnbreak')a=-3;else if(spent)a=1.55;else if(s==='laststand')a=-2.6;else if(s==='held')a=-1.75;
+   const P={k:1.85,hs:1.25,bob:kn?7:spent?6:walk?-Math.abs(Math.sin(p))*1:Math.sin(t*1.4)*.4,lean:kn?.6:spent?.35:s==='dash'&&b.sw?.45:s==='dawnbreak'?-.1:.1,
+    legF:kn||spent?[1.5,2.6]:air?[.8,1.5]:walk?[Math.sin(p)*.55,.3+Math.max(0,-Math.cos(p))*.6]:[.35,.3],legB:kn||spent?[-.2,.2]:air?[-.3,1.1]:walk?[Math.sin(p+3.1)*.55,.3]:[-.4,.3],
+    armF:s==='held'?[2.9,.5]:spent?[.75,.45]:s==='strike'?[1.25,.15]:[a+Math.PI/2,.15],armB:s==='dawnbreak'||s==='orbs'||s==='held'?[2.7,.3]:spent?[.6,1.6]:[.35,1.1],headTilt:kn?.5:spent?.35:s==='dawnbreak'?-.4:0,
+    cape:(n)=>{const sw=Math.sin(t*2.6)*2.4-(walk?5:0);blob([n[0]-5,n[1]-2,n[0]+3,n[1],n[0]+1,n[1]+24,n[0]-12+sw,n[1]+34,n[0]-18+sw,n[1]+14],'#e8e4d8');blob([n[0]-5,n[1]-2,n[0]-1,n[1],n[0]-3,n[1]+24,n[0]-12+sw,n[1]+34,n[0]-18+sw,n[1]+14],'#b8b2a4');
+     for(let i=0;i<4;i++)strand(n[0]-16+i*3+sw,n[1]+29+i,-.6+Math.sin(t*3+i)*.14,5-i*.5,3.4,i%2?'#b8b2a4':'#e8e4d8',.2,4)},
+    collar:(n)=>{blob([n[0]-6,n[1]+1,n[0]-2,n[1]-3,n[0]+5,n[1]-2,n[0]+6,n[1]+2.4,n[0],n[1]+4.6],'#e8c860');ctx.strokeStyle='#fff0c0';ctx.lineWidth=.6;ctx.beginPath();ctx.arc(n[0],n[1]+1,5.6,3.5,5.9);ctx.stroke()},
+    head:()=>{if(b.helmOff){npcFace('#d8b8a0','#a88870');blob([-3.8,-2.4,-4.4,-6.8,-1.4,-8.8,2.6,-8.6,4.2,-6.4,2,-6.8,-1.2,-6.2,-2.6,-2.6],'#5a3a22');R(-3.4,-8.6,6,1,'#6a4a2a');
+      R(3,-6.4,.4,3,'#b88878');for(let i=0;i<5;i++)R(.6+i*.7,-1.6,.4,.5,'#7a5a42');return}
+     blob([-4,.6,-4.6,-6.4,-1.2,-9.6,3.4,-9,5.2,-5,4.8,.6],'#e8c860');blob([-4,.6,-4.6,-6.4,-1.8,-9.2,-.8,.6],'#b8902a');R(1.4,-5.6,3.8,1.1,'#2a1e0e');R(3,-6.2,1,4.6,'#2a1e0e');
+     glow(3.2,-5,1.2,ph2?.9:.4,'255,240,200');
+     // the sun crest
+     for(let i=0;i<7;i++){const an=-Math.PI/2+(i-3)*.32;poly([.4,-9,.4+Math.cos(an-.08)*5,-9+Math.sin(an-.08)*5,.4+Math.cos(an)*(i%2?4:7),-9+Math.sin(an)*(i%2?4:7),.4+Math.cos(an+.08)*5,-9+Math.sin(an+.08)*5],i%2?'#fff0c0':'#e8c860')}},
+    frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);ctx.rotate(a);R(-5,-1.3,6,2.6,'#5a3a1a');R(.4,-4.6,2.2,9.2,'#e8c860');poly([2.6,-1.8,40,-1.4,45,0,40,1.4,2.6,1.8],'#f4f0e4');R(2.6,-1.6,38,.7,'#ffffff');
+     if(ph2||s==='dash'||s==='crescent'){ctx.globalCompositeOperation='lighter';R(2,-3,42,6,'rgba(255,230,160,.22)');R(2,-1,42,2,'rgba(255,245,210,.5)');ctx.globalCompositeOperation='source-over'}ctx.restore()}};
+   const H=humanoid(P,{limb:'#c8ab62',limbDk:'#977a3c',body:'#e4cd8a',bodyDk:'#b89c58',bodyHi:'#fffaf0',tabard:'#f4f0e6',belt:'#6a4a22',buckle:'#fff0c0',pauldron:'#f0dc96',hand:'#d4b46a',fore:'#e4cd8a',shin:'#dcc27c',boot:'#8a7040'});
+   // the rising sun on the surcoat
+   ctx.save();ctx.translate(H.hip[0],H.hip[1]);ctx.rotate(P.lean);circ(.4*P.k,-5.4*P.k,1.6*P.k,'#e8c860');for(let i=0;i<5;i++){const an=-Math.PI+i*Math.PI/4;R(.4*P.k+Math.cos(an)*2.6*P.k-.4,-5.4*P.k+Math.sin(an)*2.6*P.k-.4,.8,.8,'#e8c860')}ctx.restore();
+   for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.6:-.4)*P.k,H.hip[1]+.4,(i?.06:-.25)-P.lean*.5+Math.sin(t*3+i*2)*.08-(walk?.25:0),15,4.6,i?'#f0ece0':'#c8c2b4',.1,4);
+   ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:8});
+  if(s==='dash'&&b.sw){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,235,180,.35)';ctx.fillRect(Math.min(b.lx,b.cx)-6,b.by-34,Math.abs(b.cx-b.lx)+12,6);ctx.restore()}}
+ light(){return{x:this.cx,y:this.cy-6,r:this.phase>1?150:100,c:this.last?'rgba(255,230,170,.4)':'rgba(255,220,150,.3)'}}
+}
+
+function makeBoss(id,x,y){return new({brann:Brann,sallow:Sallow,ossian:Ossian,gnasher:Gnasher,captain:Captain,morrow:Morrow,matron:Matron,elda:Elda,twins:Twins,gullet:Gullet,kerrin:Kerrin,stag:Stag,isolde:Isolde,hroth:Hroth,sentinel:Sentinel,corvin:Corvin,shadow:Shadow,aldren:Aldren}[id])(id,x,y)}

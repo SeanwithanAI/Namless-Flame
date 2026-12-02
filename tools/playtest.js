@@ -20,7 +20,7 @@ const ROOMS = null; // every room (read from the game)
     await pg.evaluate(()=>{if(__G.ui)__api.closeUI()});
     await pg.screenshot({ path: path.join(SHOTS, `room_${r}.png`) });
   }
-  for (const [bid, choice] of [['brann','take'],['sallow','spare'],['ossian','spare'],['gnasher','take'],['captain','take'],['captain','spare'],['morrow','take'],['matron','spare'],['elda','spare'],['elda','take'],['twins','take'],['gullet','spare'],['kerrin','take'],['stag','spare'],['isolde','spare'],['isolde','take'],['hroth','take'],['sentinel','spare']]) {
+  for (const [bid, choice] of [['brann','take'],['sallow','spare'],['ossian','spare'],['gnasher','take'],['captain','take'],['captain','spare'],['morrow','take'],['matron','spare'],['elda','spare'],['elda','take'],['twins','take'],['gullet','spare'],['kerrin','take'],['stag','spare'],['isolde','spare'],['isolde','take'],['hroth','take'],['sentinel','spare'],['corvin','take'],['corvin','spare'],['shadow','take'],['aldren','take'],['aldren','spare']]) {
     const res = await pg.evaluate(([bid,choice])=>{const A=__api,G=__G;G.ui=null;G.slot=1;G.save=A.newSave();Object.assign(G.save,{hasDJ:true,hasDash:true,hasGrapple:true,hasDive:true,hasClimb:true,hasShield:true});A.SET.tips=false;
       const r=A.ROOM_LIST.find(r=>r.boss===bid);A.startPlay(r.id,r.bossPos.x-40,r.bossPos.y);const keys=['KeyA','KeyD','Space','KeyJ','KeyK','KeyL','KeyU'];
       for(let i=0;i<60*40;i++){if(G.ui)A.Input.taps.Enter=true;const p=G.player;p.hp=Math.max(p.hp,5000);p.soul=100;
@@ -28,10 +28,22 @@ const ROOMS = null; // every room (read from the game)
         A.update(1/60);A.Input.endFrame();if(!G.boss||G.boss.kneel)break;if(i===60*20&&G.boss.active)G.boss.hp=G.boss.maxHp*.45}
       A.Input.down={};if(G.boss&&!G.boss.active){G.cine=null;G.ui=null;G.boss.active=true}   // random walking can keep the player at the gate; the fight itself is what is tested
       if(G.boss&&!G.boss.kneel){G.boss.state="walk";G.boss.hurt(99999,1,{noStagger:1})}let picked=false;   // out of any guard or parry stance first, or the finishing blow is blocked
-      for(let i=0;i<60*20;i++){if(G.ui){if(G.ui.sel!==undefined&&!picked&&G.ui.update.toString().includes('menu.up')&&choice==='spare'){G.ui.sel=1;picked=true}A.Input.taps.Enter=true}A.update(1/60);A.Input.endFrame();if(!G.ui&&!G.boss&&i>100)break}
-      return {mercy:G.save.mercy[bid],err:window.__err||null}}, [bid, choice]);
+      for(let i=0;i<60*20;i++){if(G.ui){if(G.ui.sel!==undefined&&!picked&&G.ui.update.toString().includes('menu.up')&&choice==='spare'){G.ui.sel=1;picked=true}A.Input.taps.Enter=true}A.update(1/60);A.Input.endFrame();if(!G.ui&&!G.boss&&!G.cine&&i>100)break}
+      return {mercy:G.save.mercy[bid],err:window.__err||null,revealed:!!G.save.flags.revealed,ending:G.save.ending||null,room:G.room&&G.room.id}}, [bid, choice]);
     console.log(bid, JSON.stringify(res));
     if (res.mercy !== choice) errs.push(`${bid}: the ${choice} ending did not complete`);
+    if (bid === 'shadow' && !res.revealed) errs.push('shadow: the reveal scene did not finish');
+    if (bid === 'aldren' && (res.ending !== (choice === 'take' ? 'tyrant' : 'fall') || res.room !== 'castlegate')) errs.push(`aldren ${choice}: ending ${res.ending}, back in ${res.room}`);
+  }
+  // Lowering the sword after a Dawnbreak: with enough mercy it is Ash and Dawn, without it the Second Fall
+  for (const ok of [true, false]) {
+    const res = await pg.evaluate((ok)=>{const A=__api,G=__G;G.ui=null;G.slot=1;G.save=A.newSave();A.SET.tips=false;if(ok)G.save.mercy={elda:'spare',isolde:'spare',brann:'spare',corvin:'take'};
+      const r=A.ROOMS.wall;A.startPlay('wall',r.bossPos.x-60,r.bossPos.y);G.cine=null;const b=G.boss;b.active=true;b.phase=2;b.go('spent');
+      for(let i=0;i<60*60;i++){if(G.ui)A.Input.taps.Enter=true;else A.Input.down.KeyF=!!(G.boss&&G.boss.lowerOK)||A.Input.down.KeyF&&!!G.boss&&G.boss.state==='spent';const p=G.player;if(p)p.hp=Math.max(p.hp,5000);
+        A.update(1/60);A.Input.endFrame();if(G.save.ending&&!G.ui&&!G.cine&&G.room.id==='castlegate')break}
+      A.Input.down={};return {ending:G.save.ending||null,cleared:G.save.cleared,err:window.__err||null}}, ok);
+    console.log('lower sword', ok ? '(mercy)' : '(no mercy)', JSON.stringify(res));
+    if (res.ending !== (ok ? 'ash' : 'fall')) errs.push(`lower sword (${ok}): ending ${res.ending}`);
   }
   const loopErr = await pg.evaluate(()=>window.__err||null);
   console.log('page errors:', errs.slice(0,5), 'loop error:', loopErr);

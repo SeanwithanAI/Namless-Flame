@@ -32,7 +32,7 @@ const vitHP=n=>softStat(n,12,8,4),endSt=n=>softStat(n,8,5,2),mightDmg=n=>softSta
 const WLV_DMG=.06,WLV_MAX=6,wlv=(s,w)=>(s.wlv&&s.wlv[w])||0;
 // Sound tells, played when an enemy starts a move (only if it is within about a screen of the player).
 const CUES={'penitent:windup':()=>SFX.clank(),'wolf:windup':()=>SFX.snarl(),'wolf:snapW':()=>SFX.snarl(),'wraith:volley':()=>SFX.whine(),'wraith:diveW':()=>SFX.hiss(),'pathfinder:aim':()=>SFX.creak(),'pathfinder:windup':()=>SFX.groan(),'deckhand:windup':()=>SFX.groan(),'deckhand:chopW':()=>SFX.hiss(),'acolyte:sing':()=>SFX.lullaby(),'lamprey:lungeW':()=>SFX.hiss(),'sentry:windup':()=>SFX.clank(),'sentry:bashW':()=>SFX.stamp(),'dawnguard:windup':()=>SFX.clank(),'dawnguard:lungeW':()=>SFX.groan(),'warden:aim':()=>SFX.creak(),'warden:kickW':()=>SFX.clank(),'wisp:flare':()=>SFX.whine(),'husk:windup':e=>e.step?SFX.heavy():SFX.groan(),'husk:lungeW':()=>SFX.hiss(),'hound:windup':()=>SFX.snarl(),'hound:snapW':()=>SFX.snarl(),
- 'archer:windup':()=>SFX.creak(),'archer:volleyW':()=>SFX.creak(true),'crow:windup':()=>SFX.caw(),'knight:windup':()=>SFX.clank(),'knight:sweepW':()=>SFX.rise(),'knight:chargeW':()=>SFX.stamp()};
+ 'archer:windup':()=>SFX.creak(),'archer:volleyW':()=>SFX.creak(true),'crow:windup':()=>SFX.caw(),'knight:windup':()=>SFX.clank(),'knight:sweepW':()=>SFX.rise(),'knight:chargeW':()=>SFX.stamp(),'paladin:slamW':()=>SFX.rise(),'paladin:bashW':()=>SFX.stamp()};
 class Player{
  constructor(x,y){Object.assign(this,{x:x-5,y:y-24,w:10,h:24,vx:0,vy:0,face:1,onGround:false,state:'normal',t:0,isPlayer:true,soul:0,stCd:0,inv:0,coyote:0,jumps:0,airDash:true,
   dropT:0,anim:0,atk:null,step:0,queued:false,hitSet:new Set(),flash:0,dead:false,deadT:0,safe:null,jumping:false,airAtk:false,inVeil:false,hpGhost:0,runPh:0,squash:0,
@@ -215,6 +215,7 @@ class Player{
   if(this.state==='normal'){this.noGrav=false;this.skillInv=false;this.skillFx=null}}
  takeHit(dmg,sx,kb=1,src=null,o={}){if(this.dead||G.ui)return false;
   if(G.boss&&G.boss.active&&!G.boss.dead&&G.boss.D.dm)dmg=Math.round(dmg*G.boss.D.dm); // per-boss damage tuning (BOSSDEF.dm)
+  if(G.save.ng)dmg=Math.round(dmg*(1+NG_DMG*G.save.ng));   // New Game+
   if(SET.dmgTaken!==100)dmg=Math.max(1,Math.round(dmg*SET.dmgTaken/100)); // assist
   if(this.isInv()){if(this.rollIF()&&!this.pdDone&&this.inv<=0){this.pdDone=true;G.slowT=.18;if(T('h4'))this.pdT=2;if(T('h5')){this.st=Math.min(this.maxSt(),this.st+15);this.freeRoll=true}Parts.burst(this.cx,this.cy,10,{c:['#b070ff','#fff0d8'],sp0:20,sp1:60,l0:.2,l1:.4})}return false}
   const front=(sx-this.cx)*this.face>0;
@@ -260,15 +261,17 @@ const EDEF={
  penitent:{w:11,h:24,hp:130,spd:34,sight:160,dmg:24,shards:64,heavy:true},              // Penitent: chained monk, flail; rages when hurt
  wolf:{w:18,h:11,hp:62,spd:150,sight:190,dmg:20,shards:44},                             // White Wolf: circles, feints, lunges
  wraith:{w:12,h:14,hp:54,spd:60,sight:210,dmg:18,shards:48,fly:true},                   // Rime Wraith: shard volley, freezing dive
+ paladin:{w:13,h:27,hp:190,spd:30,sight:190,dmg:30,shards:110,heavy:true,guard:true,open:['slam','recover']},   // Chapter IV. Dawnguard Paladin: shield; open while the hammer is down
  pathfinder:{w:11,h:24,hp:115,spd:42,sight:250,dmg:22,shards:72,heavy:true}              // Dawnguard Pathfinder: crossbow, then a hand-axe
 };
 class Enemy{
  constructor(type,x,y,key){const D=EDEF[type];Object.assign(this,{type,key,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,state:'idle',t:rand(0,1),flash:0,dead:false,
-  homeX:x,homeY:y-D.h-10,anim:rand(0,10),aggro:false,cd:rand(.5,1.5),guard:40,hitDone:false,onGround:false,summon:false,stunT:0,burn:0,bt:0});this._px=this.x;this._py=this.y}
+  homeX:x,homeY:y-D.h-10,anim:rand(0,10),aggro:false,cd:rand(.5,1.5),guard:40,hitDone:false,onGround:false,summon:false,stunT:0,burn:0,bt:0});this._px=this.x;this._py=this.y;
+  const ng=(G.save&&G.save.ng)||0;if(ng)this.hp=this.maxHp=Math.round(D.hp*(1+ENEMY_NG*ng))}
  get cx(){return this.x+this.w/2} get by(){return this.y+this.h} get cy(){return this.y+this.h/2}
  parried(){this.stunT=1.1;this.state='stagger';this.t=0;this.vx=-this.face*90;this.flash=.15;this.guard=0}
  hurt(dmg,dir,o={}){if(this.dead)return 'none';
-  if(this.D.guard&&this.stunT<=0&&this.state!=='stagger'&&!o.brk&&dir===-this.face&&(!o.proj||this.D.pavise)&&!o.noStagger){this.guard-=dmg;this.vx=dir*50;this.aggro=true;
+  if(this.D.guard&&this.stunT<=0&&this.state!=='stagger'&&!(this.D.open&&this.D.open.includes(this.state))&&!o.brk&&dir===-this.face&&(!o.proj||this.D.pavise)&&!o.noStagger){this.guard-=dmg;this.vx=dir*50;this.aggro=true;
    Parts.burst(this.cx+this.face*7,this.cy-4,8,{c:['#fff0c0','#ffb060'],sp0:40,sp1:120,l0:.1,l1:.25});
    if(this.guard<=0){this.state='stagger';this.t=0;this.stunT=1;this.guard=40;SFX.heavy()}return 'block'}
   this.hp-=dmg*(this.stunT>0?1.4:1);this.flash=.12;this.aggro=true;
@@ -469,6 +472,20 @@ class Enemy{
   else if(s==='attack'){this.vx=approach(this.vx,0,500*dt);this.strike({x:this.face>0?this.cx:this.cx-28,y:this.y+2,w:28,h:18},this.D.dmg);if(this.t>.16){if(--this.chops>0){face();this.go('windup',.18)}else this.go('recover')}}
   else if(s==='recover'){this.vx=approach(this.vx,0,800*dt);if(this.t>.6){this.state='chase';this.cd=rand(.4,1)}}
   else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);if(this.t>.5)this.state='chase'}}
+ // The Dawnguard's heavy foot: tower shield up, war-hammer down. The slam sends a shockwave both ways and leaves the hammer in the stones.
+ ai_paladin(dt,dx,adx,face,p){const s=this.state;if(this.guard<40&&s!=='slamW')this.guard=Math.min(40,this.guard+5*dt);
+  if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
+  else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
+   if(adx<46&&this.cd<=0){this.vx=0;if(Math.random()<.62)this.go('slamW');else{this.go('bashW');G.peril(this,-6)}return}
+   if(adx>90&&adx<200&&this.cd<=0&&Math.random()<dt*.6){this.vx=0;this.go('slamW');return}
+   if(adx>30)this.walk(this.face,this.D.spd);else this.vx=0}
+  else if(s==='slamW'){this.vx=0;if(this.t>.85){this.go('slam');SFX.boom();G.shake=Math.max(G.shake,4);this.strike({x:this.face>0?this.cx:this.cx-36,y:this.y-6,w:36,h:this.h+6},this.D.dmg);
+    for(const d of[-1,1])G.proj.push({x:this.cx-5+d*10,y:this.by-12,w:10,h:12,vx:d*190,vy:0,g:0,dmg:14,life:1.1,friendly:false,kind:'wave',gold:1,pierce:true,ground:true})}}
+  else if(s==='slam'){this.vx=0;if(this.t>.9)this.go('recover')}
+  else if(s==='bashW'){this.vx=0;face();if(this.t>.5){this.go('bash');this.safeDash(this.face,200);SFX.heavy()}}
+  else if(s==='bash'){this.vx=approach(this.vx,0,700*dt);this.strikeO({x:this.face>0?this.cx+2:this.cx-22,y:this.y,w:20,h:28},16,{unblock:true});if(this.t>.26)this.go('recover',.1)}
+  else if(s==='recover'){this.vx=approach(this.vx,0,800*dt);if(this.t>.6){this.state='chase';this.cd=rand(.6,1.2)}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);if(this.t>.5)this.state='chase'}}
  ai_knight(dt,dx,adx,face,p){const s=this.state;if(this.guard<40&&s!=='windup')this.guard=Math.min(40,this.guard+8*dt);
   if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
   else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
@@ -490,7 +507,7 @@ class Enemy{
 
 // ================= PROJECTILES & HAZARDS =================
 function updateProj(dt){const p=G.player;
- for(const q of G.proj){q.life-=dt;q.vy+=(q.g||0)*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.t=(q.t||0)+dt;
+ for(const q of G.proj){if(q.wait>0){q.wait-=dt;q.t=(q.t||0)+dt;continue}q.life-=dt;q.vy+=(q.g||0)*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.t=(q.t||0)+dt;
   if(q.home&&q.t<1.6&&!q.friendly){const a=Math.atan2(p.cy-q.y,p.cx-q.x),sp=Math.hypot(q.vx,q.vy),c=Math.atan2(q.vy,q.vx),da=((a-c+Math.PI*3)%(Math.PI*2))-Math.PI,nc=c+clamp(da,-1.4*dt,1.4*dt);q.vx=Math.cos(nc)*sp;q.vy=Math.sin(nc)*sp}
   if(q.kind==='hook'){const out=q.t<0.55;if(!out){const b=q.owner;const a=Math.atan2(b.cy-12-q.y,b.cx-q.x);q.vx=Math.cos(a)*300;q.vy=Math.sin(a)*300;if(Math.hypot(b.cx-q.x,b.cy-12-q.y)<16)q.life=0}}
   if(q.ground){const tx=Math.floor((q.x+q.w/2+sign(q.vx)*8)/TILE),ty=Math.floor((q.y+q.h-2)/TILE);if(solidTile(tileAt(tx,ty)))q.life=0;
@@ -517,7 +534,15 @@ function drawProj(t){for(const q of G.proj){const x=Math.round(q.x),y=Math.round
  else if(q.kind==='thorn'){ctx.save();ctx.translate(x+3,y+3);ctx.rotate(Math.atan2(q.vy,q.vx));ctx.globalCompositeOperation='lighter';R(-6,-1,10,3,'#7a3aaa');R(-3,-2,6,5,'#b070ff');R(1,-1,3,3,'#f0d8ff');ctx.restore()}
  else if(q.kind==='hook'){ctx.save();ctx.translate(x+6,y+6);ctx.rotate(q.t*16);R(-6,-1,12,2,'#6a4a2a');R(4,-5,2,6,'#8a6a3a');ctx.globalCompositeOperation='lighter';R(-2,-2,4,4,'#ff8a2a');ctx.restore();
   const b=q.owner;ctx.strokeStyle='rgba(120,90,60,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(b.cx+b.face*14,b.cy-12);ctx.lineTo(x+6,y+6);ctx.stroke()}
- else if(q.kind==='quake'||q.kind==='wave'){ctx.globalCompositeOperation='lighter';const f=q.friendly;for(let i=0;i<3;i++){const h=q.h*(0.6+0.4*Math.sin(t*30+i*2));R(x+i*4,y+q.h-h,4,h,i===1?(f?'#ffd080':'#ffb040'):(f?'#ff8a2a':'#ff4a1a'))}ctx.globalCompositeOperation='source-over'}
+ else if(q.kind==='quake'||q.kind==='wave'){ctx.globalCompositeOperation='lighter';const f=q.friendly||q.gold;for(let i=0;i<3;i++){const h=q.h*(0.6+0.4*Math.sin(t*30+i*2));R(x+i*4,y+q.h-h,4,h,q.gold?(i===1?'#fffaf0':'#ffd890'):i===1?(f?'#ffd080':'#ffb040'):(f?'#ff8a2a':'#ff4a1a'))}ctx.globalCompositeOperation='source-over'}
+ else if(q.kind==='knife'){ctx.save();ctx.translate(x+4,y+1.5);ctx.rotate(Math.atan2(q.vy,q.vx)+(q.friendly?(q.t||0)*20:0));R(-4,-.6,3,1.2,'#2a1a12');poly([-1,-1.2,5,0,-1,1.2],'#d8dce4');R(-1,-.3,5,.5,'#ffffff');ctx.restore()}
+ else if(q.kind==='orb'){const k=Math.sin((q.t||0)*12)*.8;ctx.save();ctx.translate(x+4,y+4);ctx.globalCompositeOperation='lighter';circ(0,0,7+k,q.friendly?'rgba(255,170,90,.25)':'rgba(255,230,150,.22)');circ(0,0,3.4,'#ffe8a8');circ(0,0,1.6,'#ffffff');
+  // the warning arrow: which way it is turning to come at you
+  const a=Math.atan2(q.vy,q.vx);ctx.rotate(a);ctx.fillStyle='rgba(255,240,200,.75)';ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(7,-2.6);ctx.lineTo(7.8,0);ctx.lineTo(7,2.6);ctx.fill();ctx.restore()}
+ else if(q.kind==='crescent'){ctx.save();ctx.translate(x+q.w/2,y+q.h/2);ctx.scale(q.vx>0?1:-1,1);ctx.globalCompositeOperation='lighter';const hh=q.h/2;
+  ctx.fillStyle='rgba(255,220,150,.3)';ctx.beginPath();ctx.ellipse(-2,0,9,hh+2,0,-Math.PI/2,Math.PI/2);ctx.fill();ctx.fillStyle='rgba(255,245,215,.85)';ctx.beginPath();ctx.ellipse(0,0,6,hh,0,-Math.PI/2,Math.PI/2);ctx.ellipse(-3,0,4,hh*.8,0,Math.PI/2,-Math.PI/2,true);ctx.fill();R(5,-hh*.6,1,hh*1.2,'#ffffff');ctx.restore()}
+ else if(q.kind==='sblade'){ctx.save();ctx.translate(x+q.w/2,y+q.h/2);ctx.rotate(Math.atan2(q.vy,q.vx));ctx.globalCompositeOperation='lighter';ctx.globalAlpha=q.wait>0?.45+.4*Math.sin((q.t||0)*30):1;
+  poly([-8,-1.6,8,-1.2,12,0,8,1.2,-8,1.6],'rgba(255,235,180,.85)');R(-8,-.4,18,.8,'#ffffff');R(-10,-3,2,6,'rgba(255,220,140,.9)');ctx.restore()}
  else if(q.kind==='rock'){R(x,y,q.w,q.h,'#4a4038');R(x,y,q.w,2,'#6a5a4a')}}}
 function updateHaz(dt){const p=G.player;
  for(const h of G.haz){h.t+=dt;
@@ -535,21 +560,24 @@ function updateHaz(dt){const p=G.player;
   if(h.kind==='root'&&active&&!h.boomed){h.boomed=true;SFX.magic()}
   if(h.t>h.warn+h.act)h.done=true}
  G.haz=G.haz.filter(h=>!h.done)}
+// a blade of light, point down, hanging over where it will fall
+function sbladeAt(x,fy,h,al){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=al;poly([x+h.w/2-2.4,fy,x+h.w/2+2.4,fy,x+h.w/2+1.2,fy+h.h-6,x+h.w/2,fy+h.h,x+h.w/2-1.2,fy+h.h-6],'rgba(255,235,180,.9)');R(x+h.w/2-.4,fy,.8,h.h-4,'#ffffff');R(x+h.w/2-4,fy+2,8,2,'rgba(255,220,140,.9)');ctx.restore()}
 function drawHaz(t){for(const h of G.haz){const x=Math.round(h.x),y=Math.round(h.y);const warn=h.t<h.warn,k=warn?h.t/h.warn:(h.t-h.warn)/h.act;
  if(h.kind==='ring'){if(h.r<=6)continue;const vio=h.col==='v',blu=h.col==='b',al=.8*(1-h.r/h.max)+.2;ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle=vio?`rgba(210,150,255,${al})`:blu?`rgba(170,220,255,${al})`:`rgba(255,220,150,${al})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(h.x,h.y,h.r,0,7);ctx.stroke();
   ctx.strokeStyle=vio?'rgba(140,70,220,.5)':blu?'rgba(80,150,230,.5)':'rgba(255,140,60,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(h.x,h.y,h.r-5,0,7);ctx.stroke();ctx.restore();continue}
  if(h.kind==='lamp'){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(x,0,x+h.w,0);g.addColorStop(0,'rgba(255,220,140,0)');g.addColorStop(.5,'rgba(255,235,180,.85)');g.addColorStop(1,'rgba(255,220,140,0)');ctx.fillStyle=g;ctx.fillRect(x-6,y-40,h.w+12,h.h+40);R(x+h.w/2-1,y-40,2,h.h+40,'#fffaf0');ctx.restore();continue}
  if(h.kind==='scythe'){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='#b070ff';ctx.globalAlpha=.85;ctx.beginPath();ctx.ellipse(x+h.w/2,y+h.h/2,h.w/2,h.h/2,0,0,7);ctx.fill();ctx.fillStyle='#f0d8ff';ctx.fillRect(x+4,y+h.h/2-1,h.w-8,2);ctx.restore();continue}
- if(warn){ctx.globalAlpha=.25+.5*k*(Math.sin(t*30)*.5+.5);const c=h.kind==='root'?'#b070ff':h.kind==='rock'?'#c8b8a0':h.kind==='pillar'||h.kind==='icicle'||h.ice?'#8ac8ff':h.kind==='ball'?'#e8e0d0':'#ff6a2a';if(h.kind==='icicle'){ctx.globalAlpha=.25+.5*k*(Math.sin(t*30)*.5+.5);R(x,y+h.h-2,h.w,2,c);ctx.globalAlpha=1;continue}R(x,y+h.h-2,h.w,2,c);if(h.kind!=='root')R(x+h.w/2-1,y-120,2,h.h+118,c);ctx.globalAlpha=1;continue}
+ if(warn){ctx.globalAlpha=.25+.5*k*(Math.sin(t*30)*.5+.5);const c=h.kind==='root'?'#b070ff':h.kind==='rock'?'#c8b8a0':h.gold||h.kind==='sblade'?'#ffe0a0':h.kind==='pillar'||h.kind==='icicle'||h.ice?'#8ac8ff':h.kind==='ball'?'#e8e0d0':'#ff6a2a';if(h.kind==='icicle'){ctx.globalAlpha=.25+.5*k*(Math.sin(t*30)*.5+.5);R(x,y+h.h-2,h.w,2,c);ctx.globalAlpha=1;continue}if(h.kind==='sblade'){ctx.globalAlpha=1;sbladeAt(x,y-110+Math.sin(t*4+x)*2,h,.55+k*.4);ctx.globalAlpha=.25+.5*k*(Math.sin(t*30)*.5+.5)}R(x,y+h.h-2,h.w,2,c);if(h.kind!=='root')R(x+h.w/2-1,y-120,2,h.h+118,c);ctx.globalAlpha=1;continue}
  if(h.kind==='root'){const rise=Math.min(1,k*4),cx=x+h.w/2,by=y+h.h;ctx.save();ctx.translate(cx,by);   // a grasping shadow hand
   const hh=h.h*rise;tseg(-3,0,Math.PI,hh*.55,9,7,'#2a1236',0);ctx.translate(0,-hh*.55);blob([-6,0,-6.5,-7,-2,-10,3,-9.5,6.5,-6,6,0],'#3a1a4a');
   for(let i=0;i<4;i++)strand(-4.5+i*3,-8.5,Math.PI+(i-1.5)*.22,hh*.4,3,i%2?'#3a1a4a':'#4a2260',(i-1.5)*-.5,4);strand(6,-4,Math.PI*.62,hh*.22,2.6,'#3a1a4a',-.6,3);
   ctx.globalCompositeOperation='lighter';circ(0,-5,5,'rgba(176,112,255,.25)');ctx.globalCompositeOperation='source-over';ctx.restore()}
  else if(h.kind==='icicle'){const rise=Math.min(1,k*5),hh=h.h*rise;poly([x,y+h.h,x+h.w/2,y+h.h-hh,x+h.w,y+h.h],'#cfe6f6');poly([x+h.w*.35,y+h.h,x+h.w/2,y+h.h-hh*.9,x+h.w*.55,y+h.h],'#ffffff')}
+ else if(h.kind==='sblade')sbladeAt(x,y-110+Math.min(1,k*6)*110,h,1)
  else if(h.kind==='ember'&&h.ice){const fy=y-120+Math.min(1,k*5)*120;poly([x+h.w/2-4,fy,x+h.w/2+4,fy,x+h.w/2,fy+h.h],'#cfe6f6');R(x+h.w/2-1,fy,1,h.h*.7,'#ffffff')}
  else if(h.kind==='ember'){ctx.globalCompositeOperation='lighter';const fy=y-120+Math.min(1,k*5)*120;R(x+h.w/2-3,fy,6,h.h,'#ff6a1a');R(x+h.w/2-1,fy,2,h.h,'#fff0c0');ctx.globalCompositeOperation='source-over'}
  else if(h.kind==='bolt'){const fy=y-130+Math.min(1,k*6)*130;R(x+3,fy,1.4,h.h,'#5a5048');poly([x+1.4,fy+h.h-3,x+3.7,fy+h.h+2,x+6,fy+h.h-3],'#c8c8d0');R(x+1.6,fy,4,2,'#7a1b24')}
  else if(h.kind==='ball'){const fy=y-130+Math.min(1,k*6)*130;circ(x+h.w/2,fy+h.h/2,6,'#1e1e20');circ(x+h.w/2-2,fy+h.h/2-2,2,'#4a4a4e');R(x+h.w/2,fy-2,1,3,'#ffb040')}
- else if(h.kind==='pillar'){ctx.save();ctx.globalCompositeOperation='lighter';const a=1-k;ctx.fillStyle=h.cold?`rgba(220,240,255,${.45*a+.15})`:`rgba(150,210,255,${.5*a+.2})`;ctx.fillRect(x,y,h.w,h.h);ctx.fillStyle=`rgba(240,250,255,${.8*a})`;ctx.fillRect(x+h.w/2-2,y,4,h.h);ctx.restore()}
+ else if(h.kind==='pillar'){ctx.save();ctx.globalCompositeOperation='lighter';const a=1-k;ctx.fillStyle=h.gold?`rgba(255,225,150,${.5*a+.2})`:h.cold?`rgba(220,240,255,${.45*a+.15})`:`rgba(150,210,255,${.5*a+.2})`;ctx.fillRect(x,y,h.w,h.h);ctx.fillStyle=`rgba(240,250,255,${.8*a})`;ctx.fillRect(x+h.w/2-2,y,4,h.h);ctx.restore()}
  else if(h.kind==='rock'){const fy=y-110+Math.min(1,k*5)*110;R(x,fy,h.w,h.h,'#4a4038');R(x,fy,h.w,3,'#6a5a4a')}
  else if(h.kind==='fire'){ctx.globalCompositeOperation='lighter';for(let i=0;i<h.w;i+=3){const fh=4+Math.sin(t*14+i)*3+3;R(x+i,y+h.h-fh,3,fh,i%6?'#ff6a1a':'#ffb040')}ctx.globalCompositeOperation='source-over'}}}
