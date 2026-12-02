@@ -42,6 +42,7 @@ const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'steam', 'achi
       SIGILS_ALL: [rune(), 34], LORE_ALL: [lore('cata_ledger'), 22], WEAPONS_ALL: [weapons(), 40], ORE_MAX: [many(ember(12, -12), () => { const c = ctx(); c.save(); c.translate(-4, -4); X.weaponShape('sword', -.8, 16); c.restore() }, label('+6', 0)), 40],
       FLASK_MAX: [many(flask(true), label('10', 1)), 30], LEVEL_20: [many(ember(16, -14), label('20', -6)), 40], TALENT_CAP: [many(rune(), label('V', -7, 11)), 34], ARTS_ALL: [many(ember(20, -14), rune(), label('XII', -6, 9)), 40],
       PARRY_50: [player(p => { p.state = 'block'; p.parryFx = .18; p.face = 1 }), 36], FLAWLESS: [player(p => { p.state = 'attack'; p.atk = { w: .06, a: .1, r: .2, arc: 'big1', heavy: true }; p.t = .14; p.face = 1 }), 40],
+      ARMOUR_ALL: [many(player(p => { G.save.armour = 'bellward'; p.state = 'block'; p.face = 1 }), () => { G.save.armour = 'tunic' }), 36],
       HEROIC_FIRST: [boss('brann', o => { o.phase = 2; o.heroic = true; G.ghost = { a: .8, c: '#ffd9a0' } }), 78], HEROIC_ALL: [boss('aldren', o => { o.phase = 2; o.state = 'stance'; G.ghost = { a: .7, c: '#ffd9a0' } }), 66],
       NO_DRAUGHT: [flask(false), 30], DEATHS_50: [many(lore('tomb'), label('50', -11)), 34], NGPLUS: [many(lore('tomb'), ember(9, -16), label('NG+', -24, 9)), 40]
     };

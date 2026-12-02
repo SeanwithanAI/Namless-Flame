@@ -43,6 +43,13 @@ const WEAPONS={
   heavy:{w:.32,a:.1,r:.3,d:54,st:22,hb:[0,-27,36,23],lg:240,arc:'blast',brk:1,heavy:1,boom:1},plunge:{d:34,st:16,quake:1},
   rise:{w:.06,a:.1,r:.2,d:14,st:8,hb:[-4,-50,28,50],lg:30,arc:'upper'}}
 };
+// Armour (v0.10): protection against how you move. Light keeps rolls quick (and some lengthen the i-frames); medium
+// rolls a little shorter and costs more stamina; heavy rolls short, runs and recovers stamina slower, but you are
+// barely moved or stunned by hits. def is the share of damage taken away.
+const ARMOUR={tunic:{name:"Traveller's Tunic",w:0,def:0},ashcloth:{name:'Ashcloth Wraps',w:0,def:.06,iframe:.03},oilskin:{name:'Saltmere Oilskin',w:0,def:.09,swim:1.2},
+ brigandine:{name:'Dawnguard Brigandine',w:1,def:.15},penitent:{name:"Penitent's Mail",w:1,def:.16,cold:.6},bellward:{name:'Bellwarden Plate',w:2,def:.25},loyalist:{name:'Loyalist Plate',w:2,def:.28}};
+const WEIGHT=[{name:'Light',roll:1,rollSt:0,run:1,regen:1,stag:1,kb:1},{name:'Medium',roll:.92,rollSt:3,run:.98,regen:.94,stag:.8,kb:.8},{name:'Heavy',roll:.8,rollSt:6,run:.92,regen:.86,stag:.6,kb:.55}];
+const armour=()=>ARMOUR[(G.save&&G.save.armour)||'tunic']||ARMOUR.tunic,weight=()=>WEIGHT[armour().w];
 const WEAPON_LEN={sword:13,greatsword:19,spear:24,daggers:7,scythe:24,fists:0};
 const T=id=>!!(G.save&&G.save.talents[id]);
 // ---------- Progression (v0.7) ----------
@@ -64,7 +71,7 @@ class Player{
  dmgMul(){const s=G.save;return(1+mightDmg(s.might)+(s.bonusDmg||0))*(s.bought.whet?1.12:1)*(s.bought.whet2?1.08:1)*(1+WLV_DMG*wlv(s,s.weapon))*(this.rallyT>0?1.3:1)}
  get cx(){return this.x+this.w/2} get by(){return this.y+this.h} get cy(){return this.y+this.h/2}
  shadow(){return this.state==='dash'||(this.state==='roll'&&G.save.hasDash)||this.inVeil}
- rollIF(){return this.state==='roll'&&this.t>0.02&&this.t<(T('h1')?ROLL_IF_H1:ROLL_IF)}
+ rollIF(){return this.state==='roll'&&this.t>0.02&&this.t<(T('h1')?ROLL_IF_H1:ROLL_IF)+(armour().iframe||0)}
  isInv(){return (this.state==='art'&&this.artInv)||this.state==='spiked'||this.inv>0||this.rollIF()||this.state==='dash'||(this.state==='swimdash'&&this.t<.18)||(this.state==='skill'&&this.skillInv)}
  canAct(){return this.st>0}
  useSt(n){this.st-=n;this.stCd=ST_DELAY}
@@ -74,10 +81,10 @@ class Player{
   this.squash=approach(this.squash,0,dt*2.2);
   this.hpGhost=this.hpGhost>this.hp?Math.max(this.hp,this.hpGhost-dt*40):this.hp;
   if(this.dead){this.deadT+=dt;this.vx*=0.9;this.vy=Math.min(this.vy+G_DOWN*dt,MAXFALL);moveEntity(this,dt);return}
-  if(this.stCd>0)this.stCd-=dt;else if(this.state!=='roll'&&this.state!=='dash')this.st=Math.min(this.maxSt(),this.st+(this.state==='normal'?70:this.state==='block'?22:32)*(T('h3')?1.25:1)*(this.rallyT>0?1.4:1)*dt);
+  if(this.stCd>0)this.stCd-=dt;else if(this.state!=='roll'&&this.state!=='dash')this.st=Math.min(this.maxSt(),this.st+(this.state==='normal'?70:this.state==='block'?22:32)*(T('h3')?1.25:1)*(this.rallyT>0?1.4:1)*weight().regen*dt);
   this.inVeil=overlapsTile(this,'V',1);
   this.cold=G.room&&G.room.cold&&!s.hasShield&&!this.dead&&overlapsTile(this,'Z',2);
-  if(this.cold){this.coldT=(this.coldT||0)+dt;this.stCd=Math.max(this.stCd,.1);if(this.coldT>.6){this.hp-=7*dt*SET.dmgTaken/100;if(this.hp<=0){this.hp=0;this.die();return}}if(Math.random()<dt*20)Parts.add(this.cx+rand(-8,8),this.y+rand(0,20),{c:'#e8f4ff',vx:rand(-60,-20),vy:rand(-10,10),life:.4,s:1});if(!s.flags.coldTip){s.flags.coldTip=1;showTip('cold')}}else this.coldT=0;
+  if(this.cold){this.coldT=(this.coldT||0)+dt;this.stCd=Math.max(this.stCd,.1);if(this.coldT>.6){this.hp-=7*dt*SET.dmgTaken/100*(1-(armour().cold||0));if(this.hp<=0){this.hp=0;this.die();return}}if(Math.random()<dt*20)Parts.add(this.cx+rand(-8,8),this.y+rand(0,20),{c:'#e8f4ff',vx:rand(-60,-20),vy:rand(-10,10),life:.4,s:1});if(!s.flags.coldTip){s.flags.coldTip=1;showTip('cold')}}else this.coldT=0;
   // water: without Dive you float and can't go under; with it you swim freely
   const wasW=this.inWater;this.inWater=isWater(this.cx,this.cy);this.headUnder=isWater(this.cx,this.y+3);this.swim=this.inWater&&s.hasDive;
   if(this.inWater!==!!wasW&&Math.abs(this.vy)>60){SFX.splash();Parts.burst(this.cx,this.inWater?this.cy:this.by,10,{c:['#cfe6ee','#7aa6b8','#ffffff'],sp0:30,sp1:110,a0:Math.PI,a1:Math.PI*2,g:400,l0:.3,l1:.6})}
@@ -93,7 +100,7 @@ class Player{
   else if(st==='swimdash'){this.vx=this.sdx*SWIM_DASH*(1-this.t*2);this.vy=this.sdy*SWIM_DASH*(1-this.t*2);if(Math.random()<.6)Parts.add(this.cx,this.cy,{c:'#cfe6ee',life:.4,s:1.5,vy:-20});if(this.t>=0.3||!this.swim)this.state='normal'}
   else if(st==='block')this.blockUpd(dt,mx);
   else if(st==='attack')this.attackUpd(dt,mx);
-  else if(st==='roll'){const k=this.t/ROLL_T;this.vx=this.face*ROLL_V*(1-k*k*.6);if(Math.random()<.5)Parts.add(this.cx-this.face*4,this.by,{c:'#6a5a4a',life:.3,vy:-12,vx:-this.face*30});
+  else if(st==='roll'){const k=this.t/ROLL_T;this.vx=this.face*ROLL_V*weight().roll*(1-k*k*.6);if(Math.random()<.5)Parts.add(this.cx-this.face*4,this.by,{c:'#6a5a4a',life:.3,vy:-12,vx:-this.face*30});
    if(this.t>=ROLL_T){this.state='normal';const mx=(I.held.right?1:0)-(I.held.left?1:0);if(mx&&mx!==this.face){this.face=mx;this.vx=mx*RUN*.5}else this.vx=this.face*RUN*.7}   /* holding the other way: come out of the roll already turned */
    else if(this.t>ROLL_ATK&&(Input.buf.attack>0||Input.buf.heavy>0)&&this.canAct()){const mx=(I.held.right?1:0)-(I.held.left?1:0);if(mx)this.face=mx;   /* a roll cancels into a hit facing the way you hold */
     if(Input.buf.attack>0){I.take('attack');this.startAttack(false)}else{I.take('heavy');this.startHeavy()}}
@@ -128,7 +135,7 @@ class Player{
   updateCape(this,dt)}
  // Underwater (with Dive): swim in any direction; attacks use the ground moves; Roll is a swimming burst.
  swimUpd(dt,mx){const I=Input,my=(I.held.down?1:0)-((I.held.up||I.held.jump)?1:0);
-  this.vx=approach(this.vx,mx*SWIM,520*dt);this.vy=approach(this.vy,my*SWIM+14,520*dt);if(mx)this.face=mx;
+  this.vx=approach(this.vx,mx*SWIM*(armour().swim||1),520*dt);this.vy=approach(this.vy,my*SWIM*(armour().swim||1)+14,520*dt);if(mx)this.face=mx;
   if(!this.headUnder&&I.take('jump')){this.jump();this.vy=-JUMPV*.9;return}
   if(I.take('attack')&&this.canAct())return this.startAttack(false);
   if(I.take('heavy')&&this.canAct())return this.startHeavy();
@@ -148,7 +155,7 @@ class Player{
    Parts.burst(a.x,a.y,8,{c:['#c8c0b0','#8a8070'],sp0:20,sp1:60,l0:.2,l1:.4})}}
  jump(){this.vy=-JUMPV;this.coyote=0;this.onGround=false;this.jumping=true;this.squash=-.14;SFX.jump();Parts.burst(this.cx,this.by,5,{c:'#7a6a5a',sp0:10,sp1:30,a0:Math.PI,a1:Math.PI*2})}
  normal(dt,mx){const I=Input,s=G.save;
-  const acc=this.onGround?(mx&&sign(mx)!==sign(this.vx)?3400:2300):1500;if(!(this.wjT>0)){this.vx=approach(this.vx,mx*RUN,acc*dt);if(mx)this.face=mx}
+  const acc=this.onGround?(mx&&sign(mx)!==sign(this.vx)?3400:2300):1500;if(!(this.wjT>0)){this.vx=approach(this.vx,mx*RUN*weight().run,acc*dt);if(mx)this.face=mx}
   if(this.onGround&&Math.abs(this.vx)>40&&Math.random()<dt*7)Parts.add(this.cx-this.face*3,this.by,{c:'#6a5a4a',life:.3,vy:-10,vx:-this.face*14});
   if(I.held.down&&this.onGround&&this.onOneWay()&&I.take('jump')){this.dropT=0.25;this.y+=2;this.onGround=false;return}
   if(s.hasClimb&&!this.onGround&&mx&&!(this.wjT>0)&&this.touchWall(mx)){this.wallT=.12;this.wallDir=mx}
@@ -186,7 +193,7 @@ class Player{
    if(G.save.hasDash&&this.airDash){I.take('dodge');this.startDash();return true}}
   if(!dodgeOnly&&I.buf.jump>0&&this.onGround){this.state='normal';return true}
   return false}
- startRoll(){const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;this.state='roll';this.t=0;this.pdDone=false;if(this.freeRoll)this.freeRoll=false;else this.useSt(T('h1')?12:17);SFX.roll()}
+ startRoll(){const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;this.state='roll';this.t=0;this.pdDone=false;if(this.freeRoll)this.freeRoll=false;else this.useSt((T('h1')?12:17)+weight().rollSt);SFX.roll()}
  startDash(){const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;this.state='dash';this.t=0;this.airDash=false;this.useSt(13);SFX.dash();this.jumping=false}
  startAttack(chain){const W=WEAPONS[G.save.weapon];const air=!this.onGround&&!this.swim;let d;
   if(air){if(this.airAtk)return;d=W.air;this.airAtk=true}
@@ -259,7 +266,8 @@ class Player{
  takeHit(dmg,sx,kb=1,src=null,o={}){if(this.dead||G.ui)return false;
   if(G.boss&&G.boss.active&&!G.boss.dead){if(G.boss.D.dm)dmg=Math.round(dmg*G.boss.D.dm);if(G.boss.heroic)dmg=Math.round(dmg*HEROIC_DMG)}   /* per-boss damage tuning (BOSSDEF.dm); Heroic echoes hit harder */
   if(G.save.ng)dmg=Math.round(dmg*(1+NG_DMG*G.save.ng));   // New Game+
-  if(SET.dmgTaken!==100)dmg=Math.max(1,Math.round(dmg*SET.dmgTaken/100)); // assist
+  if(SET.dmgTaken!==100)dmg=Math.max(1,Math.round(dmg*SET.dmgTaken/100));   /* assist */
+  if(armour().def)dmg=Math.max(1,Math.round(dmg*(1-armour().def)));   /* armour */
   if(this.isInv()){if(this.rollIF()&&!this.pdDone&&this.inv<=0){this.pdDone=true;G.slowT=.18;if(T('h4'))this.pdT=2;if(T('h5')){this.st=Math.min(this.maxSt(),this.st+15);this.freeRoll=true}Parts.burst(this.cx,this.cy,10,{c:['#b070ff','#fff0d8'],sp0:20,sp1:60,l0:.2,l1:.4})}return false}
   const front=(sx-this.cx)*this.face>0;
   if(this.state==='block'&&front&&!o.unblock){
@@ -275,7 +283,7 @@ class Player{
   if(this.wardT>0){dmg=Math.round(dmg*.5);this.hp-=dmg;this.flash=.08;this.inv=Math.max(this.inv,.45);SFX.clang();Parts.burst(this.cx,this.cy,8,{c:['#d8e4ff','#ffffff'],sp0:30,sp1:90,l0:.1,l1:.3});if(G.fight&&G.boss&&G.boss.active)G.fight.hurt++;if(this.hp<=0){this.hp=0;this.die()}return 'hit'}   /* Ward of Ash: half damage, no stagger */
   this.hp-=dmg;if(G.fight&&G.boss&&G.boss.active)G.fight.hurt++;if(this.hp<=0&&T('o5')&&!G.save.flags.unbroken){G.save.flags.unbroken=1;this.hp=1;this.inv=1.5;G.ftxt.push({x:this.cx,y:this.y-8,text:'UNBROKEN',t:0,c:'#9ab4e0'});SFX.parry()}
   this.inv=Math.max(this.inv,0.85);this.flash=0.12;const dir=this.cx<sx?-1:1;
-  this.vx=dir*160*kb;this.vy=-170*kb;this.state='hurt';this.t=0;this.hurtDur=.28;this.onGround=false;this.noGrav=false;this.jumping=false;
+  const wt=weight();this.vx=dir*160*kb*wt.kb;this.vy=-170*kb*wt.kb;this.state='hurt';this.t=0;this.hurtDur=.28*wt.stag;this.onGround=false;this.noGrav=false;this.jumping=false;
   SFX.hurt();G.addShake(5);G.hitstop=0.07;Parts.burst(this.cx,this.cy,12,{c:['#7a0e18','#b02028','#3a0608'],sp0:30,sp1:110,g:300,l0:.3,l1:.6,s:1.5});
   if(this.hp<=0){this.hp=0;this.die()}return 'hit'}
  die(){this.dead=true;this.deadT=0;this.state='dead';SFX.die();G.addShake(8);Parts.burst(this.cx,this.cy,40,{c:['#ff8a2a','#ffd080','#3a0e18'],sp0:20,sp1:90,g:-40,l0:.6,l1:1.4,s:1.5,keep:1})}

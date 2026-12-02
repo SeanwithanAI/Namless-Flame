@@ -6,7 +6,7 @@ const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[]
 G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
 G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
 function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,oathEmber:false,hasDJ:false,hasDash:false,hasGrapple:false,hasDive:false,hasClimb:false,hasShield:false,ore:0,wlv:{},flaskPow:0,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
- weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0,ng:0,cleared:0,endings:{},arts:{},artSlots:[null,null,null],heroic:{}}}
+ weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0,ng:0,cleared:0,endings:{},arts:{},artSlots:[null,null,null],heroic:{},armour:'tunic',armours:['tunic']}}
 function readMeta(){try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(e){return{}}}
 function writeMeta(m){try{localStorage.setItem(META_KEY,JSON.stringify(m))}catch(e){}}
 function loadSlot(i){try{const s=localStorage.getItem(SLOT_KEY(i));if(!s)return null;return Object.assign(newSave(),JSON.parse(s))}catch(e){return null}}
@@ -124,6 +124,7 @@ function touchObj(o){const s=G.save;
   else if(o.type==='sigil'){s.tp++;openUI(Popup({name:'Ember Sigil',desc:'A rune of old fire, burned into stone. Touching it, you remember a way of fighting you never learned.',gain:'+1 Talent point'}))}
   else if(o.type==='ore'){s.ore=(s.ore||0)+1;openUI(Popup({name:'Cinder Ore',desc:'A lump of dark ore, still warm, as if it had been near the Prince\'s fire.',gain:'+1 Cinder Ore. Reinforce a weapon with it at a shrine.'}))}
   else if(o.type==='ashes'){G.addShards(o.n||200,o.x,o.y-10);openUI(Popup({name:'Pouch of Ash',desc:o.desc||'A soldier\'s savings, kept for after the war.',gain:`+${o.n||200} Ash Shards`}))}
+  else if(o.type==='armour'){const a=o.id.slice(4);s.armours=s.armours||['tunic'];if(!s.armours.includes(a))s.armours.push(a);openUI(Popup({name:ARMOUR[a].name,desc:ARMOUR_FIND[a]||'',gain:fmtBinds(`${WEIGHT[ARMOUR[a].w].name} armour. Wear it from the Inventory ({map}).`)}))}
   else if(o.type==='weapon'){const w=o.id.slice(4);if(!s.weapons.includes(w))s.weapons.push(w);openUI(Popup({name:WEAPONS[w].name,desc:WEAPON_FIND[w]||'',gain:fmtBinds(`New weapon. Equip it from the Inventory ({map}). Skill: ${WEAPONS[w].skill}.`)}))}
   else if(o.type==='bow'){s.hasBow=true;openUI(Popup({name:"Hunter's Bow",desc:'A Dawnguard longbow, its string still taut. Its owner did not need it any more.',gain:fmtBinds('Fire arrows with {bow}. Costs a little stamina.')}))}saveGame()}}
 function chapterEnd2(){const s=G.save,sp=Object.values(s.mercy).filter(v=>v==='spare').length,left=['twins','gullet'].filter(b=>!s.bosses[b]).length;
@@ -183,7 +184,7 @@ function afterEnding(kind){const s=G.save;s.shrine={room:'castlegate'};s.killed=
  G.tip={text:'The March is still yours to walk. New Game+ starts from the title screen: keep your level, talents and weapons, and every guardian waits again, stronger.',t:0}}
 // New Game+: keep what you grew into, lose what you found. Guardians and foes are tougher each time (BOSS_NG / ENEMY_NG).
 function newGamePlus(i){const o=loadSlot(i),s=newSave();
- for(const k of['level','vit','end','might','bonusHp','bonusSt','bonusDmg','wlv','ore','tp','talents','arts','artSlots','weapons','weapon','maxFlasks','flaskPow','bought','hasBow','shards','lore','seen','endings','cleared','time','deaths','heroic'])if(o[k]!==undefined)s[k]=JSON.parse(JSON.stringify(o[k]));
+ for(const k of['level','vit','end','might','bonusHp','bonusSt','bonusDmg','wlv','ore','tp','talents','arts','artSlots','weapons','weapon','maxFlasks','flaskPow','bought','hasBow','shards','lore','seen','endings','cleared','time','deaths','heroic','armour','armours'])if(o[k]!==undefined)s[k]=JSON.parse(JSON.stringify(o[k]));
  s.ng=(o.ng||0)+1;s.flasks=s.maxFlasks;
  G.slot=i;G.save=s;saveGame();Input.flush();startPlay('crypt',ROOMS.crypt.start.x,ROOMS.crypt.start.y);G.banner={text:'New Game+'+(s.ng>1?s.ng:''),t:0}}
 
@@ -263,7 +264,7 @@ function LevelMenu(){const s=G.save,buy=k=>{const c=lvCost();if(s.shards<c){SFX.
   {label:`Might  ${s.might}`,sub:`+${Math.round((mightDmg(s.might+1)-mightDmg(s.might))*100)}% damage`,right:`${c}`,dis:no,act:()=>buy('might')},
   {label:'Back',act:()=>openUI(ShrineMenu())}]},{sub:true,w:540,header:()=>`Level ${s.level}  ·  Ash Shards ${s.shards}`,onBack:()=>openUI(ShrineMenu())})}
 function ShopMenu(){const s=G.save;return Menu("Pell's Wares",()=>SHOP.filter(it=>stage()>=it.st).map(it=>{const sold=s.bought[it.id];return{label:it.name,sub:it.desc,right:sold?'Sold':`${it.cost}`,dis:sold||s.shards<it.cost,act:()=>{
-  s.shards-=it.cost;s.bought[it.id]=1;if(it.id.startsWith('vessel'))addFlask(s);if(it.id==='charm')s.bonusSt+=15;if(it.id==='charm2')s.bonusSt+=20;if(it.ore)s.ore++;if(it.weapon&&!s.weapons.includes(it.weapon)){s.weapons.push(it.weapon);openUI(Popup({name:WEAPONS[it.weapon].name,desc:'Pell wraps them in an old cloth. "Mind the coals."',gain:fmtBinds(`New weapon. Equip it from the Inventory ({map}). Skill: ${WEAPONS[it.weapon].skill}.`)},()=>openUI(ShopMenu())))}saveGame()}}}).concat([{label:'Leave',act:()=>closeUI()}]),{sub:true,w:600,header:()=>`Ash Shards: ${s.shards}`})}
+  s.shards-=it.cost;s.bought[it.id]=1;if(it.id.startsWith('vessel'))addFlask(s);if(it.id==='charm')s.bonusSt+=15;if(it.id==='charm2')s.bonusSt+=20;if(it.ore)s.ore++;if(it.armour){s.armours=s.armours||['tunic'];if(!s.armours.includes(it.armour))s.armours.push(it.armour)}if(it.weapon&&!s.weapons.includes(it.weapon)){s.weapons.push(it.weapon);openUI(Popup({name:WEAPONS[it.weapon].name,desc:'Pell wraps them in an old cloth. "Mind the coals."',gain:fmtBinds(`New weapon. Equip it from the Inventory ({map}). Skill: ${WEAPONS[it.weapon].skill}.`)},()=>openUI(ShopMenu())))}saveGame()}}}).concat([{label:'Leave',act:()=>closeUI()}]),{sub:true,w:600,header:()=>`Ash Shards: ${s.shards}`})}
 function talentSpent(){const s=G.save;let n=0;for(const B of TALENTS)B.items.forEach((it,r)=>{if(s.talents[it.id])n+=TALENT_COST[r]});return n}
 function TalentUI(back,emb){const s=G.save,NR=TALENT_COST.length;return{c:0,r:0,update(){if(Input.menu.left){this.c=(this.c+2)%3;SFX.menu()}if(Input.menu.right){this.c=(this.c+1)%3;SFX.menu()}if(Input.menu.up){this.r=(this.r+NR-1)%NR;SFX.menu()}if(Input.menu.down){this.r=(this.r+1)%NR;SFX.menu()}
   const h=hover();if(h&&h.t&&Input.mouse.moved){this.c=h.c;this.r=h.r}
@@ -302,14 +303,16 @@ function MapUI(){const s=G.save;return{update(){if(Input.pressed.map||Input.back
 // ---------- Field menu: Map, Talents and Journal in one screen. Q/E or the shoulder buttons switch sections. ----------
 const FIELD_TABS=[['Inventory',()=>InventoryUI()],['Map',()=>MapUI()],['Talents',()=>TalentUI(null,true)],['Arts',()=>ArtsUI()],['Journal',()=>JournalUI(null)],['Achievements',()=>AchUI(null)]];
 // ---------- Inventory: equip weapons, and see every tool, ember, keepsake and supply you carry ----------
-function invEntries(){const s=G.save,L=[];for(const cat of INV_ORDER)for(const a of ARMS){if(INV_CAT[a.id]!==cat||!a.have(s))continue;const W=WEAPONS[a.id];
+function invEntries(){const s=G.save,L=[];for(const cat of INV_ORDER)for(const a of ARMS){if(INV_CAT[a.id]!==cat||!a.have(s))continue;const W=WEAPONS[a.id],Ar=ARMOUR[a.id];
+  if(Ar){const wt=WEIGHT[Ar.w];L.push({cat,id:a.id,name:a.name,sub:(s.armour===a.id?'Worn':'Confirm to wear')+`  ·  ${wt.name}`,arm:true,equip:true,on:(s.armour||'tunic')===a.id,
+   body:fmtBinds(a.desc)+`\n\nProtection: ${Math.round(Ar.def*100)}% less damage taken.\n${WEIGHT_DESC[Ar.w]}`});continue}
   let sub='',body=fmtBinds(a.desc);if(W){const n=wlv(s,a.id);sub=(s.weapon===a.id?'Equipped':'Confirm to equip')+(n?`  ·  Reinforced +${n}`:'');body+=`\n\nDamage x${(1+WLV_DMG*n).toFixed(2)} from reinforcement.`}
   if(a.id==='draught')sub=`${s.flasks} / ${effMaxFlasks()}`+(s.flaskPow?`  ·  each heals ${Math.round(45*(1+.08*s.flaskPow))}%`:'');if(a.id==='ore')sub=`${s.ore||0} carried`;L.push({cat,id:a.id,name:a.name+(W&&wlv(s,a.id)?' +'+wlv(s,a.id):''),sub,body,equip:!!W,on:s.weapon===a.id})}
  L.push({cat:'Supplies',id:'ash',name:'Ash Shards',sub:`${s.shards}`,body:'What is left of the fire in everything you have put down. Spend it at a shrine to grow stronger, or with Pell.'});return L}
 function InventoryUI(){const s=G.save;return{sel:0,update(){const L=invEntries(),M=Input.menu,h=hover();if(this.sel>=L.length)this.sel=0;
   if(M.up){this.sel=(this.sel+L.length-1)%L.length;SFX.menu()}if(M.down){this.sel=(this.sel+1)%L.length;SFX.menu()}
   if(h&&h.inv!=null&&Input.mouse.moved)this.sel=h.inv;
-  if(M.ok||(Input.mouse.click&&h&&h.inv===this.sel)){const e=L[this.sel];if(e&&e.equip&&!e.on){s.weapon=e.id;G.weaponPop=1.6;SFX.ok();saveGame()}else SFX.no()}
+  if(M.ok||(Input.mouse.click&&h&&h.inv===this.sel)){const e=L[this.sel];if(e&&e.equip&&!e.on){if(e.arm)s.armour=e.id;else{s.weapon=e.id;G.weaponPop=1.6}SFX.ok();saveGame()}else SFX.no()}
   else if(Input.back())closeUI()},
  draw(){const L=invEntries(),w=Math.min(1000,UW-30),x=UW/2-w/2,lw=Math.min(340,w*.38),top=112,bot=486;
   // lay the list out, then scroll it so the selected row stays in view
@@ -357,7 +360,7 @@ function ArtsUI(){const s=G.save;s.arts=s.arts||{};s.artSlots=s.artSlots||[null,
 // save twice a second (ACH_TEST); a few are given at the moment they happen (Ach.give).
 const ACH_KEY='namelessflame_achievements_v1';
 const ACH_MERCY=['brann','sallow','ossian','gnasher','captain','morrow','matron','elda','twins','gullet','kerrin','stag','isolde','hroth','sentinel','corvin'];
-const ACH_TEST={HEROIC_FIRST:s=>Object.keys(s.heroic||{}).length>0,HEROIC_ALL:s=>Object.keys(BOSSDEF).every(b=>(s.heroic||{})[b]),STORY_NAME:s=>!!s.flags.revealed,END_ASH:s=>!!s.endings.ash,END_FALL:s=>!!s.endings.fall,END_TYRANT:s=>!!s.endings.tyrant,
+const ACH_TEST={ARMOUR_ALL:s=>Object.keys(ARMOUR).every(a=>(s.armours||[]).includes(a)),HEROIC_FIRST:s=>Object.keys(s.heroic||{}).length>0,HEROIC_ALL:s=>Object.keys(BOSSDEF).every(b=>(s.heroic||{})[b]),STORY_NAME:s=>!!s.flags.revealed,END_ASH:s=>!!s.endings.ash,END_FALL:s=>!!s.endings.fall,END_TYRANT:s=>!!s.endings.tyrant,
  END_ALL:s=>['ash','fall','tyrant'].every(k=>s.endings[k]),MERCY_FIRST:s=>ACH_MERCY.some(b=>s.mercy[b]==='spare'),
  MERCY_ALL:s=>ACH_MERCY.every(b=>s.mercy[b]==='spare'),TAKE_ALL:s=>ACH_MERCY.every(b=>s.mercy[b]==='take'),
  SIGILS_ALL:s=>ROOM_LIST.every(r=>r.itemList.every(it=>(it.type!=='sigil'&&it.type!=='sigil3')||s.items[it.id])),LORE_ALL:s=>ROOM_LIST.every(r=>r.loreList.every(l=>s.lore[l.id])),
@@ -687,7 +690,7 @@ function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  for(const o of G.objs){if(o.kind==='shrine'){drawShrine(o,t,G.save.shrine.room===r.id);lights.push({x:o.x,y:o.y-26,r:110,c:'rgba(255,150,70,.35)'})}
   else if(o.kind==='npc'){if(o.boss){if(!o.actor)o.boss.face=p.cx<o.x?-1:1;o.boss.anim=t;o.boss.draw(t)}else drawNPC(o,t);if(o.id==='halvard'||o.id.startsWith('agna'))lights.push({x:o.x+6,y:o.y-12,r:50,c:'rgba(255,190,100,.2)'})}
   else if(o.kind==='lore'){drawLore(o,t);lights.push({x:o.x,y:o.y-24,r:30,i:.6})}
-  else if(o.kind==='item'){const g3=o.type==='sigil3';drawOrb(o.x,o.y,t,o.type==='bow'||o.type==='weapon'?'#e8dcb0':o.type==='ashes'?'#d8c8a0':g3?'#fff0c0':o.type==='sigil'?'#cfe0ff':o.type==='ore'?'#c8a0a0':'#ff9a4a',o.type==='ashes'?'#8a7a60':g3?'#d8a040':o.type==='sigil'?'#5a7ad0':o.type==='ore'?'#7a2a2a':'#ff6a1a',g3?6:4);lights.push({x:o.x,y:o.y-10,r:g3?70:50,c:g3?'rgba(255,210,120,.4)':'rgba(255,150,70,.3)'})}
+  else if(o.kind==='item'){const g3=o.type==='sigil3';drawOrb(o.x,o.y,t,o.type==='bow'||o.type==='weapon'||o.type==='armour'?'#e8dcb0':o.type==='ashes'?'#d8c8a0':g3?'#fff0c0':o.type==='sigil'?'#cfe0ff':o.type==='ore'?'#c8a0a0':'#ff9a4a',o.type==='ashes'?'#8a7a60':g3?'#d8a040':o.type==='sigil'?'#5a7ad0':o.type==='ore'?'#7a2a2a':'#ff6a1a',g3?6:4);lights.push({x:o.x,y:o.y-10,r:g3?70:50,c:g3?'rgba(255,210,120,.4)':'rgba(255,150,70,.3)'})}
   else if(o.kind==='echo'){drawOrb(o.x,o.y,t,'#ffd080','#c86a2a',3);lights.push({x:o.x,y:o.y-10,r:40,c:'rgba(255,200,120,.25)'})}}
  drawCritters(t,lights);drawTufts(r,t,cx);
  for(const e of G.enemies)drawEnemy(e);
@@ -764,6 +767,6 @@ function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let
  fT+=dt;if(fT>=1){G.fps=fc;fc=0;fT=0}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__G=G;window.__api={startHeroic,BOSSDEF,WEAPONS,view:()=>[VW,VH],touchObj,ShopMenu:()=>ShopMenu(),HeroicMenu:()=>HeroicMenu(),HEROIC_CH,touch:{T:TOUCH,buttons:()=>touchButtons(),ui:()=>[UW,UH]},newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
+window.__G=G;window.__api={ARMOUR,WEIGHT,startHeroic,BOSSDEF,WEAPONS,view:()=>[VW,VH],touchObj,ShopMenu:()=>ShopMenu(),HeroicMenu:()=>HeroicMenu(),HEROIC_CH,touch:{T:TOUCH,buttons:()=>touchButtons(),ui:()=>[UW,UH]},newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
  // drawing hooks for tools/gallery.js
  art:{setCtx(c){const p=ctx;ctx=c;return p},drawEnemy,drawPlayer,drawNPC,updateCape,drawLore,weaponShape,drawOrb,glow},Ach,ACH};

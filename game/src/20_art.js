@@ -336,6 +336,7 @@ function humanoid(P,C){const hip=[0,-12*P.k+P.bob],k=P.k,lean=P.lean||0;
  ctx.strokeStyle=C.bodyHi;ctx.lineWidth=.8*k;ctx.beginPath();ctx.moveTo(2.6*k,-.6*k);ctx.quadraticCurveTo(4.1*k,-5*k,3.4*k,-9.6*k);ctx.stroke();
  if(C.tabard)poly([-2*k,-8*k,2.6*k,-8*k,2.2*k,3*k,-1.6*k,3*k],C.tabard);
  ctx.fillStyle=C.belt||C.bodyDk;ctx.beginPath();ctx.moveTo(-3.4*k,-1.6*k);ctx.lineTo(3.5*k,-1.9*k);ctx.lineTo(3.4*k,0);ctx.lineTo(-3.2*k,.2*k);ctx.fill();if(C.buckle)R(1.6*k,-1.7*k,1.4*k,1.5*k,C.buckle);
+ if(C.chest)C.chest(k);
  if(C.scarf){blob([-4.4*k,-10.2*k,-1*k,-12.4*k,3.6*k,-11.6*k,4.4*k,-9.6*k,.6*k,-9.4*k,-3.4*k,-8.6*k],C.scarfDk);blob([-3.6*k,-10.6*k,-.6*k,-12.2*k,3.4*k,-11.4*k,3.8*k,-10.2*k,.4*k,-10.2*k],C.scarf)}
  if(C.pauldron){ctx.fillStyle=C.pauldron;ctx.beginPath();ctx.ellipse(-.5*k,-9.6*k,3.4*k,2.2*k,0,0,7);ctx.fill();ctx.fillStyle=C.bodyHi;ctx.fillRect(-2*k,-11*k,3*k,.8*k)}
  ctx.restore();
@@ -444,12 +445,30 @@ function playerHead(k,C=PC){const bl=Math.sin(G.time*.9)>.985;
  ctx.lineTo(3.5,-5.9);ctx.lineTo(3.1,-4.6);ctx.lineTo(2.3,-6.1);ctx.lineTo(1.2,-4.9);ctx.lineTo(.6,-6.3);ctx.lineTo(-.6,-4.6);ctx.lineTo(-1.2,-2.2);ctx.fill();
  strand(-.6,-5,.15,5.2,1.6,C.hairDk,-.5,4);strand(-.2,-5.4,.05,4.4,1.1,C.hair,-.6,4);
  ctx.strokeStyle=C.hairHi;ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(-2.6,-6.6);ctx.quadraticCurveTo(.2,-8.6,3,-7.6);ctx.stroke()}
+// How each armour (ARMOUR, 30_entities.js) changes the body: colour overrides for the humanoid rig, plus a chest
+// detail drawn in the torso's own space. The scarf and the ash-white hair always show; no armour has a helmet.
+const ARMOUR_LOOK={
+ ashcloth:{body:'#6e665c',bodyDk:'#4c463f',bodyHi:'#9a9082',armUp:'#6e665c',armUpDk:'#4c463f',fore:'#d8ccb4',foreDk:'#b0a48c',
+  chest:k=>{ctx.strokeStyle='#8e8474';ctx.lineWidth=.7*k;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-3.8*k,(-9+i*2.2)*k);ctx.lineTo(3.8*k,(-7.6+i*2.2)*k);ctx.stroke()}}},
+ oilskin:{body:'#2c3836',bodyDk:'#1c2624',bodyHi:'#5a7a74',armUp:'#2c3836',armUpDk:'#1c2624',limb:'#2a2e2c',tabard:'#232e2c',
+  chest:k=>{R(-.5*k,-10*k,1*k,10*k,'#3e4e4a');for(let i=0;i<3;i++)circ(1.6*k,(-8+i*2.6)*k,.45*k,'#b0986a')}},
+ brigandine:{body:'#5e2e24',bodyDk:'#3e1c16',bodyHi:'#9a5a40',armUp:'#5e2e24',armUpDk:'#3e1c16',pauldron:'#6c6e76',shin:'#4c4e56',fore:'#4a3a30',foreDk:'#382a22',
+  chest:k=>{for(let r=0;r<4;r++)for(let c=0;c<3;c++)circ((-2.4+c*2.2+(r%2)*.6)*k,(-9+r*2.3)*k,.38*k,'#c8c0a8')}},
+ penitent:{body:'#6a7078',bodyDk:'#474c54',bodyHi:'#b4bcc8',armUp:'#6a7078',armUpDk:'#474c54',fore:'#5a6068',foreDk:'#464a52',tabard:'#c8ccd2',
+  chest:k=>{ctx.fillStyle='rgba(30,34,40,.45)';for(let r=0;r<5;r++)for(let c=0;c<4;c++)ctx.fillRect((-3.4+c*1.9+(r%2)*.9)*k,(-10+r*2)*k,.7*k,.7*k);ctx.strokeStyle='#5a3a44';ctx.lineWidth=.7*k;ctx.beginPath();ctx.arc(.3*k,-5.6*k,1.5*k,0,7);ctx.stroke()}},
+ bellward:{body:'#7a808c',bodyDk:'#4a4e58',bodyHi:'#d0d6e0',armUp:'#6e7480',armUpDk:'#464a54',pauldron:'#8a909c',fore:'#5a5e68',foreDk:'#464a54',shin:'#6a707a',limb:'#3e3a3c',belt:'#7a5a2a',buckle:'#d8a850',
+  chest:k=>{ctx.strokeStyle='#b08a4a';ctx.lineWidth=.8*k;ctx.beginPath();ctx.moveTo(-3.6*k,-10*k);ctx.quadraticCurveTo(0,-6*k,3.8*k,-10*k);ctx.stroke();ctx.beginPath();ctx.moveTo(.2*k,-8*k);ctx.lineTo(.2*k,-1.6*k);ctx.stroke();R(1.6*k,-9*k,1.4*k,6*k,'rgba(255,255,255,.18)')}},
+ loyalist:{body:'#2a2a32',bodyDk:'#18181e',bodyHi:'#7a7a8a',armUp:'#2a2a32',armUpDk:'#18181e',pauldron:'#34343e',fore:'#26262e',foreDk:'#1a1a20',shin:'#2e2e36',limb:'#26222a',belt:'#3a2a1a',buckle:'#d8b050',
+  chest:k=>{ctx.strokeStyle='#c8a050';ctx.lineWidth=.7*k;ctx.beginPath();ctx.moveTo(-3.8*k,-10.2*k);ctx.lineTo(3.9*k,-10.2*k);ctx.moveTo(-3.2*k,-1*k);ctx.quadraticCurveTo(.2*k,-4.4*k,3.4*k,-1*k);ctx.stroke();R(1.8*k,-9.4*k,1.2*k,7*k,'rgba(200,200,230,.12)')}}};
+function playerColors(C){const base={limb:C.pants,limbDk:C.pantsDk,shin:C.boot,shinDk:shade(C.boot,-.2),body:C.tunic,bodyDk:C.tunicDk,bodyHi:C.tunicHi,belt:C.belt,buckle:C.ember,boot:'#1e1612',
+  fore:C.wrap,foreDk:C.wrapDk,hand:C.skin,armUp:C.tunic,armUpDk:C.tunicDk,scarf:C.cape,scarfDk:C.capeDk},L=ARMOUR_LOOK[G.save&&G.save.armour];
+ if(!L)return base;const o=Object.assign(base,L);if(L.shin&&!L.shinDk)o.shinDk=shade(L.shin,-.2);if(L.limb&&!L.limbDk)o.limbDk=shade(L.limb,-.2);return o}
 function drawPlayerBody(p){const C=PC;const P=playerPose(p);const W=G.save.weapon,len=WEAPON_LEN[W]??13;
  const sq=p.squash||0;ctx.save();ctx.translate(p.cx,p.by);
  if(p.state==='roll'){const R=rollPose(p),tk=R.tuck;ctx.scale(p.face,1);ctx.translate(0,-8);ctx.rotate(R.ang);ctx.translate(0,8);
   humanoid({k:1,bob:2+tk*4.5,lean:.25+tk*.75,headTilt:tk*.5,legF:[lerp(.5,2.1,tk),lerp(.6,2.7,tk)],legB:[lerp(-.2,1.6,tk),lerp(.5,2.4,tk)],armF:[lerp(.8,1.5,tk),lerp(.6,1.4,tk)],armB:[lerp(.4,1.1,tk),lerp(.5,1.2,tk)],
    head:playerHead,backItem:hb=>{ctx.save();ctx.translate(hb[0],hb[1]-1);shieldShape(false,1);ctx.restore()},frontItem:hf=>{ctx.save();ctx.translate(hf[0],hf[1]);weaponShape(G.save.weapon,2.5,WEAPON_LEN[G.save.weapon]??13);ctx.restore()}},
-   {limb:C.pants,limbDk:C.pantsDk,shin:C.boot,shinDk:shade(C.boot,-.2),body:C.tunic,bodyDk:C.tunicDk,bodyHi:C.tunicHi,belt:C.belt,buckle:C.ember,boot:'#1e1612',fore:C.wrap,foreDk:C.wrapDk,hand:C.skin,armUp:C.tunic,armUpDk:C.tunicDk,scarf:C.cape,scarfDk:C.capeDk});
+   playerColors(C));
   ctx.restore();return}
  if(p.dead){ctx.scale(p.face,1);ctx.fillStyle=C.capeDk;ctx.beginPath();ctx.ellipse(-3,-1.6,10,2,0,0,7);ctx.fill();
   ctx.fillStyle=C.pants;ctx.beginPath();ctx.roundRect(-13,-3.4,8,3.2,1.4);ctx.fill();ctx.fillStyle=C.tunic;ctx.beginPath();ctx.roundRect(-6,-5,11,4.6,2);ctx.fill();
@@ -462,8 +481,7 @@ function drawPlayerBody(p){const C=PC;const P=playerPose(p);const W=G.save.weapo
   frontItem:hf=>{ctx.save();ctx.translate(hf[0],hf[1]);if(p.state==='bow')weaponShape('bow',0,0);else weaponShape(W,P.wa,len);
    if(p.state==='attack'&&p.atk.heavy&&p.t>p.atk.w-.12&&p.t<p.atk.w){const tx=Math.cos(P.wa)*len,ty=Math.sin(P.wa)*len,g=1-(p.atk.w-p.t)/.12;ctx.globalCompositeOperation='lighter';circ(tx,ty,2.6*g,'rgba(255,220,160,.5)');R(tx-4*g,ty-.3,8*g,.6,'#fff6e0');R(tx-.3,ty-4*g,.6,8*g,'#fff6e0');ctx.globalCompositeOperation='source-over'}
    if(p.state==='heal'){ctx.globalCompositeOperation='lighter';circ(0,-2,2.5+Math.sin(G.time*20)*.5,'#ffb45e');circ(0,-2,1.2,'#fff0c0')}ctx.restore()}}),
-  {limb:C.pants,limbDk:C.pantsDk,shin:C.boot,shinDk:shade(C.boot,-.2),body:C.tunic,bodyDk:C.tunicDk,bodyHi:C.tunicHi,belt:C.belt,buckle:C.ember,boot:'#1e1612',
-   fore:C.wrap,foreDk:C.wrapDk,hand:C.skin,armUp:C.tunic,armUpDk:C.tunicDk,scarf:C.cape,scarfDk:C.capeDk});
+  playerColors(C));
  ctx.restore()}
 // Ice walls (until the ember shield) and freezing wind, drawn over the room each frame
 function drawIce(r,t,cx,cy){const x0=Math.max(r.ox,Math.floor(cx/TILE)),x1=Math.min(r.ox+r.w-1,Math.floor((cx+VW)/TILE)),y0=Math.max(r.oy,Math.floor(cy/TILE)),y1=Math.min(r.oy+r.h-1,Math.floor((cy+VH)/TILE)),shield=G.save.hasShield;

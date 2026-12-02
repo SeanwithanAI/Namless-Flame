@@ -54,10 +54,10 @@ const EXTRA_LORE={loft:[['loft_roll',6]],crypt:[['crypt_offering',9],['crypt_epi
  tower:[['tower_portrait',16]],belfry:[['belfry_bell',6]],well:[['well_toy',12]],kennels:[['kennel_collar',46]],pit:[['pit_bones',8]],fields1:[['fields_scarecrow',33],['fields_cart',52]],
  fields2:[['fields_pen',8],['loyalist_oath',22]],brann:[['brann_bell',6]],millroad:[['road_vanguard',7],['warden_mask',27],['road_sign',46]],mill:[['mill_loft',6],['mill_contract',28]],sallow:[['sallow_lullaby',6]],roadsend:[['road_boat',10]]};
 // Ember Sigils: each grants one talent point. [id, column, stand row] in that room.
-const EXTRA_ITEMS={village:[['gsig_village',54,0,'sigil3']],kennels:[['gsig_kennels',30,12,'sigil3']],strand:[['gsig_strand',30,15,'sigil3']],nave:[['gsig_nave',25,15,'sigil3']],gallery:[['gsig_gallery',34,9,'sigil3']],camp:[['sigil_camp',45,7,'sigil']],flagship:[['sigil_flag',21,9,'sigil']],saltgate:[['sigil_salt',30,8,'sigil']],reliquary:[['sigil_reliq',28,14,'sigil']],bailey:[['sigil_bailey',50,6,'sigil']],well:[['sigil_well',14,2],['ore_well',6,5,'ore']],tower:[['sigil_tower',4,12],['ore_tower',10,3,'ore']],fields2:[['sigil_rise',14,25]],millroad:[['sigil_road',37,8]],
- chapel:[['sigil_chapel',30,8]],undercroft:[['sigil_under',27,7]],bridge:[['sigil_bridge',10,19]],
+const EXTRA_ITEMS={village:[['gsig_village',54,0,'sigil3']],kennels:[['gsig_kennels',30,12,'sigil3']],strand:[['arm_oilskin',45,12,'armour'],['gsig_strand',30,15,'sigil3']],nave:[['gsig_nave',25,15,'sigil3']],gallery:[['gsig_gallery',34,9,'sigil3']],camp:[['arm_brigandine',24,14,'armour'],['sigil_camp',45,7,'sigil']],flagship:[['sigil_flag',21,9,'sigil']],saltgate:[['sigil_salt',30,8,'sigil']],reliquary:[['sigil_reliq',28,14,'sigil']],bailey:[['arm_loyalist',22,9,'armour'],['sigil_bailey',50,6,'sigil']],well:[['sigil_well',14,2],['ore_well',6,5,'ore']],tower:[['sigil_tower',4,12],['ore_tower',10,3,'ore']],fields2:[['sigil_rise',14,25]],millroad:[['sigil_road',37,8]],
+ chapel:[['sigil_chapel',30,8]],undercroft:[['arm_ashcloth',10,7,'armour'],['sigil_under',27,7]],bridge:[['sigil_bridge',10,19]],
  fleet:[['sigil_fleet',11,2],['ore_fleet',29,5,'ore']],drowned:[['sigil_drowned',44,11]],stair:[['sigil_stair',2,16]],
- highpass:[['sigil_pass',20,1]],whitewood:[['gsig_wood',34,14,'sigil3'],['sigil_wood',25,4],['ore_wood',47,12,'ore']],cellars:[['sigil_cellar',3,14]],belltower:[['sigil_bell',6,15]],frozenstair:[['gsig_frozen',23,12,'sigil3'],['ore_frozen',44,10,'ore']],cloister:[['sigil_cloister',25,10,'sigil'],['wpn_scythe',6,10,'weapon'],['ore_cloister',31,6,'ore']],
+ highpass:[['sigil_pass',20,1]],whitewood:[['gsig_wood',34,14,'sigil3'],['sigil_wood',25,4],['ore_wood',47,12,'ore']],cellars:[['arm_penitent',17,8,'armour'],['sigil_cellar',3,14]],belltower:[['sigil_bell',6,15]],frozenstair:[['gsig_frozen',23,12,'sigil3'],['ore_frozen',44,10,'ore']],cloister:[['sigil_cloister',25,10,'sigil'],['wpn_scythe',6,10,'weapon'],['ore_cloister',31,6,'ore']],
  // Cinder Ore: three hidden in each chapter (and one from every boss), enough to fully reinforce about one weapon
  catacombs:[['sigil_cata',34,11,'sigil'],['ore_cata',39,6,'ore']],belfry:[],docks:[['gsig_docks',32,15,'sigil3'],['ore_docks',12,4,'ore'],['wpn_daggers',49,12,'weapon']],harbour:[['ore_harbour',9,8,'ore']]};
 const NPCNAME={agna:'Sister Agna',captain:'Captain Garran',halvard:'Brother Halvard',maren:'Maren',tobin:'Tobin',dace:'Sergeant Dace',pell:'Pell the Peddler',wynn:'Corporal Wynn',brann:'Brann',ossian:'Ser Ossian',gnasher:''};
@@ -170,6 +170,10 @@ const FOES={
 };
 // what you read when you pick up a weapon (60_game.js)
 const WEAPON_FIND={daggers:'Two gutting knives in an oilskin roll, left on the dock for someone who never came back for them.',scythe:'A grave-digger\'s scythe, frozen to the cloister wall. It comes away in your hands as if it had been waiting.'};
+const ARMOUR_FIND={ashcloth:'Grey grave-wrappings, wound tight and dry, left folded on a step of the undercroft as if for someone expected.',
+ brigandine:'A Dawnguard soldier\'s riveted coat, left hanging on a tent pole. The rivets still shine.',oilskin:'A long oiled coat that the sea has not managed to soak through.',
+ penitent:'A shirt of fine mail, cold enough to burn, left where a monk took it off to walk into the ice.',loyalist:'Black plate with gold at the edges, laid out on the bailey wall as if its owner meant to come back for it.'};
+const WEIGHT_DESC=['Light: rolls stay quick.','Medium: rolls are a little shorter and cost more stamina.','Heavy: short rolls, slower running and stamina, but hits barely move or stun you.'];
 const ARMS=[
  {id:'sword',name:'Rusted Longsword',have:s=>true,desc:'In your hand when you woke. Old steel, carefully kept, its edge notched by a great many battles. You do not remember any of them.\nSkill (Soul): Ember Rise, a rising flame-slash.'},
  {id:'shield',name:'Scorched Shield',have:s=>true,desc:'A knight\'s shield. Whatever sigil it once bore has been burned away. Only scorch marks remain where the emblem was.\nBlock to reduce damage. Block at the last moment to parry.'},
@@ -179,6 +183,13 @@ const ARMS=[
  {id:'daggers',name:'Saltfangs',have:s=>s.weapons.includes('daggers'),desc:'A pair of gutting knives, found on the Saltmere docks. Smugglers\' blades, quick and quiet. Every cut lands twice.\nSkill: Undertow, a back-flip that throws three knives.'},
  {id:'scythe',name:'Rimereaper',have:s=>s.weapons.includes('scythe'),desc:'A grave-digger\'s scythe from the Hallowmere cloister, its blade rimed white. Wide sweeps that catch what is behind you.\nSkill: Grave Wind, a spinning advance.'},
  {id:'fists',name:'Forgehands',have:s=>s.weapons.includes('fists'),desc:'Smith\'s gauntlets with coals set in the knuckles, bought from Pell. Five quick blows and an uppercut; the heavy blow bursts.\nSkill: Ember Burst, an explosion all around you.'},
+ {id:'tunic',name:"Traveller's Tunic",have:s=>true,desc:'What you woke in: a plain travelling tunic and a crimson scarf. No protection, no weight.'},
+ {id:'ashcloth',name:'Ashcloth Wraps',have:s=>(s.armours||[]).includes('ashcloth'),desc:'Grey grave-wrappings, wound tight. Light enough that you roll a moment longer out of harm\'s way.'},
+ {id:'oilskin',name:'Saltmere Oilskin',have:s=>(s.armours||[]).includes('oilskin'),desc:'A long oiled sailor\'s coat from the Drowned Strand. You swim faster in it.'},
+ {id:'brigandine',name:'Dawnguard Brigandine',have:s=>(s.armours||[]).includes('brigandine'),desc:'A riveted leather coat from the Dawnguard camp, steel plates sewn inside.'},
+ {id:'penitent',name:"Penitent's Mail",have:s=>(s.armours||[]).includes('penitent'),desc:'Fine mail from the glacier cellars, cold as the ice it came from. The freezing wind bites less.'},
+ {id:'bellward',name:'Bellwarden Plate',have:s=>(s.armours||[]).includes('bellward'),desc:'Steel plate with bell-bronze trim, the kind the Bell-Knights wore. Pell will not say where he got it.'},
+ {id:'loyalist',name:'Loyalist Plate',have:s=>(s.armours||[]).includes('loyalist'),desc:'Blackened plate edged in gold, from the castle\'s last defenders.'},
  {id:'draught',name:'Ember Draught',have:s=>true,desc:'A measure of shrine-fire, carried in a clay flask. Drinking it mends the body. The shrines refill them when you rest.'},
  {id:'fragment',name:'Ember Fragment',have:s=>Object.keys(s.items).some(k=>k.startsWith('frag')),desc:'A sliver of old fire, warm as a heartbeat. Each one found adds an Ember Draught.'},
  {id:'ascent',name:'Ember of Ascent',have:s=>s.hasDJ,desc:'Taken back from the Shepherd. Your legs remember a lightness you never learned.\nDouble jump.'},
@@ -193,9 +204,9 @@ const ARMS=[
  {id:'satchel',name:"Smuggler's Satchel",have:s=>!!s.bosses.twins,desc:'Oiled leather, full of sealed letters with a horned crown on the wax. You have not opened them.'},
  {id:'ore',name:'Cinder Ore',have:s=>s.ore>0||Object.values(s.wlv||{}).some(Boolean),desc:'Dark ore, warm to the touch. Every guardian leaves a piece of it behind; more lies hidden.\nReinforce a weapon with it at a shrine.'}];
 // Inventory sections: what each ARMS entry is filed under
-const INV_CAT={sword:'Weapons',greatsword:'Weapons',spear:'Weapons',daggers:'Weapons',scythe:'Weapons',fists:'Weapons',shield:'Weapons',bow:'Tools',hook:'Tools',breath:'Embers',grip:'Tools',rime:'Embers',ascent:'Embers',shadow:'Embers',
+const INV_CAT={tunic:'Armour',ashcloth:'Armour',oilskin:'Armour',brigandine:'Armour',penitent:'Armour',bellward:'Armour',loyalist:'Armour',sword:'Weapons',greatsword:'Weapons',spear:'Weapons',daggers:'Weapons',scythe:'Weapons',fists:'Weapons',shield:'Weapons',bow:'Tools',hook:'Tools',breath:'Embers',grip:'Tools',rime:'Embers',ascent:'Embers',shadow:'Embers',
  oathember:'Keepsakes',lantern:'Keepsakes',pearl:'Keepsakes',satchel:'Keepsakes',draught:'Supplies',fragment:'Supplies',ore:'Supplies'};
-const INV_ORDER=['Weapons','Tools','Embers','Keepsakes','Supplies'];
+const INV_ORDER=['Weapons','Armour','Tools','Embers','Keepsakes','Supplies'];
 // Pell's wares. 'st' is the story stage (bosses of note beaten) at which he has it; each is sold once.
 const SHOP=[
  {id:'vessel',name:'Ember Vessel',desc:'+1 Ember Draught (healing charge)',cost:320,st:0},
@@ -204,6 +215,7 @@ const SHOP=[
  {id:'whet',name:'Dawnsteel Whetstone',desc:'+12% damage with all weapons',cost:520,st:0},
  {id:'ore1',name:'Cinder Ore',desc:'Reinforces a weapon at a shrine',cost:700,st:1,ore:1},
  {id:'vessel2',name:'Grey Vessel',desc:'+1 Ember Draught',cost:1500,st:2},
+ {id:'bellward',name:'Bellwarden Plate',desc:'Heavy armour: much less damage, slower rolls',cost:2400,st:2,armour:'bellward'},
  {id:'charm2',name:'Saltmere Charm',desc:'+20 max stamina',cost:1300,st:2},
  {id:'ore2',name:'Cinder Ore',desc:'Reinforces a weapon at a shrine',cost:1100,st:2,ore:1},
  {id:'whet2',name:'Tidewrought Whetstone',desc:'+8% damage with all weapons',cost:2600,st:4},
@@ -568,6 +580,7 @@ const ACH=[
  {id:'ARTS_ALL',name:'Every Ember Art',desc:'Learn all twelve Ember Arts.',cat:'explore'},
  {id:'PARRY_50',name:'Steady Hand',desc:'Parry 50 attacks.',cat:'combat'},
  {id:'FLAWLESS',name:'Untouched',desc:'Defeat a guardian without being hit.',cat:'combat'},
+ {id:'ARMOUR_ALL',name:'Dressed for the Road',desc:'Find every set of armour.',cat:'explore'},
  {id:'HEROIC_FIRST',name:'Echo of Valour',desc:'Defeat a Heroic echo at a shrine.',cat:'combat'},
  {id:'HEROIC_ALL',name:'Every Fire Remembered',desc:'Defeat the Heroic echo of every guardian.',cat:'combat'},
  {id:'NO_DRAUGHT',name:'Ember Enough',desc:'Finish the last fight without drinking an Ember Draught.',cat:'combat'},

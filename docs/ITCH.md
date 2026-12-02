@@ -55,10 +55,10 @@ Multiple Endings.
 > - 18 guardians, from a burned shepherd and a witch who sings lullabies to a drowned admiral and a white widow in a
 >   bell-tower, and what waits in the castle
 > - Committed, readable combat: light and heavy attacks, parries, rolls through danger, six weapons (longsword, greatsword,
->   spear, twin daggers, scythe and ember gauntlets), each with its own moves and skill
+>   spear, twin daggers, scythe and ember gauntlets), each with its own moves and skill, and armour from light to heavy
 > - Double jump, shadow dash, grapple, swim, climb: old paths open as your power returns
 > - Mercy shapes the story: three endings, then New Game+
-> - A talent tree and twelve Ember Arts to learn, weapon reinforcement, 83 pieces of lore and 41 achievements
+> - A talent tree and twelve Ember Arts to learn, weapon reinforcement, 83 pieces of lore and 42 achievements
 > - Heroic rematches: once a chapter is done, wake its guardians again at any shrine, fiercer than before
 > - Original soundtrack and art, all made in code
 > - Keyboard and mouse, any controller, or touch

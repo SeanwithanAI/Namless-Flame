@@ -23,8 +23,8 @@ Read this, `CLAUDE.md` and `docs/DESIGN.md` before changing anything.
 - Combat is "committed but fair": wind-ups commit; recovery, rolls and light hits can be cancelled.
   Light attack (J), heavy attack (H/C, pad Y), rising slash (up + light), plunge (heavy in the air).
   Every unblockable attack shows the red "!" warning; every enemy wind-up has a sound.
-- The player has no helmet and no armour: ash-white hair with a blue sheen (canon: Varek's hair was dark;
-  death left it ash-white). Gear that changes the look, adds protection and slows by weight is planned.
+- The player has no helmet: ash-white hair with a blue sheen (canon: Varek's hair was dark; death left it ash-white).
+  Armour (v0.10) changes the look, adds protection and slows by weight; it never covers the hair or the scarf.
 - Talent points come from **Ember Sigils** hidden in the map (7 in Chapter I), not from levels or bosses.
   Talents reset for free at any shrine.
 - Pause holds only settings; Map, Talents and Journal are tabs of one field menu (Q/E, LB/RB).
@@ -157,6 +157,14 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
   - *Forgehands* (ember gauntlets; Pell sells them for 900 Ash after Chapter I): five blows ending in an uppercut, a bursting
     heavy (`boom`), a plunge that sends shockwaves (`plunge.quake`); skill *Ember Burst*.
   `WEAPONS_ALL` now needs all six. `tools/playtest.js` checks every weapon's moves land.
+- **Armour with weight classes** (`ARMOUR`/`WEIGHT` in 30_entities.js, looks in `ARMOUR_LOOK` in 20_art.js, worn from the
+  Inventory's new Armour section; `s.armour`, `s.armours`). Light keeps rolls quick, medium rolls 8% shorter for +3 stamina,
+  heavy rolls 20% shorter for +6 stamina, runs 8% slower and regains stamina 14% slower, but is knocked back and stunned far
+  less. Protection takes 6–28% off damage. No helmets: the scarf and ash-white hair always show.
+  Traveller's Tunic (start), Ashcloth Wraps (light, longer roll i-frames; Undercroft), Dawnguard Brigandine (medium; the
+  Dawnguard Camp), Saltmere Oilskin (light, faster swimming; Drowned Strand), Penitent's Mail (medium, the freezing wind
+  bites less; Glacier Cellars), Bellwarden Plate (heavy; Pell, 2400 Ash in Chapter II), Loyalist Plate (heavy; Outer Bailey).
+  Achievement `ARMOUR_ALL`. The boss balance numbers above were measured in the tunic.
 - Achievement checks can no longer stop the game on a save missing a newer field.
 
 ## Controls (v0.6)
@@ -181,6 +189,6 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
    - Player attacks with long crescent smears, a tall vertical slash, and dash-slashes that leave a trail.
    Good homes for these: the Heroic echoes (v0.10) could each get a move of their own on top of the echo strike.
 2. More attack animation variety per weapon (dash attack, directional variants); the three v0.10 weapons have their own smears.
-3. Gear (look, protection, weight classes) and charms, as new field-menu tabs.
+3. Charms (armour with weight classes is in since v0.10).
 4. Steam pieces: Steamworks setup for the achievements (see above), store assets, Steam Deck check.
 5. Balance from the owner's hand-play (every boss is tuned to Brann's difficulty; Aldren clearly harder; see above).

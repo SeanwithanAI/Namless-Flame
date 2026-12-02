@@ -63,6 +63,13 @@ const ROOMS = null; // every room (read from the game)
   console.log('weapons', JSON.stringify(wpn));
   if (!['daggers','scythe','fists'].every(w => wpn.have.split(',').includes(w))) errs.push('weapon pickups / shop did not give the new weapons: ' + wpn.have);
   for (const w of ['sword','greatsword','spear','daggers','scythe','fists']) for (const mv of ['combo','heavy','air','skill']) if (!(wpn[w] && wpn[w][mv] > 0)) errs.push(`weapon ${w} ${mv} did no damage`);
+  // Armour: heavy plate takes less damage but rolls shorter and costs more stamina than the tunic
+  const arm = await pg.evaluate(()=>{const A=__api,G=__G,step=n=>{for(let i=0;i<n;i++){A.update(1/60);A.Input.endFrame()}},out={};
+    for(const a of['tunic','ashcloth','brigandine','loyalist']){G.ui=null;const s=A.newSave();s.armour=a;s.armours=Object.keys(A.ARMOUR);G.save=s;const r=A.ROOMS.village;A.startPlay('village',r.shrine.x+40,r.shrine.y);G.ui=null;step(20);
+      const p=G.player;p.face=1;const x0=p.x,st0=p.st;p.startRoll();step(24);const dist=Math.round(p.x-x0),cost=Math.round(st0-p.st);step(60);p.inv=0;p.state='normal';const hp0=p.hp;p.takeHit(50,p.cx+10,1,null,{unblock:true});
+      out[a]={dist,cost,dmg:Math.round(hp0-p.hp)}}return out});
+  console.log('armour', JSON.stringify(arm));
+  if (!(arm.loyalist.dmg < arm.brigandine.dmg && arm.brigandine.dmg < arm.tunic.dmg && arm.loyalist.dist < arm.tunic.dist && arm.loyalist.cost > arm.tunic.cost)) errs.push('armour weight or protection not applied');
   // Heroic echoes: from a shrine once Chapter I is done; dying costs nothing, the first win pays 2 ore
   const hero = await pg.evaluate(()=>{const A=__api,G=__G,step=n=>{for(let i=0;i<n;i++){A.update(1/60);A.Input.endFrame()}},close=()=>{for(let k=0;k<40&&G.ui;k++){A.Input.taps.Enter=true;step(4)}};
     G.ui=null;G.slot=2;const s=A.newSave();Object.assign(s,{level:25,vit:10,shards:500,hasDJ:true,hasDash:true});for(const b of['brann','ossian','gnasher','captain','sallow'])s.bosses[b]=true;s.shrine={room:'village'};G.save=s;
