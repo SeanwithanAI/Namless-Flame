@@ -27,7 +27,7 @@ const ROOMS = null; // every room (read from the game)
         if(i%15===0&&G.boss&&G.boss.active){A.Input.down={};for(const k of keys)if(Math.random()<.3){A.Input.down[k]=true;A.Input.taps[k]=true}}
         A.update(1/60);A.Input.endFrame();if(!G.boss||G.boss.kneel)break;if(i===60*20&&G.boss.active)G.boss.hp=G.boss.maxHp*.45}
       A.Input.down={};if(G.boss&&!G.boss.active){G.cine=null;G.ui=null;G.boss.active=true}   // random walking can keep the player at the gate; the fight itself is what is tested
-      if(G.boss&&!G.boss.kneel)G.boss.hurt(99999,1,{});let picked=false;
+      if(G.boss&&!G.boss.kneel){G.boss.state="walk";G.boss.hurt(99999,1,{noStagger:1})}let picked=false;   // out of any guard or parry stance first, or the finishing blow is blocked
       for(let i=0;i<60*20;i++){if(G.ui){if(G.ui.sel!==undefined&&!picked&&G.ui.update.toString().includes('menu.up')&&choice==='spare'){G.ui.sel=1;picked=true}A.Input.taps.Enter=true}A.update(1/60);A.Input.endFrame();if(!G.ui&&!G.boss&&i>100)break}
       return {mercy:G.save.mercy[bid],err:window.__err||null}}, [bid, choice]);
     console.log(bid, JSON.stringify(res));

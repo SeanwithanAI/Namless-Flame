@@ -15,7 +15,7 @@ const BOSSDEF={
  kerrin:{name:'ABBOT KERRIN',title:'The Frozen Penitent',w:22,h:52,hp:7600,shards:1500,dm:5.0},
  stag:{name:'THE RIMEHART STAG',title:'Who Followed the Hunt Home',w:60,h:46,hp:8000,shards:1600,dm:5.4},
  isolde:{name:'LADY ISOLDE',title:'The White Widow',w:18,h:46,hp:6700,shards:2000,dm:4.6,phases:3},
- hroth:{name:'HROTH',title:'The Frost-Giant',w:44,h:84,hp:9800,shards:1700,dm:7.0},
+ hroth:{name:'HROTH',title:'The Frost-Giant',w:44,h:84,hp:9000,shards:1700,dm:7.0},
  sentinel:{name:'THE HOLLOW SENTINEL',title:'Keeper of the Reliquary',w:22,h:54,hp:5300,shards:1700,dm:3.9}
 };
 class Boss{
