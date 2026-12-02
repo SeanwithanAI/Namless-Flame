@@ -23,7 +23,7 @@ const URL = 'file://' + path.resolve(__dirname, '../desktop/app/index.html');
     fresh(); P().takeHit(10, P().cx + 10); step(3); tap('KeyK'); const h = until(() => P().state === 'roll', 60); R['hit -> roll out'] = h === null ? null : h + 4;
     fresh(); tap('KeyK'); step(2); const x0 = P().x; G.slowT = 0.2; step(6); R['roll px in 6 slow-mo frames'] = Math.round(Math.abs(P().x - x0));
     // roll one way, then hold the other way and attack: how soon does a hit come out facing back?
-    fresh(); press('KeyD'); tap('KeyK'); step(4); rel('KeyD'); press('KeyA'); tap('KeyJ'); R['roll right -> hit facing left'] = until(() => P().state === 'attack' && P().face === -1) + 6;
+    fresh(); press('KeyD'); tap('KeyK'); step(4); rel('KeyD'); press('KeyA'); tap('KeyJ'); const rh = until(() => P().state === 'attack' && P().face === -1); R['roll right -> hit facing left'] = rh === null ? 'never' : rh + 6;
     R['  ...drift the old way during that hit (px)'] = Math.round(Math.max(0, (() => { const x0 = P().x; step(10); return P().x - x0 })())); rel('KeyA');
     fresh(); press('KeyD'); tap('KeyK'); step(8); rel('KeyD'); press('KeyA'); R['roll right, hold left -> facing left'] = until(() => P().state === 'normal' && P().face === -1) + 9; rel('KeyA');
     return R;

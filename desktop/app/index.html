@@ -50,13 +50,17 @@ function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(SET))}ca
 
 // ---------- Display ----------
 let lc=null,lg=null,VIG=null;
+// The game's version, shown on the title screen. Keep in step with desktop/package.json and android/app/build.gradle.
+const VERSION='0.9.0';
+// Phones and tablets: 'Auto' render quality stops at 4x, since their screens are dense and their GPUs share power with the rest
+const MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer: coarse)').matches);
 function resize(){
  let ar;if(SET.aspect==='auto')ar=innerWidth/Math.max(1,innerHeight);else ar={'16:9':16/9,'16:10':16/10,'21:9':64/27,'32:9':32/9}[SET.aspect]||16/9;
  ar=clamp(ar,4/3,32/9);VH=ZOOMS[SET.zoom]||200;VW=Math.round(VH*ar/2)*2;UW=Math.round(UH*VW/VH);
  if(typeof SKY==='object')for(const k in SKY)delete SKY[k];
  const dpr=window.devicePixelRatio||1,aw=innerWidth*dpr,ah=innerHeight*dpr;let k;
  if(SET.scaling==='pixel'){const f=Math.max(1,Math.floor(Math.min(aw/VW,ah/VH)));RS=SET.rscale==='auto'?f:Math.min(f,+SET.rscale);k=f/dpr;cv.style.imageRendering='pixelated'}
- else{RS=SET.rscale==='auto'?clamp(Math.ceil(Math.min(aw/VW,ah/VH)),1,8):+SET.rscale;k=Math.min(innerWidth/VW,innerHeight/VH);cv.style.imageRendering='auto'}
+ else{RS=SET.rscale==='auto'?clamp(Math.ceil(Math.min(aw/VW,ah/VH)),1,MOBILE?4:8):+SET.rscale;k=Math.min(innerWidth/VW,innerHeight/VH);cv.style.imageRendering='auto'}
  cv.width=VW*RS;cv.height=VH*RS;ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
  cv.style.width=Math.floor(VW*k)+'px';cv.style.height=Math.floor(VH*k)+'px';
  lc=document.createElement('canvas');lc.width=VW;lc.height=VH;lg=lc.getContext('2d');VIG=null;
@@ -2173,8 +2177,10 @@ function drawLighting(lights,dark,cx,cy){
  ctx.globalCompositeOperation='source-over'}
 
 // ---------- Sprite compositor: draws a character at 2x detail, then outlines it ----------
+const SCREEN_CTX=cv.getContext('2d');   // sprites off camera are skipped only when drawing to the screen (tools draw elsewhere)
 const SPR_R=2,SC=mkCanvas(560,360),scx=SC.getContext('2d'),SC2=mkCanvas(560,360),scx2=SC2.getContext('2d'),SC3=mkCanvas(560,360),scx3=SC3.getContext('2d');
 function sprite(ex,ey,bw,bh,fn,o={}){const W=bw*SPR_R,H=bh*SPR_R,ax=bw/2,ay=bh-(o.foot??6);
+ if(G.cull&&ctx===SCREEN_CTX){const c=G.cull,x0=ex-ax,y0=ey-ay;if(x0+bw<c.x||x0>c.x2||y0+bh<c.y||y0>c.y2)return}   // off camera: skip it
  scx.setTransform(1,0,0,1,0,0);scx.clearRect(0,0,W,H);scx.setTransform(SPR_R,0,0,SPR_R,(ax-ex)*SPR_R,(ay-ey)*SPR_R);
  const prev=ctx;ctx=scx;try{fn()}finally{ctx=prev}
  // Lighting pass: a pale rim on every upward-facing edge and a little shade toward the feet give the flat shapes volume.
@@ -2182,11 +2188,13 @@ function sprite(ex,ey,bw,bh,fn,o={}){const W=bw*SPR_R,H=bh*SPR_R,ax=bw/2,ay=bh-(
   scx3.globalCompositeOperation='destination-out';scx3.drawImage(SC,0,0,W,H,0,2,W,H);scx3.globalCompositeOperation='source-over';
   scx.globalCompositeOperation='source-atop';scx.globalAlpha=o.rimA??.42;scx.drawImage(SC3,0,0,W,H,0,0,W,H);scx.globalAlpha=1;
   const sg=scx.createLinearGradient(0,H*.35,0,H);sg.addColorStop(0,'rgba(8,4,14,0)');sg.addColorStop(1,'rgba(8,4,14,.24)');scx.fillStyle=sg;scx.fillRect(0,0,W,H);scx.globalCompositeOperation='source-over'}
- scx2.globalCompositeOperation='copy';scx2.drawImage(SC,0,0,W,H,0,0,W,H);scx2.globalCompositeOperation='source-in';scx2.fillStyle=o.ol||'#07050a';scx2.fillRect(0,0,W,H);scx2.globalCompositeOperation='source-over';
+ // the outline: the silhouette shifted one world pixel each way, built small here so the screen gets two draws, not five
+ scx2.setTransform(1,0,0,1,0,0);scx2.globalCompositeOperation='source-over';scx2.clearRect(0,0,W+SPR_R,H+SPR_R);
+ for(const [ox,oy] of [[-1,0],[1,0],[0,-1],[0,1]])scx2.drawImage(SC,0,0,W,H,ox*SPR_R,oy*SPR_R,W,H);
+ scx2.globalCompositeOperation='source-in';scx2.fillStyle=o.ol||'#07050a';scx2.fillRect(0,0,W,H);scx2.globalCompositeOperation='source-over';
  const dx=ex-ax,dy=ey-ay,a=o.alpha??1;ctx.globalAlpha=a;
- for(const [ox,oy] of [[-1,0],[1,0],[0,-1],[0,1]])ctx.drawImage(SC2,0,0,W,H,dx+ox,dy+oy,bw,bh);
- ctx.drawImage(SC,0,0,W,H,dx,dy,bw,bh);
- if(o.flash&&SET.flash!==false){scx2.globalCompositeOperation='source-in';scx2.fillStyle=o.flashC||'#fff6e8';scx2.fillRect(0,0,W,H);scx2.globalCompositeOperation='source-over';ctx.globalAlpha=a*.85;ctx.drawImage(SC2,0,0,W,H,dx,dy,bw,bh)}
+ ctx.drawImage(SC2,0,0,W,H,dx,dy,bw,bh);ctx.drawImage(SC,0,0,W,H,dx,dy,bw,bh);
+ if(o.flash&&SET.flash!==false){scx2.globalCompositeOperation='copy';scx2.drawImage(SC,0,0,W,H,0,0,W,H);scx2.globalCompositeOperation='source-in';scx2.fillStyle=o.flashC||'#fff6e8';scx2.fillRect(0,0,W,H);scx2.globalCompositeOperation='source-over';ctx.globalAlpha=a*.85;ctx.drawImage(SC2,0,0,W,H,dx,dy,bw,bh)}
  ctx.globalAlpha=1}
 function seg(x,y,a,len,w,col){ctx.save();ctx.translate(x,y);ctx.rotate(-a);ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(-w/2,-w*.3,w,len+w*.6,w*.45);ctx.fill();ctx.restore();return[x+Math.sin(a)*len,y+Math.cos(a)*len]}
 function poly(pts,col){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)ctx.lineTo(pts[i],pts[i+1]);ctx.closePath();ctx.fill()}
@@ -2776,7 +2784,9 @@ class Player{
   else if(st==='block')this.blockUpd(dt,mx);
   else if(st==='attack')this.attackUpd(dt,mx);
   else if(st==='roll'){const k=this.t/ROLL_T;this.vx=this.face*ROLL_V*(1-k*k*.6);if(Math.random()<.5)Parts.add(this.cx-this.face*4,this.by,{c:'#6a5a4a',life:.3,vy:-12,vx:-this.face*30});
-   if(this.t>=ROLL_T){this.state='normal';const mx=(I.held.right?1:0)-(I.held.left?1:0);if(mx&&mx!==this.face){this.face=mx;this.vx=mx*RUN*.5}else this.vx=this.face*RUN*.7}   // holding the other way: come out of the roll already turnedelse if(this.t>ROLL_ATK&&Input.buf.attack>0&&this.canAct()){I.take('attack');this.startAttack(false)}else if(this.t>ROLL_ATK&&Input.buf.heavy>0&&this.canAct()){I.take('heavy');this.startHeavy()}
+   if(this.t>=ROLL_T){this.state='normal';const mx=(I.held.right?1:0)-(I.held.left?1:0);if(mx&&mx!==this.face){this.face=mx;this.vx=mx*RUN*.5}else this.vx=this.face*RUN*.7}   /* holding the other way: come out of the roll already turned */
+   else if(this.t>ROLL_ATK&&(Input.buf.attack>0||Input.buf.heavy>0)&&this.canAct()){const mx=(I.held.right?1:0)-(I.held.left?1:0);if(mx)this.face=mx;   /* a roll cancels into a hit facing the way you hold */
+    if(Input.buf.attack>0){I.take('attack');this.startAttack(false)}else{I.take('heavy');this.startHeavy()}}
    else if(this.t>ROLL_ACT&&this.onGround){if(Input.buf.dodge>0&&this.canAct()){I.take('dodge');this.startRoll()}else if(Input.buf.block>0){I.take('block');this.toBlock()}else if(Input.buf.jump>0)this.state='normal'}}
   else if(st==='dash'){this.vx=this.face*430;this.vy=0;Parts.add(this.cx,this.cy+rand(-8,8),{c:pick(['#6a2a8a','#2a0e3a','#b070ff']),life:.3,s:2,vx:-this.face*30});
    if(this.t>=0.17){this.state='normal';this.vx=this.face*RUN}}
@@ -4954,13 +4964,15 @@ function drawTufts(r,t,cx){if(!r.tufts||!r.tufts.length)return;const P=AREAS[r.a
 // Map and Pause sit top right. In menus, cutscenes and on the title a tap works like a mouse click, and a Back
 // button appears top left (the Android back button does the same).
 const TOUCH={on:false,act:{},pad:null};
-function touchButtons(){const s=G.save||{},B=[],b=(a,x,y,r,l)=>B.push({a,x,y,r,l});
- b('jump',UW-80,UH-90,46,'JUMP');b('attack',UW-190,UH-78,42,'ATK');b('dodge',UW-110,UH-200,34,'ROLL');b('heavy',UW-285,UH-100,32,'HVY');
- b('block',UW-215,UH-185,30,'BLOCK');b('skill',UW-42,UH-210,26,'SKILL');b('heal',UW-290,UH-190,28,'HEAL');
- if(s.hasBow)b('bow',UW-200,UH-270,22,'BOW');if(s.hasGrapple)b('grapple',UW-130,UH-290,22,'HOOK');
- const ctxL=G.boss&&G.boss.lowerOK?'LOWER':G.near?(G.near.kind==='shrine'?'REST':G.near.kind==='npc'?'TALK':'READ'):null;if(ctxL)b('interact',UW-50,UH-300,28,ctxL);
- b('map',UW-120,34,22,'MAP');b('pause',UW-50,34,22,'II');return B}
-const TPAD={x:140,r:78,get y(){return UH-150}};
+// on narrow screens (4:3 tablets) the cluster shrinks so it never covers more than the right-hand side
+const touchScale=()=>clamp(UW/960,.74,1);
+function touchButtons(){const s=G.save||{},B=[],k=touchScale(),b=(a,dx,dy,r,l)=>B.push({a,x:UW-dx*k,y:UH-dy*k,r:r*k,l});
+ b('jump',80,90,46,'JUMP');b('attack',190,78,42,'ATK');b('dodge',110,200,34,'ROLL');b('heavy',285,100,32,'HVY');
+ b('block',215,185,30,'BLOCK');b('skill',42,210,26,'SKILL');b('heal',290,190,28,'HEAL');
+ if(s.hasBow)b('bow',200,270,22,'BOW');if(s.hasGrapple)b('grapple',130,290,22,'HOOK');
+ const ctxL=G.boss&&G.boss.lowerOK?'LOWER':G.near?(G.near.kind==='shrine'?'REST':G.near.kind==='npc'?'TALK':'READ'):null;if(ctxL)b('interact',50,300,28,ctxL);
+ B.push({a:'map',x:UW-120,y:34,r:22,l:'MAP'},{a:'pause',x:UW-50,y:34,r:22,l:'II'});return B}
+const TPAD={get x(){return 40+100*touchScale()},get r(){return 78*touchScale()},get y(){return UH-150*touchScale()}};
 function touchMenuMode(){return G.state!=='play'||!!G.ui||!!G.cine||!G.player||G.player.dead}
 // rebuild Input.touch from every finger still down
 function touchApply(){const T={};for(const id in TOUCH.act){const c=TOUCH.act[id];if(c.a)T[c.a]=true;else if(c.pad){const dx=c.x-TPAD.x,dy=c.y-TPAD.y;
@@ -4969,7 +4981,7 @@ function touchStart(e){e.preventDefault();Snd.init();TOUCH.on=true;const pad=Inp
  for(const t of e.changedTouches){const[x,y]=toUI(t);
   if(touchMenuMode()||pad){if(!touchMenuMode())continue;   // with a controller, the screen only works as a pointer in menus
    Input.mouse.x=x;Input.mouse.y=y;Input.mouseActive=true;Input.mouse.moved=true;
-   if(x<120&&y<70&&G.ui){Input.taps.Escape=true;continue}   // the Back button
+   if(x<70&&y<70&&G.ui){Input.taps.Escape=true;continue}   // the Back button
    Input.mouse.click=true;continue}
   let hitB=null;for(const b of touchButtons())if(Math.hypot(x-b.x,y-b.y)<b.r*1.2){hitB=b;break}
   if(hitB){TOUCH.act[t.identifier]={a:hitB.a,x,y};Input.touchTap[hitB.a]=true}
@@ -4990,14 +5002,14 @@ window.__androidResume=()=>{try{if(Snd.ac)Snd.ac.resume()}catch(e){}};
 function drawTouch(){if(!TOUCH.on||Input.padConnected)return;   // hidden while a controller is connected
 ctx.save();uiT();
  const ring=(x,y,r,on)=>{ctx.fillStyle=on?'rgba(255,190,110,.32)':'rgba(10,6,8,.34)';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=on?'rgba(255,224,170,.8)':'rgba(232,200,150,.45)';ctx.stroke()};
- if(touchMenuMode()){if(G.ui){ring(52,36,24,false);ctx.restore();txt('BACK',52,36,{align:'center',base:'middle',size:14,c:'#e8dcc8'});return}ctx.restore();return}
+ if(touchMenuMode()){if(G.ui){ring(34,34,22,false);ctx.restore();txt('BACK',34,34,{align:'center',base:'middle',size:12,c:'#e8dcc8'});return}ctx.restore();return}
  // d-pad
  const px=TPAD.x,py=TPAD.y,pc=Object.values(TOUCH.act).find(c=>c.pad);ring(px,py,TPAD.r,false);
  ctx.fillStyle='rgba(232,200,150,.55)';for(const [dx,dy,a] of [[-1,0,'left'],[1,0,'right'],[0,-1,'up'],[0,1,'down']]){const on=Input.touch[a];ctx.fillStyle=on?'rgba(255,224,170,.9)':'rgba(232,200,150,.5)';
   ctx.beginPath();const cx=px+dx*TPAD.r*.68,cy=py+dy*TPAD.r*.68;ctx.moveTo(cx+dx*10,cy+dy*10);ctx.lineTo(cx-dy*10-dx*4,cy+dx*10-dy*4);ctx.lineTo(cx+dy*10-dx*4,cy-dx*10-dy*4);ctx.fill()}
  if(pc){const dx=pc.x-px,dy=pc.y-py,d=Math.hypot(dx,dy),m=Math.min(1,46/(d||1));ring(px+dx*m,py+dy*m,22,true)}
  const B=touchButtons();for(const b of B)ring(b.x,b.y,b.r,!!Input.touch[b.a]);ctx.restore();
- for(const b of B)txt(b.l,b.x,b.y,{align:'center',base:'middle',size:b.r>40?18:b.r>27?15:12,c:Input.touch[b.a]?'#fff4e0':'#e8dcc8',w:b.r>40?700:400})}
+ for(const b of B)txt(b.l,b.x,b.y,{align:'center',base:'middle',size:b.r>36?18:b.r>24?15:12,c:Input.touch[b.a]?'#fff4e0':'#e8dcc8',w:b.r>36?700:400})}
 // how {action} prompts look with touch: the d-pad, or the button's own label
 function touchGlyphW(a,H){if(['left','right','up','down'].includes(a))return H;const b=touchButtons().find(x=>x.a===a);return Math.max(H,textW(b?b.l:a.toUpperCase(),12)+12)}
 function touchGlyph(a,x,cy,H){ctx.save();uiT();
@@ -5359,7 +5371,7 @@ function FieldMenu(){const m={tab:G.fieldTab||0,kid:null,
   FIELD_TABS.forEach(([name],i)=>{const tx=bx+i*tw,on=i===this.tab;hit(tx+8,34,tw-16,38,{ftab:i});txt(name,tx+tw/2,62,{size:fs,align:'center',w:700,c:on?'#ffcf8a':'#6e6052'});
    if(on){uiRect(tx+36,72,tw-72,2,'#e8a860');uiRect(tx+tw/2-3,70,6,6,'#e8a860')}});
   const [L,Rt]=Input.usedPad?({ps:['L1','R1'],nin:['L','R']}[Input.padType]||['LB','RB']):['Q','E'];
-  txt('◀ '+L,bx-10,62,{align:'right',c:'#8a7a6a'});txt(Rt+' ▶',bx+n*tw+10,62,{c:'#8a7a6a'});
+  if(!(Input.usedTouch&&!Input.usedPad)){txt('◀ '+L,bx-10,62,{align:'right',c:'#8a7a6a'});txt(Rt+' ▶',bx+n*tw+10,62,{c:'#8a7a6a'})}   // with touch, tap the tabs
   this.kid.draw()}};
  m.set(m.tab);return m}
 
@@ -5542,9 +5554,9 @@ const Title={sel:0,started:false,t:0,pre:0,
   const v=ctx.createRadialGradient(A.W/2,A.H/2,A.H*.3,A.W/2,A.H/2,A.W*.7);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.6)');ctx.fillStyle=v;ctx.fillRect(0,0,A.W,A.H);
   const a=Math.min(1,t/1.5),L=Math.max(40,UW*.05);txt('THE NAMELESS',L,96,{size:60,w:900,c:'#f0d0a0',shc:'#2a0a04',a});txt('FLAME',L,160,{size:60,w:900,c:'#f0d0a0',shc:'#2a0a04',a});
   txt('What does the ash remember?',L+4,200,{c:'#c88a5a',a:a*.9});
-  if(!this.started){if(Math.floor(t*2)%2)txt('Press any key or button',L+4,300,{c:'#eadfcf'})}
+  if(!this.started){if(Math.floor(t*2)%2)txt(MOBILE?'Tap to start':'Press any key or button',L+4,300,{c:'#eadfcf'})}
   else this.items().forEach((it,i)=>{const s=i===this.sel,yy=266+i*34;hit(L-10,yy-24,300,30,i);txt((s?'◆ ':'')+it.l,L+4,yy,{size:22,c:s?'#ffcf8a':'#b8a090'})});
-  txt('F11 / Alt+Enter: fullscreen',UW-20,UH-14,{align:'right',c:'#5a4a3a'})}};
+  txt('v'+VERSION,20,UH-14,{c:'#5a4a3a'});if(!MOBILE)txt('F11 / Alt+Enter: fullscreen',UW-20,UH-14,{align:'right',c:'#5a4a3a'})}};
 // ---------- Update ----------
 function ambient(dt){const r=G.room,A=AREAS[r.area],cx=G.cam.x,cy=G.cam.y;const k=A.parts;if(Math.random()>dt*26*(VW/480))return;
  if(k==='embers'&&Math.random()<.25)Parts.add(cx+rand(0,VW+60),cy-4,{c:pick(['#7a1420','#b0262c']),vx:rand(-22,-6),vy:rand(12,24),life:rand(6,10),s:2});
@@ -5611,12 +5623,12 @@ function withInterp(a,fn){const L=[G.player,...G.enemies];if(G.boss)L.push(G.bos
  try{fn()}finally{L.forEach((e,i)=>{e.x=saved[i][0];e.y=saved[i][1]})}}
 function draw(alpha){HITS=[];ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.imageSmoothingEnabled=false;ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
  if(G.state==='title'){Title.draw();if(G.ui)G.ui.draw();overlayFade();drawTouch();drawAchPop();drawFps();return}
- withInterp(alpha,()=>drawWorld(alpha));
+ withInterp(alpha,()=>drawWorld(alpha));G.cull=null;
  if(G.bars>0){vT();const h=Math.round(VH*.12*G.bars*G.bars*(3-2*G.bars));ctx.fillStyle='#000';ctx.fillRect(0,0,VW,h);ctx.fillRect(0,VH-h,VW,h)}
  if(!G.cine)drawHUD();else drawCard();if(G.ui)G.ui.draw();overlayFade();drawTouch();drawAchPop();drawFps()}
 function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  const sh=G.shake>.3?G.shake:0,camx=lerp(G.cam._x,G.cam.x,alpha),camy=lerp(G.cam._y,G.cam.y,alpha);
- const cx=camx+(sh?rand(-sh,sh)*.6:0),cy=camy+(sh?rand(-sh,sh)*.6:0);
+ const cx=camx+(sh?rand(-sh,sh)*.6:0),cy=camy+(sh?rand(-sh,sh)*.6:0);G.cull={x:cx-24,y:cy-24,x2:cx+VW+24,y2:cy+VH+24};
  vT();drawSky(r.area);drawBG(r.area,cx,cy,r);
  if(r.area==='tower'){ctx.strokeStyle='rgba(170,190,235,.28)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<90;i++){const x=(hash2(i,1)*VW*1.3+t*120-cx*.3)%(VW*1.3)-VW*.15,y=(hash2(i,2)*VH+t*(380+hash2(i,3)*120))%(VH+30)-20;ctx.moveTo(x,y);ctx.lineTo(x-3,y+9)}ctx.stroke();
   if(G.lightning>0){ctx.fillStyle=`rgba(220,230,255,${G.lightning*.5})`;ctx.fillRect(0,0,VW,VH)}}
@@ -5678,7 +5690,7 @@ function drawHUD(){const s=G.save,p=G.player,t=G.time;
   if(G.weaponPop>0){const a=Math.min(1,G.weaponPop*2,(1.6-G.weaponPop)*6),nx=s.hasBow?214:146;txt(WEAPONS[s.weapon].name,nx+(1-a)*-8,by+30,{size:18,c:'#ffcf8a',a})}
   const sy=TOUCH.on?92:UH-38;ctx.save();uiT();ctx.translate(UW-150,sy);ctx.fillStyle='#ffd080';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,0);ctx.lineTo(0,10);ctx.lineTo(-7,0);ctx.fill();ctx.fillStyle='#fff0c0';ctx.fillRect(-2,-5,3,4);ctx.restore();
   txt(`${s.shards}`,UW-132,sy+12,{size:24,c:'#ffe0b0'});if(G.shardPop)txt(`+${G.shardPop.n}`,UW-24,sy-22,{align:'right',c:'#ffb45e',a:Math.max(0,1-G.shardPop.t/2)})}
- const b=G.boss;if(b&&b.active&&!b.kneel&&!b.dead){const bw=TOUCH.on?Math.min(620,UW-566):Math.min(620,UW-420),bx=TOUCH.on?236:UW/2-bw/2,by=UH-40;txt(b.D.name+(b.D.title?'  ·  '+b.D.title:''),bx,by-12,{c:'#e8d0b0'});ornateBar(bx,by,bw,10,b.hp/b.maxHp,'#a8202a','#d84a4a',b.hpGhost/b.maxHp);
+ const b=G.boss;if(b&&b.active&&!b.kneel&&!b.dead){const tc=TOUCH.on&&!Input.padConnected,bw=tc?Math.min(620,UW-400):Math.min(620,UW-420),bx=tc?Math.max(230,UW/2-bw/2):UW/2-bw/2,by=tc?140:UH-40;   /* with touch controls it sits at the top, clear of the thumbs */txt(b.D.name+(b.D.title?'  ·  '+b.D.title:''),bx,by-12,{c:'#e8d0b0'});ornateBar(bx,by,bw,10,b.hp/b.maxHp,'#a8202a','#d84a4a',b.hpGhost/b.maxHp);
   for(const f of b.D.phases===3?[.66,.33]:[.5])uiRect(bx+bw*f-1,by-3,2,16,b.hp/b.maxHp>f?'#e8d0b0':'#5a3a30');   // phase marks
   if(b.lowerOK){const k=Math.min(1,(b.lowerT||0)/1.1),a=.75+Math.sin(G.time*5)*.25;const py=UH*.37;uiRect(UW/2-170,py-26,340,52,'rgba(0,0,0,.45)');richTxt('Hold {interact}  Lower your sword',UW/2,py-2,{align:'center',c:'#fff0c0',a,size:20});uiRect(UW/2-120,py+12,240,3,'rgba(255,255,255,.15)');uiRect(UW/2-120,py+12,240*k,3,'#fff0c0')}}
  if(G.banner){const k=G.banner.t,a=k<.6?k/.6:k>2.4?Math.max(0,1-(k-2.4)/.8):1;txt(G.banner.text,UW/2,130,{size:34,align:'center',w:700,c:'#f0d8b0',a});uiRect(UW/2-150,144,300,1,`rgba(200,144,90,${a*.7})`)}
@@ -5690,11 +5702,17 @@ function drawHUD(){const s=G.save,p=G.player,t=G.time;
 addEventListener('blur',()=>{if(G.state==='play'&&!G.ui&&G.player&&!G.player.dead)openUI(PauseMenu())});
 resize();initRooms();applyDisplay();
 let last=performance.now(),acc=0,lastDraw=0,fc=0,fT=0;
+// If the game ever keeps failing, say so plainly and offer the way back, instead of freezing.
+function drawCrash(){try{ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle='#050306';ctx.fillRect(0,0,cv.width,cv.height);
+ txt('Something went wrong.',UW/2,200,{size:28,align:'center',w:700,c:'#ffcf8a'});txt('Your progress is saved up to your last rest at a shrine.',UW/2,250,{align:'center',c:'#e0d4c4'});
+ txt('Press any key or button, or tap, to return to the title screen.',UW/2,280,{align:'center',c:'#e0d4c4'});txt(String(G.errMsg||'').slice(0,110),UW/2,350,{align:'center',size:12,c:'#6a5f58'})}catch(e){}}
+function recoverFromCrash(){G.crashed=false;G.errN=0;try{closeUI();unsealArenas();G.boss=null;G.cine=null;G.state='title';Title.started=true;Music.set('title')}catch(e){}}
 function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let n=0;
+ if(G.crashed){try{Input.update(0,false);if(ACTIONS.some(a=>Input.pressed[a])||Input.menu.ok||Input.menu.back||Input.mouse.click)recoverFromCrash();Input.endFrame()}catch(e){}drawCrash();requestAnimationFrame(frame);return}
  try{if(window.__manual)acc=0;  // the agent harness steps the game itself
   while(acc>=DT&&n<6){update(DT);Input.endFrame();acc-=DT;n++}if(n>=6)acc=0;
-  const lim=SET.fps==='vsync'?0:1000/(+SET.fps);if(!lim||now-lastDraw>=lim-1){lastDraw=now;draw(clamp(acc/DT,0,1));fc++}}
- catch(e){console.error(e);window.__err=String(e&&e.stack||e)}
+  const lim=SET.fps==='vsync'?0:1000/(+SET.fps);if(!lim||now-lastDraw>=lim-1){lastDraw=now;draw(clamp(acc/DT,0,1));fc++}G.errN=0}
+ catch(e){console.error(e);window.__err=String(e&&e.stack||e);G.errMsg=String(e&&e.message||e);G.errN=(G.errN||0)+1;if(G.errN>30&&!window.__manual)G.crashed=true}
  fT+=dt;if(fT>=1){G.fps=fc;fc=0;fT=0}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);

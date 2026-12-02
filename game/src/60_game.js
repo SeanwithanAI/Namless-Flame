@@ -351,7 +351,7 @@ function FieldMenu(){const m={tab:G.fieldTab||0,kid:null,
   FIELD_TABS.forEach(([name],i)=>{const tx=bx+i*tw,on=i===this.tab;hit(tx+8,34,tw-16,38,{ftab:i});txt(name,tx+tw/2,62,{size:fs,align:'center',w:700,c:on?'#ffcf8a':'#6e6052'});
    if(on){uiRect(tx+36,72,tw-72,2,'#e8a860');uiRect(tx+tw/2-3,70,6,6,'#e8a860')}});
   const [L,Rt]=Input.usedPad?({ps:['L1','R1'],nin:['L','R']}[Input.padType]||['LB','RB']):['Q','E'];
-  txt('◀ '+L,bx-10,62,{align:'right',c:'#8a7a6a'});txt(Rt+' ▶',bx+n*tw+10,62,{c:'#8a7a6a'});
+  if(!(Input.usedTouch&&!Input.usedPad)){txt('◀ '+L,bx-10,62,{align:'right',c:'#8a7a6a'});txt(Rt+' ▶',bx+n*tw+10,62,{c:'#8a7a6a'})}   // with touch, tap the tabs
   this.kid.draw()}};
  m.set(m.tab);return m}
 
@@ -534,9 +534,9 @@ const Title={sel:0,started:false,t:0,pre:0,
   const v=ctx.createRadialGradient(A.W/2,A.H/2,A.H*.3,A.W/2,A.H/2,A.W*.7);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.6)');ctx.fillStyle=v;ctx.fillRect(0,0,A.W,A.H);
   const a=Math.min(1,t/1.5),L=Math.max(40,UW*.05);txt('THE NAMELESS',L,96,{size:60,w:900,c:'#f0d0a0',shc:'#2a0a04',a});txt('FLAME',L,160,{size:60,w:900,c:'#f0d0a0',shc:'#2a0a04',a});
   txt('What does the ash remember?',L+4,200,{c:'#c88a5a',a:a*.9});
-  if(!this.started){if(Math.floor(t*2)%2)txt('Press any key or button',L+4,300,{c:'#eadfcf'})}
+  if(!this.started){if(Math.floor(t*2)%2)txt(MOBILE?'Tap to start':'Press any key or button',L+4,300,{c:'#eadfcf'})}
   else this.items().forEach((it,i)=>{const s=i===this.sel,yy=266+i*34;hit(L-10,yy-24,300,30,i);txt((s?'◆ ':'')+it.l,L+4,yy,{size:22,c:s?'#ffcf8a':'#b8a090'})});
-  txt('F11 / Alt+Enter: fullscreen',UW-20,UH-14,{align:'right',c:'#5a4a3a'})}};
+  txt('v'+VERSION,20,UH-14,{c:'#5a4a3a'});if(!MOBILE)txt('F11 / Alt+Enter: fullscreen',UW-20,UH-14,{align:'right',c:'#5a4a3a'})}};
 // ---------- Update ----------
 function ambient(dt){const r=G.room,A=AREAS[r.area],cx=G.cam.x,cy=G.cam.y;const k=A.parts;if(Math.random()>dt*26*(VW/480))return;
  if(k==='embers'&&Math.random()<.25)Parts.add(cx+rand(0,VW+60),cy-4,{c:pick(['#7a1420','#b0262c']),vx:rand(-22,-6),vy:rand(12,24),life:rand(6,10),s:2});
@@ -603,12 +603,12 @@ function withInterp(a,fn){const L=[G.player,...G.enemies];if(G.boss)L.push(G.bos
  try{fn()}finally{L.forEach((e,i)=>{e.x=saved[i][0];e.y=saved[i][1]})}}
 function draw(alpha){HITS=[];ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.imageSmoothingEnabled=false;ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
  if(G.state==='title'){Title.draw();if(G.ui)G.ui.draw();overlayFade();drawTouch();drawAchPop();drawFps();return}
- withInterp(alpha,()=>drawWorld(alpha));
+ withInterp(alpha,()=>drawWorld(alpha));G.cull=null;
  if(G.bars>0){vT();const h=Math.round(VH*.12*G.bars*G.bars*(3-2*G.bars));ctx.fillStyle='#000';ctx.fillRect(0,0,VW,h);ctx.fillRect(0,VH-h,VW,h)}
  if(!G.cine)drawHUD();else drawCard();if(G.ui)G.ui.draw();overlayFade();drawTouch();drawAchPop();drawFps()}
 function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  const sh=G.shake>.3?G.shake:0,camx=lerp(G.cam._x,G.cam.x,alpha),camy=lerp(G.cam._y,G.cam.y,alpha);
- const cx=camx+(sh?rand(-sh,sh)*.6:0),cy=camy+(sh?rand(-sh,sh)*.6:0);
+ const cx=camx+(sh?rand(-sh,sh)*.6:0),cy=camy+(sh?rand(-sh,sh)*.6:0);G.cull={x:cx-24,y:cy-24,x2:cx+VW+24,y2:cy+VH+24};
  vT();drawSky(r.area);drawBG(r.area,cx,cy,r);
  if(r.area==='tower'){ctx.strokeStyle='rgba(170,190,235,.28)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<90;i++){const x=(hash2(i,1)*VW*1.3+t*120-cx*.3)%(VW*1.3)-VW*.15,y=(hash2(i,2)*VH+t*(380+hash2(i,3)*120))%(VH+30)-20;ctx.moveTo(x,y);ctx.lineTo(x-3,y+9)}ctx.stroke();
   if(G.lightning>0){ctx.fillStyle=`rgba(220,230,255,${G.lightning*.5})`;ctx.fillRect(0,0,VW,VH)}}
@@ -670,7 +670,7 @@ function drawHUD(){const s=G.save,p=G.player,t=G.time;
   if(G.weaponPop>0){const a=Math.min(1,G.weaponPop*2,(1.6-G.weaponPop)*6),nx=s.hasBow?214:146;txt(WEAPONS[s.weapon].name,nx+(1-a)*-8,by+30,{size:18,c:'#ffcf8a',a})}
   const sy=TOUCH.on?92:UH-38;ctx.save();uiT();ctx.translate(UW-150,sy);ctx.fillStyle='#ffd080';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,0);ctx.lineTo(0,10);ctx.lineTo(-7,0);ctx.fill();ctx.fillStyle='#fff0c0';ctx.fillRect(-2,-5,3,4);ctx.restore();
   txt(`${s.shards}`,UW-132,sy+12,{size:24,c:'#ffe0b0'});if(G.shardPop)txt(`+${G.shardPop.n}`,UW-24,sy-22,{align:'right',c:'#ffb45e',a:Math.max(0,1-G.shardPop.t/2)})}
- const b=G.boss;if(b&&b.active&&!b.kneel&&!b.dead){const bw=TOUCH.on?Math.min(620,UW-566):Math.min(620,UW-420),bx=TOUCH.on?236:UW/2-bw/2,by=UH-40;txt(b.D.name+(b.D.title?'  ·  '+b.D.title:''),bx,by-12,{c:'#e8d0b0'});ornateBar(bx,by,bw,10,b.hp/b.maxHp,'#a8202a','#d84a4a',b.hpGhost/b.maxHp);
+ const b=G.boss;if(b&&b.active&&!b.kneel&&!b.dead){const tc=TOUCH.on&&!Input.padConnected,bw=tc?Math.min(620,UW-400):Math.min(620,UW-420),bx=tc?Math.max(230,UW/2-bw/2):UW/2-bw/2,by=tc?140:UH-40;   /* with touch controls it sits at the top, clear of the thumbs */txt(b.D.name+(b.D.title?'  ·  '+b.D.title:''),bx,by-12,{c:'#e8d0b0'});ornateBar(bx,by,bw,10,b.hp/b.maxHp,'#a8202a','#d84a4a',b.hpGhost/b.maxHp);
   for(const f of b.D.phases===3?[.66,.33]:[.5])uiRect(bx+bw*f-1,by-3,2,16,b.hp/b.maxHp>f?'#e8d0b0':'#5a3a30');   // phase marks
   if(b.lowerOK){const k=Math.min(1,(b.lowerT||0)/1.1),a=.75+Math.sin(G.time*5)*.25;const py=UH*.37;uiRect(UW/2-170,py-26,340,52,'rgba(0,0,0,.45)');richTxt('Hold {interact}  Lower your sword',UW/2,py-2,{align:'center',c:'#fff0c0',a,size:20});uiRect(UW/2-120,py+12,240,3,'rgba(255,255,255,.15)');uiRect(UW/2-120,py+12,240*k,3,'#fff0c0')}}
  if(G.banner){const k=G.banner.t,a=k<.6?k/.6:k>2.4?Math.max(0,1-(k-2.4)/.8):1;txt(G.banner.text,UW/2,130,{size:34,align:'center',w:700,c:'#f0d8b0',a});uiRect(UW/2-150,144,300,1,`rgba(200,144,90,${a*.7})`)}
@@ -682,11 +682,17 @@ function drawHUD(){const s=G.save,p=G.player,t=G.time;
 addEventListener('blur',()=>{if(G.state==='play'&&!G.ui&&G.player&&!G.player.dead)openUI(PauseMenu())});
 resize();initRooms();applyDisplay();
 let last=performance.now(),acc=0,lastDraw=0,fc=0,fT=0;
+// If the game ever keeps failing, say so plainly and offer the way back, instead of freezing.
+function drawCrash(){try{ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle='#050306';ctx.fillRect(0,0,cv.width,cv.height);
+ txt('Something went wrong.',UW/2,200,{size:28,align:'center',w:700,c:'#ffcf8a'});txt('Your progress is saved up to your last rest at a shrine.',UW/2,250,{align:'center',c:'#e0d4c4'});
+ txt('Press any key or button, or tap, to return to the title screen.',UW/2,280,{align:'center',c:'#e0d4c4'});txt(String(G.errMsg||'').slice(0,110),UW/2,350,{align:'center',size:12,c:'#6a5f58'})}catch(e){}}
+function recoverFromCrash(){G.crashed=false;G.errN=0;try{closeUI();unsealArenas();G.boss=null;G.cine=null;G.state='title';Title.started=true;Music.set('title')}catch(e){}}
 function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let n=0;
+ if(G.crashed){try{Input.update(0,false);if(ACTIONS.some(a=>Input.pressed[a])||Input.menu.ok||Input.menu.back||Input.mouse.click)recoverFromCrash();Input.endFrame()}catch(e){}drawCrash();requestAnimationFrame(frame);return}
  try{if(window.__manual)acc=0;  // the agent harness steps the game itself
   while(acc>=DT&&n<6){update(DT);Input.endFrame();acc-=DT;n++}if(n>=6)acc=0;
-  const lim=SET.fps==='vsync'?0:1000/(+SET.fps);if(!lim||now-lastDraw>=lim-1){lastDraw=now;draw(clamp(acc/DT,0,1));fc++}}
- catch(e){console.error(e);window.__err=String(e&&e.stack||e)}
+  const lim=SET.fps==='vsync'?0:1000/(+SET.fps);if(!lim||now-lastDraw>=lim-1){lastDraw=now;draw(clamp(acc/DT,0,1));fc++}G.errN=0}
+ catch(e){console.error(e);window.__err=String(e&&e.stack||e);G.errMsg=String(e&&e.message||e);G.errN=(G.errN||0)+1;if(G.errN>30&&!window.__manual)G.crashed=true}
  fT+=dt;if(fT>=1){G.fps=fc;fc=0;fT=0}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);

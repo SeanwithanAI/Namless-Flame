@@ -34,13 +34,17 @@ function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(SET))}ca
 
 // ---------- Display ----------
 let lc=null,lg=null,VIG=null;
+// The game's version, shown on the title screen. Keep in step with desktop/package.json and android/app/build.gradle.
+const VERSION='0.9.0';
+// Phones and tablets: 'Auto' render quality stops at 4x, since their screens are dense and their GPUs share power with the rest
+const MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer: coarse)').matches);
 function resize(){
  let ar;if(SET.aspect==='auto')ar=innerWidth/Math.max(1,innerHeight);else ar={'16:9':16/9,'16:10':16/10,'21:9':64/27,'32:9':32/9}[SET.aspect]||16/9;
  ar=clamp(ar,4/3,32/9);VH=ZOOMS[SET.zoom]||200;VW=Math.round(VH*ar/2)*2;UW=Math.round(UH*VW/VH);
  if(typeof SKY==='object')for(const k in SKY)delete SKY[k];
  const dpr=window.devicePixelRatio||1,aw=innerWidth*dpr,ah=innerHeight*dpr;let k;
  if(SET.scaling==='pixel'){const f=Math.max(1,Math.floor(Math.min(aw/VW,ah/VH)));RS=SET.rscale==='auto'?f:Math.min(f,+SET.rscale);k=f/dpr;cv.style.imageRendering='pixelated'}
- else{RS=SET.rscale==='auto'?clamp(Math.ceil(Math.min(aw/VW,ah/VH)),1,8):+SET.rscale;k=Math.min(innerWidth/VW,innerHeight/VH);cv.style.imageRendering='auto'}
+ else{RS=SET.rscale==='auto'?clamp(Math.ceil(Math.min(aw/VW,ah/VH)),1,MOBILE?4:8):+SET.rscale;k=Math.min(innerWidth/VW,innerHeight/VH);cv.style.imageRendering='auto'}
  cv.width=VW*RS;cv.height=VH*RS;ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
  cv.style.width=Math.floor(VW*k)+'px';cv.style.height=Math.floor(VH*k)+'px';
  lc=document.createElement('canvas');lc.width=VW;lc.height=VH;lg=lc.getContext('2d');VIG=null;

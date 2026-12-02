@@ -72,7 +72,9 @@ class Player{
   else if(st==='block')this.blockUpd(dt,mx);
   else if(st==='attack')this.attackUpd(dt,mx);
   else if(st==='roll'){const k=this.t/ROLL_T;this.vx=this.face*ROLL_V*(1-k*k*.6);if(Math.random()<.5)Parts.add(this.cx-this.face*4,this.by,{c:'#6a5a4a',life:.3,vy:-12,vx:-this.face*30});
-   if(this.t>=ROLL_T){this.state='normal';const mx=(I.held.right?1:0)-(I.held.left?1:0);if(mx&&mx!==this.face){this.face=mx;this.vx=mx*RUN*.5}else this.vx=this.face*RUN*.7}   // holding the other way: come out of the roll already turnedelse if(this.t>ROLL_ATK&&Input.buf.attack>0&&this.canAct()){I.take('attack');this.startAttack(false)}else if(this.t>ROLL_ATK&&Input.buf.heavy>0&&this.canAct()){I.take('heavy');this.startHeavy()}
+   if(this.t>=ROLL_T){this.state='normal';const mx=(I.held.right?1:0)-(I.held.left?1:0);if(mx&&mx!==this.face){this.face=mx;this.vx=mx*RUN*.5}else this.vx=this.face*RUN*.7}   /* holding the other way: come out of the roll already turned */
+   else if(this.t>ROLL_ATK&&(Input.buf.attack>0||Input.buf.heavy>0)&&this.canAct()){const mx=(I.held.right?1:0)-(I.held.left?1:0);if(mx)this.face=mx;   /* a roll cancels into a hit facing the way you hold */
+    if(Input.buf.attack>0){I.take('attack');this.startAttack(false)}else{I.take('heavy');this.startHeavy()}}
    else if(this.t>ROLL_ACT&&this.onGround){if(Input.buf.dodge>0&&this.canAct()){I.take('dodge');this.startRoll()}else if(Input.buf.block>0){I.take('block');this.toBlock()}else if(Input.buf.jump>0)this.state='normal'}}
   else if(st==='dash'){this.vx=this.face*430;this.vy=0;Parts.add(this.cx,this.cy+rand(-8,8),{c:pick(['#6a2a8a','#2a0e3a','#b070ff']),life:.3,s:2,vx:-this.face*30});
    if(this.t>=0.17){this.state='normal';this.vx=this.face*RUN}}

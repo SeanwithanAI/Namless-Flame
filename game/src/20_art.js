@@ -281,8 +281,10 @@ function drawLighting(lights,dark,cx,cy){
  ctx.globalCompositeOperation='source-over'}
 
 // ---------- Sprite compositor: draws a character at 2x detail, then outlines it ----------
+const SCREEN_CTX=cv.getContext('2d');   // sprites off camera are skipped only when drawing to the screen (tools draw elsewhere)
 const SPR_R=2,SC=mkCanvas(560,360),scx=SC.getContext('2d'),SC2=mkCanvas(560,360),scx2=SC2.getContext('2d'),SC3=mkCanvas(560,360),scx3=SC3.getContext('2d');
 function sprite(ex,ey,bw,bh,fn,o={}){const W=bw*SPR_R,H=bh*SPR_R,ax=bw/2,ay=bh-(o.foot??6);
+ if(G.cull&&ctx===SCREEN_CTX){const c=G.cull,x0=ex-ax,y0=ey-ay;if(x0+bw<c.x||x0>c.x2||y0+bh<c.y||y0>c.y2)return}   // off camera: skip it
  scx.setTransform(1,0,0,1,0,0);scx.clearRect(0,0,W,H);scx.setTransform(SPR_R,0,0,SPR_R,(ax-ex)*SPR_R,(ay-ey)*SPR_R);
  const prev=ctx;ctx=scx;try{fn()}finally{ctx=prev}
  // Lighting pass: a pale rim on every upward-facing edge and a little shade toward the feet give the flat shapes volume.
@@ -290,11 +292,13 @@ function sprite(ex,ey,bw,bh,fn,o={}){const W=bw*SPR_R,H=bh*SPR_R,ax=bw/2,ay=bh-(
   scx3.globalCompositeOperation='destination-out';scx3.drawImage(SC,0,0,W,H,0,2,W,H);scx3.globalCompositeOperation='source-over';
   scx.globalCompositeOperation='source-atop';scx.globalAlpha=o.rimA??.42;scx.drawImage(SC3,0,0,W,H,0,0,W,H);scx.globalAlpha=1;
   const sg=scx.createLinearGradient(0,H*.35,0,H);sg.addColorStop(0,'rgba(8,4,14,0)');sg.addColorStop(1,'rgba(8,4,14,.24)');scx.fillStyle=sg;scx.fillRect(0,0,W,H);scx.globalCompositeOperation='source-over'}
- scx2.globalCompositeOperation='copy';scx2.drawImage(SC,0,0,W,H,0,0,W,H);scx2.globalCompositeOperation='source-in';scx2.fillStyle=o.ol||'#07050a';scx2.fillRect(0,0,W,H);scx2.globalCompositeOperation='source-over';
+ // the outline: the silhouette shifted one world pixel each way, built small here so the screen gets two draws, not five
+ scx2.setTransform(1,0,0,1,0,0);scx2.globalCompositeOperation='source-over';scx2.clearRect(0,0,W+SPR_R,H+SPR_R);
+ for(const [ox,oy] of [[-1,0],[1,0],[0,-1],[0,1]])scx2.drawImage(SC,0,0,W,H,ox*SPR_R,oy*SPR_R,W,H);
+ scx2.globalCompositeOperation='source-in';scx2.fillStyle=o.ol||'#07050a';scx2.fillRect(0,0,W,H);scx2.globalCompositeOperation='source-over';
  const dx=ex-ax,dy=ey-ay,a=o.alpha??1;ctx.globalAlpha=a;
- for(const [ox,oy] of [[-1,0],[1,0],[0,-1],[0,1]])ctx.drawImage(SC2,0,0,W,H,dx+ox,dy+oy,bw,bh);
- ctx.drawImage(SC,0,0,W,H,dx,dy,bw,bh);
- if(o.flash&&SET.flash!==false){scx2.globalCompositeOperation='source-in';scx2.fillStyle=o.flashC||'#fff6e8';scx2.fillRect(0,0,W,H);scx2.globalCompositeOperation='source-over';ctx.globalAlpha=a*.85;ctx.drawImage(SC2,0,0,W,H,dx,dy,bw,bh)}
+ ctx.drawImage(SC2,0,0,W,H,dx,dy,bw,bh);ctx.drawImage(SC,0,0,W,H,dx,dy,bw,bh);
+ if(o.flash&&SET.flash!==false){scx2.globalCompositeOperation='copy';scx2.drawImage(SC,0,0,W,H,0,0,W,H);scx2.globalCompositeOperation='source-in';scx2.fillStyle=o.flashC||'#fff6e8';scx2.fillRect(0,0,W,H);scx2.globalCompositeOperation='source-over';ctx.globalAlpha=a*.85;ctx.drawImage(SC2,0,0,W,H,dx,dy,bw,bh)}
  ctx.globalAlpha=1}
 function seg(x,y,a,len,w,col){ctx.save();ctx.translate(x,y);ctx.rotate(-a);ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(-w/2,-w*.3,w,len+w*.6,w*.45);ctx.fill();ctx.restore();return[x+Math.sin(a)*len,y+Math.cos(a)*len]}
 function poly(pts,col){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)ctx.lineTo(pts[i],pts[i+1]);ctx.closePath();ctx.fill()}
