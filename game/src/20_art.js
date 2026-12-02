@@ -28,6 +28,13 @@ const AREAS={
   pal:{ol:'#03080b',deep:'#081218',dark:'#14262e',base:'#223c46',light:'#335660',hi:'#4a7480',top:'#5a8a86',top2:'#3a6464',moss:'#3e7a6e',plank:'#3a3428'}},
  tide:{sky:['#03070a','#0c2230'],fog:'#12343e',sil:'#030a0e',dark:.55,parts:'drip',music:'tide',ray:'rgba(80,230,220,.05)',water:'rgba(16,56,70,.62)',
   pal:{ol:'#02060a',deep:'#060e14',dark:'#101e26',base:'#1c303a',light:'#2a4652',hi:'#3c6070',top:'#3a7a72',top2:'#285a56',moss:'#2e8a7a',plank:'#3a3026'}},
+ // Chapter III: the Frost Peaks
+ snow:{sky:['#1a2236','#c8d4e4'],fog:'#a8b6c8',sil:'#1a2230',dark:.08,parts:'snow',music:'peaks',ray:'rgba(240,248,255,.08)',
+  pal:{ol:'#080a10',deep:'#10141e',dark:'#262e3e',base:'#3e4a5e',light:'#5c6a80',hi:'#7e8ca2',top:'#e8eef6',top2:'#b8c4d4',moss:'#c8d4e2',plank:'#4a3a2c'}},
+ abbey:{sky:['#0a0a12','#2c2a38'],fog:'#3a3646',sil:'#08080e',dark:.4,parts:'dust',music:'abbey',ray:'rgba(255,210,150,.07)',
+  pal:{ol:'#060508',deep:'#0e0c12',dark:'#211e28',base:'#36323e',light:'#4e4858',hi:'#686274',top:'#c8ccd6',top2:'#8a8e9a',moss:'#7a8290',plank:'#4a3626'}},
+ glacier:{sky:['#040a14','#16324a'],fog:'#24485e',sil:'#040a12',dark:.38,parts:'snow',music:'glacier',ray:'rgba(170,220,255,.07)',
+  pal:{ol:'#03070c',deep:'#08121c',dark:'#14283a',base:'#21405a',light:'#335c7c',hi:'#4c7c9e',top:'#cfe6f6',top2:'#8ab4d0',moss:'#9ac8e0',plank:'#3a3428'}},
  light:{sky:['#05070e','#1e2a40'],fog:'#2a3650',sil:'#06080e',dark:.34,parts:'mist',music:'lighthouse',ray:'rgba(255,220,150,.06)',water:'rgba(30,50,70,.6)',
   pal:{ol:'#05060a',deep:'#0a0c14',dark:'#1a1e2a',base:'#2c3242',light:'#424a5e',hi:'#5c6478',top:'#6a7262',top2:'#4a5244',moss:'#4a5e52',plank:'#4a3a2c'}}
 };
@@ -150,6 +157,24 @@ function buildBG(area){if(BG[area])return BG[area];const A=AREAS[area],W=1024,H=
   layer(.26,.56,(g,c)=>{g.fillStyle=c;for(let x=0;x<W;x+=7){const h=hash2(x,61)<.35?30+hash2(x,62)*100:5+hash2(x,63)*20;g.beginPath();g.moveTo(x,0);g.lineTo(x+7,0);g.lineTo(x+3.5,h);g.fill();const b=hash2(x,64)<.3?20+hash2(x,65)*70:4;g.beginPath();g.moveTo(x,H);g.lineTo(x+7,H);g.lineTo(x+3.5,H-b);g.fill()}});
   layer(.5,.3,(g,c)=>{g.strokeStyle=c;for(let i=0;i<14;i++){const x=hash2(i,66)*W,l=60+hash2(i,67)*150;g.lineWidth=2+hash2(i,68)*2;g.beginPath();g.moveTo(x,H);for(let y=0;y<l;y+=8)g.lineTo(x+Math.sin(y/16+i)*6,H-y);g.stroke()}
    g.save();g.globalCompositeOperation='lighter';for(let i=0;i<26;i++){const x=hash2(i,69)*W,y=H-10-hash2(i,70)*80;g.fillStyle='rgba(80,230,210,.35)';g.beginPath();g.arc(x,y,2+hash2(i,71)*3,0,7);g.fill();g.fillStyle='rgba(255,140,200,.25)';g.beginPath();g.arc(x+6,y+3,1.5,0,7);g.fill()}g.restore()});
+ }else if(area==='snow'){
+  // the high peaks: far summits, a frozen pass, wind-bent pines, prayer flags strung from the monastery walls
+  layer(.03,.85,(g,c)=>{g.fillStyle=mixC(F,'#ffffff',.5);for(let i=0;i<5;i++){const x=i*230+hash2(i,90)*80,h=150+hash2(i,91)*80;g.beginPath();g.moveTo(x-140,300);g.lineTo(x,300-h);g.lineTo(x+150,300);g.fill();g.fillStyle=mixC(F,'#ffffff',.85);g.beginPath();g.moveTo(x-40,300-h*.72);g.lineTo(x,300-h);g.lineTo(x+44,300-h*.7);g.lineTo(x+10,300-h*.66);g.fill();g.fillStyle=mixC(F,'#ffffff',.5)}});
+  layer(.12,.6,(g,c)=>{ridge(g,W,290,70,130,c,24);g.fillStyle=c;g.fillRect(620,170,90,130);for(let i=0;i<4;i++)g.fillRect(612+i*26,160,12,14);g.fillRect(650,120,22,50);g.beginPath();g.moveTo(644,120);g.lineTo(661,92);g.lineTo(678,120);g.fill();g.fillStyle='rgba(255,200,120,.6)';g.fillRect(660,135,4,8)});
+  layer(.32,.4,(g,c)=>{ridge(g,W,320,30,80,c,25);for(let i=0;i<9;i++){const x=hash2(i,92)*W,h=60+hash2(i,93)*60,b=322;g.fillStyle=c;g.fillRect(x-1,b-h,3,h);for(let k=0;k<5;k++){const w=(5-k)*5+4;g.beginPath();g.moveTo(x-w,b-h*.25-k*h*.15);g.lineTo(x,b-h*.45-k*h*.15);g.lineTo(x+w,b-h*.25-k*h*.15);g.fill()}}});
+  layer(.6,.15,(g,c)=>{g.strokeStyle=c;g.lineWidth=1;for(let i=0;i<3;i++){const x=hash2(i,94)*W;g.beginPath();g.moveTo(x,40);g.quadraticCurveTo(x+120,80,x+240,50);g.stroke();for(let k=0;k<10;k++){const t=k/10,fx=x+240*t,fy=40+(1-Math.abs(t*2-1))*30*1.1+10*t;g.fillStyle=['#a83a2a','#d8b040','#3a6a9a','#e8e8e0'][k%4];g.fillRect(fx,fy,5,7)}}});
+ }else if(area==='abbey'){
+  // Hallowmere: tall stone, snow on the sills, rows of candles, the great bell rope
+  layer(.06,.8,(g,c)=>{g.fillStyle=c;g.fillRect(0,0,W,H);g.globalCompositeOperation='destination-out';for(let i=0;i<4;i++){const x=i*256+80;g.beginPath();g.moveTo(x,280);g.lineTo(x,110);g.lineTo(x+30,70);g.lineTo(x+60,110);g.lineTo(x+60,280);g.fill()}
+   g.globalCompositeOperation='source-over';for(let i=0;i<4;i++){const x=i*256+80,gr=g.createLinearGradient(0,70,0,280);gr.addColorStop(0,'rgba(200,215,240,.5)');gr.addColorStop(1,'rgba(80,90,120,.15)');g.fillStyle=gr;g.beginPath();g.moveTo(x,280);g.lineTo(x,110);g.lineTo(x+30,70);g.lineTo(x+60,110);g.lineTo(x+60,280);g.fill();g.fillStyle='#e8eef6';g.fillRect(x-4,278,68,5)}});
+  layer(.25,.5,(g,c)=>{g.fillStyle=c;for(let i=0;i<5;i++){const x=i*205+40;g.fillRect(x,0,28,H);g.fillRect(x-6,50,40,10);g.fillStyle='rgba(255,190,110,.55)';for(let k=0;k<5;k++){g.fillRect(x+36+k*7,296-k%2*2,2,8);g.fillRect(x+36+k*7,292-k%2*2,2,2)}g.fillStyle=c}});
+  layer(.5,.22,(g,c)=>{g.strokeStyle=c;g.lineWidth=2;for(let i=0;i<3;i++){const x=hash2(i,95)*W;g.beginPath();g.moveTo(x,0);for(let y=0;y<220;y+=8)g.lineTo(x+Math.sin(y/30+i)*2,y);g.stroke();g.fillStyle=c;g.fillRect(x-3,218,6,14)}});
+ }else if(area==='glacier'){
+  // inside the glacier: blue ice walls, frozen shapes in the ice, light from far above
+  layer(.06,.8,(g,c)=>{g.fillStyle=c;g.fillRect(0,0,W,H);g.globalCompositeOperation='destination-out';for(let i=0;i<5;i++){g.beginPath();g.ellipse(hash2(i,96)*W,170,130,110,0,0,7);g.fill()}g.globalCompositeOperation='source-over';
+   for(let i=0;i<8;i++){const x=hash2(i,97)*W,y=120+hash2(i,98)*120;g.fillStyle='rgba(20,40,60,.5)';g.beginPath();g.ellipse(x,y,6,12,hash2(i,99)-.5,0,7);g.fill();g.beginPath();g.arc(x,y-14,4,0,7);g.fill()}});
+  layer(.26,.55,(g,c)=>{g.fillStyle=c;for(let x=0;x<W;x+=9){const h=hash2(x,100)<.4?30+hash2(x,101)*120:8+hash2(x,102)*20;g.beginPath();g.moveTo(x,0);g.lineTo(x+9,0);g.lineTo(x+4.5,h);g.fill()}g.fillStyle='rgba(200,240,255,.18)';for(let i=0;i<20;i++)g.fillRect(hash2(i,103)*W,0,1+hash2(i,104)*3,60+hash2(i,105)*100)});
+  layer(.55,.25,(g,c)=>{g.fillStyle=c;for(let i=0;i<6;i++){const x=hash2(i,106)*W;g.beginPath();g.moveTo(x-30,H);g.lineTo(x-8,180+hash2(i,107)*60);g.lineTo(x+12,H);g.fill()}});
  }else if(area==='light'){
   // the lighthouse cliff at night: a storm sea far below, the beam sweeping the clouds
   layer(.03,.86,(g,c)=>{g.fillStyle='#c8cbe0';for(let s=0;s<40;s++)g.fillRect(hash2(s,80)*W,hash2(s,81)*140,1,1);g.fillStyle=c;g.globalAlpha=.6;for(let i=0;i<6;i++){g.beginPath();g.ellipse(hash2(i,82)*W,60+hash2(i,83)*90,140,26,0,0,7);g.fill()}g.globalAlpha=1;
@@ -562,6 +587,30 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
    frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);weaponShape('spear',spA,20);ctx.restore()}};
   const H=humanoid(P,{limb:'#7a8090',limbDk:'#5a6070',body:'#6a7284',bodyDk:'#4a5060',bodyHi:'#b0b8c8',tabard:'#2a4a8a',belt:'#4a3420',buckle:'#e0b040',hand:'#c8a890',fore:'#8a90a0',shin:'#7a8090',boot:'#2e2a28'});
   for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.4:-.6),H.hip[1]+.4,(i?.05:-.25)-lean*.6+Math.sin(T0*3+i*2)*.1,6.4,2.8,i?'#2a4a8a':'#22407a',.1,4);break}
+ // ---- Chapter III ----
+ // Penitent: a monk bound in chains, hood frosted white, swinging an iron flail; when it rages its back bleeds light
+ case 'penitent':{const ph=t*5,w=st==='chase'&&Math.abs(e.vx)>4,rage=e.hp<e.maxHp*.5,sw=st==='attack';const fa=wind?-2.6:sw?1.4:.6+Math.sin(t*2)*.2;
+  const P={k:1.1,bob:w?-Math.abs(Math.sin(ph))*.8:0,lean:wind?-.1:sw?.5:.25,legF:w?[Math.sin(ph)*.5,.4+Math.max(0,-Math.cos(ph))*.5]:[.3,.3],legB:w?[Math.sin(ph+3)*.5,.4]:[-.35,.3],armF:[fa+Math.PI/2,.2],armB:wind?[2.4,.5]:[.4,.9],headTilt:.35,
+   head:()=>{blob([-3.4,0,-3.8,-6,-.4,-8.8,3.6,-7.6,4.6,-3.4,3.8,.4],'#d8dce4');blob([-3.4,0,-3.8,-6,-1,-8.4,-.6,0],'#a8aebc');circ(2,-3.6,1,'#0e1014');glow(2,-3.6,1,rage?1:.5,'180,220,255')},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);for(let i=0;i<5;i++){const a2=fa*.3+i*.12;circ(Math.cos(a2)*i*3,Math.sin(a2)*i*3,.9,'#6a6e78')}const ex=Math.cos(fa*.3+.5)*16,ey=Math.sin(fa*.3+.5)*16;circ(ex,ey,3.4,'#3a3e48');for(let i=0;i<6;i++){const a3=i*1.05;R(ex+Math.cos(a3)*3.4-.6,ey+Math.sin(a3)*3.4-.6,1.2,1.2,'#8a8e98')}ctx.restore()}};
+  const H=humanoid(P,{limb:'#5a5662',limbDk:'#3e3a46',body:'#4a4652',bodyDk:'#34303c',bodyHi:'#7a7686',belt:'#2a2620',hand:'#c8b8a8',fore:'#5a5662',shin:'#3a3640',boot:'#1e1c22'});
+  ctx.strokeStyle='#7a7e88';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(H.hip[0]-4,H.hip[1]-10);ctx.lineTo(H.hip[0]+4,H.hip[1]-2);ctx.moveTo(H.hip[0]+4,H.hip[1]-10);ctx.lineTo(H.hip[0]-4,H.hip[1]-2);ctx.stroke();
+  for(let i=0;i<4;i++)strand(H.hip[0]-3+i*2,H.hip[1],-.1+i*.07+Math.sin(T0*2+i)*.1,7-i%2,2.6,i%2?'#3e3a46':'#4a4652',.1,4);
+  if(rage&&Math.random()<.3)Parts.add(e.cx+rand(-4,4),e.y+rand(4,12),{c:'#cfe6ff',vy:-20,life:.5,s:1});break}
+ case 'wolf':quad(e,1,{body:'#d8dce4',dk:'#9aa2b2',mane:'#e8ecf4',maneTip:'#ffffff',eye:'#9ad8ff'},{ph:t*16,run:(st==='chase'||st==='leap'||st==='feint')?1:0,crouch:wind?3:st==='snapW'?2:0,jaw:atk||wind||st==='snap'||st==='snapW',tilt:st==='leap'?(e.vy<0?.25:-.2):st==='feint'?-.2:0});break;
+ // Rime Wraith: a ragged cold shape with a mask of ice and trailing frost
+ case 'wraith':{const v=st==='volley',dv=st==='diveW'||st==='dive',k2=v?Math.min(1,e.t/.6):0;ctx.translate(0,-8+Math.sin(T0*2.4+e.x)*1.5);
+  for(let i=0;i<6;i++)strand(-1+i*.4,2,Math.PI*.0+(i-2.5)*.18+Math.sin(T0*4+i)*.25,9+Math.sin(T0*5+i)*2,2.8-i*.2,i%2?'#a8c4dc':'#d8e8f4',Math.sin(T0*3+i)*.6,4);
+  blob([-5,2,-5.5,-4,-2,-8,3,-7.5,5,-3,4.5,2],'#d8e8f4');blob([-5,2,-5.5,-4,-2.5,-7.6,-2,2],'#a8c4dc');
+  blob([-2.6,-6,2.8,-6.2,3.4,-2,0,1,-3,-2],'#eef8ff');R(-1.6,-4.4,1.2,1.4,'#0c1820');R(1,-4.4,1.2,1.4,'#0c1820');if(v||dv)glow(0,-3.8,2+k2*2,.8,'170,220,255');
+  for(let i=0;i<4;i++)tseg(-3+i*2,1,(i-1.5)*.3+(dv?-.6:0),5,1.4,.6,'#cfe0ee');break}
+ // Dawnguard Pathfinder: living vanguard in furs and a sun-marked hood, crossbow on the back, hand-axe
+ case 'pathfinder':{const ph=t*5.5,w=st==='chase'&&Math.abs(e.vx)>4,aim=st==='aim',sw=st==='attack';
+  const P={k:1.08,bob:w?-Math.abs(Math.sin(ph))*.8:0,lean:aim?.05:sw?.4:.15,legF:w?[Math.sin(ph)*.5,.4+Math.max(0,-Math.cos(ph))*.5]:[.35,.3],legB:w?[Math.sin(ph+3)*.5,.4]:[-.4,.3],
+   armF:aim?[1.55,.05]:wind?[3,.4]:sw?[1.2,.1]:[.7,.9],armB:aim?[1.45,.4]:[.3,.9],
+   head:()=>{npcFace('#c8a890','#9a7a68');R(2.2,-4.6,1.1,.6,'#1c1622');blob([-3.6,-4,-3.4,-8.6,1,-9.6,4.4,-7.6,4,-4.6,.4,-6],'#6a5a48');circ(.6,-7.8,1.2,'#d8b040');for(let i=0;i<4;i++)strand(-3+i*1.2,-4,-2.4+i*.1,3,1.4,'#e8e0d0',.2,3)},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);if(aim){ctx.rotate(0);R(-2,-1,14,2,'#5a4430');R(8,-4,1.4,8,'#3a3028');ctx.strokeStyle='#d8d0c0';ctx.lineWidth=.4;ctx.beginPath();ctx.moveTo(8.7,-4);ctx.lineTo(4,0);ctx.lineTo(8.7,4);ctx.stroke()}else{ctx.rotate(wind?-.6:sw?.3:.9);R(-1,-.7,11,1.4,'#5a4430');poly([9,-1,13,-4,14,1,10,2],'#b8bcc6')}ctx.restore()}};
+  const H=humanoid(P,{limb:'#6a5a48',limbDk:'#4a3e30',body:'#5a6472',bodyDk:'#3e4652',bodyHi:'#8a94a2',tabard:'#2a4a8a',belt:'#3a2a1a',buckle:'#e0b040',hand:'#c8a890',fore:'#6a5a48',shin:'#5a4a3a',boot:'#2a2420'});break}
  case 'knight':{const k=1.22,ph=t*6,run=st==='chase'||st==='charge',stg=st==='stagger',q=Math.min(1,e.t/0.14),
    sweepW=st==='sweepW',sweep=st==='sweep',bashW=st==='bashW',bash=st==='bash',chg=st==='charge'||st==='chargeW';
   let spA=-.3,armF=[.6,1.1],armB=[1.3,.5],lean=.05;

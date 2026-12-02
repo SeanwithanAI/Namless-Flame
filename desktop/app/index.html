@@ -438,6 +438,22 @@ const SCORE={
   P('flute',.055,'D5:4 F#5:4 E5:8 | D5:4 C#5:4 D5:8 | B4:4 D5:4 C#5:4 B4:4 | A4:16',{every:2,off:1,verb:.6}),
   P('cello',0.06,'D3:8 A2:8 B2:8 F#2:8 G2:8 D3:8 A2:16'),
   P('bass',0.07,'D2:16 B1:16 G1:16 A1:16')]},
+ // The Frost Peaks: thin, high and cold. A solo flute over open fifths, a slow horn, wind in the strings
+ peaks:{bpm:58,parts:[
+  P('strings',0.022,'E3+B3:16 C3+G3:16 A2+E3:16 B2+F#3:16',{a:1}),
+  P('flute',.05,'B4:8 E5:4 D5:4 | B4:12 A4:4 | G4:4 A4:4 B4:4 D5:4 | E5:16',{every:2,off:1,verb:.7}),
+  P('cello',0.05,'E3:16 C3:16 A2:16 B2:16'),
+  P('bell',0.03,'E5:4 r:60',{every:4,off:2,verb:.95})]},
+ // Hallowmere: plainchant. A men's choir in unison, an organ pedal, the monastery bell
+ abbey:{bpm:50,parts:[
+  P('choir',0.036,'D3:8 E3:8 F3:8 E3:8 | D3:8 C3:8 D3:16',{verb:.95}),
+  P('organ',0.03,'D2+A2:32 Bb1+F2:32',{verb:.9,lp:700}),
+  P('bell',0.045,'D4:4 r:60',{every:2,off:1,verb:.95})]},
+ // Inside the glacier: a glass-harmonica music box and a deep drone; the Nameless motif frozen in place
+ glacier:{bpm:46,parts:[
+  P('drone',.05,'D2:64 C2:64'),
+  P('musicbox',.04,'D6:8 F6:8 E6:16 | D6:8 C6:8 D6:16',{every:2,off:1,verb:.95}),
+  P('strings',0.018,'D3+A3+F4:32 C3+G3+E4:32')]},
  // Boss: fast and driving. The Nameless motif on brass every bar; phase 2 (layer 2) adds choir, toms, a high brass line and double-time drums.
  boss:{bpm:152,parts:[
   P('taiko',.17,repSeq('X:4 X:2 X:2 X:4 X:4',3)+' X:2 X:2 X:2 X:2 X:1 X:1 X:1 X:1 X:2 X:2'),
@@ -479,6 +495,7 @@ const AMB={chapel:{f:220,q:.7,ty:'lowpass',v:.04,shots:['drip','crackle','scrape
  bridge:{f:900,q:.4,ty:'bandpass',v:.08,wind:1,shots:['creak','crow','howl']},crypt:{f:180,q:.7,ty:'lowpass',v:.05,shots:['drip','scrape','drip']},village:{f:700,q:.4,ty:'bandpass',v:.03,shots:['crackle','crackle','crow']},
  fields:{f:520,q:.6,ty:'bandpass',v:.06,wind:1,shots:['crow','howl','crackle']},tower:{f:3200,q:.3,ty:'highpass',v:.05,shots:['thunder','drip']},
  well:{f:240,q:.8,ty:'lowpass',v:.04,shots:['drip','drip','drip','howl']},mill:{f:400,q:.6,ty:'bandpass',v:.04,wind:1,shots:['creak','creak','crow']},road:{f:380,q:.5,ty:'lowpass',v:.07,wave:1,shots:['gull','gull']},
+ snow:{f:900,q:.4,ty:'bandpass',v:.09,wind:1,shots:['howl','creak']},abbey:{f:260,q:.7,ty:'lowpass',v:.04,shots:['bell','choirhum','scrape']},glacier:{f:300,q:.8,ty:'lowpass',v:.05,wind:1,shots:['drip','creak','howl']},
  coast:{f:420,q:.5,ty:'lowpass',v:.08,wave:1,shots:['gull','creak','gull','bell']},deep:{f:200,q:.8,ty:'lowpass',v:.05,shots:['drip','drip','choirhum']},
  tide:{f:160,q:.9,ty:'lowpass',v:.06,wave:1,shots:['drip','drip','howl']},light:{f:700,q:.4,ty:'bandpass',v:.09,wind:1,wave:1,shots:['thunder','gull','creak']}};
 const Amb={cur:null,src:null,g:null,f:null,t:0,
@@ -504,6 +521,7 @@ const Amb={cur:null,src:null,g:null,f:null,t:0,
 // Legend: # solid  - one-way  ^ spikes  G arena gate (closed during fight)  H gate closed until boss dead
 // V shadow veil (dash through)  S shrine  P start  h husk d hound a archer c crow k knight
 // g fallen dawnguard  w toll-warden  e ember wisp  s drowned deckhand  q choir acolyte  l lamprey  u dawnguard sentry
+// m penitent  f white wolf  r rime wraith  x dawnguard pathfinder
 // n npc  L lore  I item  B boss  T torch  F campfire  b banner  + grave
 // ~ water (deep: needs Dive to go under)  O grapple anchor (needs the grapple)
 // Y ice wall (solid until the ember shield melts it)  Z freezing wind (hurts without the ember shield)
@@ -1296,7 +1314,7 @@ function initRooms(){
     for(let y=0;y<r.h;y++){let row='';for(let x=0;x<r.w;x++){const c=d.map[y][x]||'#';const wx=(r.ox+x)*TILE+8,wy=(r.oy+y+1)*TILE;
       if('#-^GHV~YZ'.includes(c)){row+=c;if(c==='G'||c==='H')r.gates.push({x:r.ox+x,y:r.oy+y,c});continue}
       row+='.';
-      if('hdackgwesqlu'.includes(c))r.spawns.push({type:{h:'husk',d:'hound',a:'archer',c:'crow',k:'knight',g:'dawnguard',w:'warden',e:'wisp',s:'deckhand',q:'acolyte',l:'lamprey',u:'sentry'}[c],x:wx,y:wy});
+      if('hdackgwesqlumfrx'.includes(c))r.spawns.push({type:{h:'husk',d:'hound',a:'archer',c:'crow',k:'knight',g:'dawnguard',w:'warden',e:'wisp',s:'deckhand',q:'acolyte',l:'lamprey',u:'sentry',m:'penitent',f:'wolf',r:'wraith',x:'pathfinder'}[c],x:wx,y:wy});
       else if(c==='P')r.start={x:wx,y:wy};
       else if(c==='S')r.shrine={x:wx,y:wy};
       else if(c==='n')r.npcList.push({id:(d.npcs||[])[ni++],x:wx,y:wy});
@@ -1382,6 +1400,13 @@ const AREAS={
   pal:{ol:'#03080b',deep:'#081218',dark:'#14262e',base:'#223c46',light:'#335660',hi:'#4a7480',top:'#5a8a86',top2:'#3a6464',moss:'#3e7a6e',plank:'#3a3428'}},
  tide:{sky:['#03070a','#0c2230'],fog:'#12343e',sil:'#030a0e',dark:.55,parts:'drip',music:'tide',ray:'rgba(80,230,220,.05)',water:'rgba(16,56,70,.62)',
   pal:{ol:'#02060a',deep:'#060e14',dark:'#101e26',base:'#1c303a',light:'#2a4652',hi:'#3c6070',top:'#3a7a72',top2:'#285a56',moss:'#2e8a7a',plank:'#3a3026'}},
+ // Chapter III: the Frost Peaks
+ snow:{sky:['#1a2236','#c8d4e4'],fog:'#a8b6c8',sil:'#1a2230',dark:.08,parts:'snow',music:'peaks',ray:'rgba(240,248,255,.08)',
+  pal:{ol:'#080a10',deep:'#10141e',dark:'#262e3e',base:'#3e4a5e',light:'#5c6a80',hi:'#7e8ca2',top:'#e8eef6',top2:'#b8c4d4',moss:'#c8d4e2',plank:'#4a3a2c'}},
+ abbey:{sky:['#0a0a12','#2c2a38'],fog:'#3a3646',sil:'#08080e',dark:.4,parts:'dust',music:'abbey',ray:'rgba(255,210,150,.07)',
+  pal:{ol:'#060508',deep:'#0e0c12',dark:'#211e28',base:'#36323e',light:'#4e4858',hi:'#686274',top:'#c8ccd6',top2:'#8a8e9a',moss:'#7a8290',plank:'#4a3626'}},
+ glacier:{sky:['#040a14','#16324a'],fog:'#24485e',sil:'#040a12',dark:.38,parts:'snow',music:'glacier',ray:'rgba(170,220,255,.07)',
+  pal:{ol:'#03070c',deep:'#08121c',dark:'#14283a',base:'#21405a',light:'#335c7c',hi:'#4c7c9e',top:'#cfe6f6',top2:'#8ab4d0',moss:'#9ac8e0',plank:'#3a3428'}},
  light:{sky:['#05070e','#1e2a40'],fog:'#2a3650',sil:'#06080e',dark:.34,parts:'mist',music:'lighthouse',ray:'rgba(255,220,150,.06)',water:'rgba(30,50,70,.6)',
   pal:{ol:'#05060a',deep:'#0a0c14',dark:'#1a1e2a',base:'#2c3242',light:'#424a5e',hi:'#5c6478',top:'#6a7262',top2:'#4a5244',moss:'#4a5e52',plank:'#4a3a2c'}}
 };
@@ -1504,6 +1529,24 @@ function buildBG(area){if(BG[area])return BG[area];const A=AREAS[area],W=1024,H=
   layer(.26,.56,(g,c)=>{g.fillStyle=c;for(let x=0;x<W;x+=7){const h=hash2(x,61)<.35?30+hash2(x,62)*100:5+hash2(x,63)*20;g.beginPath();g.moveTo(x,0);g.lineTo(x+7,0);g.lineTo(x+3.5,h);g.fill();const b=hash2(x,64)<.3?20+hash2(x,65)*70:4;g.beginPath();g.moveTo(x,H);g.lineTo(x+7,H);g.lineTo(x+3.5,H-b);g.fill()}});
   layer(.5,.3,(g,c)=>{g.strokeStyle=c;for(let i=0;i<14;i++){const x=hash2(i,66)*W,l=60+hash2(i,67)*150;g.lineWidth=2+hash2(i,68)*2;g.beginPath();g.moveTo(x,H);for(let y=0;y<l;y+=8)g.lineTo(x+Math.sin(y/16+i)*6,H-y);g.stroke()}
    g.save();g.globalCompositeOperation='lighter';for(let i=0;i<26;i++){const x=hash2(i,69)*W,y=H-10-hash2(i,70)*80;g.fillStyle='rgba(80,230,210,.35)';g.beginPath();g.arc(x,y,2+hash2(i,71)*3,0,7);g.fill();g.fillStyle='rgba(255,140,200,.25)';g.beginPath();g.arc(x+6,y+3,1.5,0,7);g.fill()}g.restore()});
+ }else if(area==='snow'){
+  // the high peaks: far summits, a frozen pass, wind-bent pines, prayer flags strung from the monastery walls
+  layer(.03,.85,(g,c)=>{g.fillStyle=mixC(F,'#ffffff',.5);for(let i=0;i<5;i++){const x=i*230+hash2(i,90)*80,h=150+hash2(i,91)*80;g.beginPath();g.moveTo(x-140,300);g.lineTo(x,300-h);g.lineTo(x+150,300);g.fill();g.fillStyle=mixC(F,'#ffffff',.85);g.beginPath();g.moveTo(x-40,300-h*.72);g.lineTo(x,300-h);g.lineTo(x+44,300-h*.7);g.lineTo(x+10,300-h*.66);g.fill();g.fillStyle=mixC(F,'#ffffff',.5)}});
+  layer(.12,.6,(g,c)=>{ridge(g,W,290,70,130,c,24);g.fillStyle=c;g.fillRect(620,170,90,130);for(let i=0;i<4;i++)g.fillRect(612+i*26,160,12,14);g.fillRect(650,120,22,50);g.beginPath();g.moveTo(644,120);g.lineTo(661,92);g.lineTo(678,120);g.fill();g.fillStyle='rgba(255,200,120,.6)';g.fillRect(660,135,4,8)});
+  layer(.32,.4,(g,c)=>{ridge(g,W,320,30,80,c,25);for(let i=0;i<9;i++){const x=hash2(i,92)*W,h=60+hash2(i,93)*60,b=322;g.fillStyle=c;g.fillRect(x-1,b-h,3,h);for(let k=0;k<5;k++){const w=(5-k)*5+4;g.beginPath();g.moveTo(x-w,b-h*.25-k*h*.15);g.lineTo(x,b-h*.45-k*h*.15);g.lineTo(x+w,b-h*.25-k*h*.15);g.fill()}}});
+  layer(.6,.15,(g,c)=>{g.strokeStyle=c;g.lineWidth=1;for(let i=0;i<3;i++){const x=hash2(i,94)*W;g.beginPath();g.moveTo(x,40);g.quadraticCurveTo(x+120,80,x+240,50);g.stroke();for(let k=0;k<10;k++){const t=k/10,fx=x+240*t,fy=40+(1-Math.abs(t*2-1))*30*1.1+10*t;g.fillStyle=['#a83a2a','#d8b040','#3a6a9a','#e8e8e0'][k%4];g.fillRect(fx,fy,5,7)}}});
+ }else if(area==='abbey'){
+  // Hallowmere: tall stone, snow on the sills, rows of candles, the great bell rope
+  layer(.06,.8,(g,c)=>{g.fillStyle=c;g.fillRect(0,0,W,H);g.globalCompositeOperation='destination-out';for(let i=0;i<4;i++){const x=i*256+80;g.beginPath();g.moveTo(x,280);g.lineTo(x,110);g.lineTo(x+30,70);g.lineTo(x+60,110);g.lineTo(x+60,280);g.fill()}
+   g.globalCompositeOperation='source-over';for(let i=0;i<4;i++){const x=i*256+80,gr=g.createLinearGradient(0,70,0,280);gr.addColorStop(0,'rgba(200,215,240,.5)');gr.addColorStop(1,'rgba(80,90,120,.15)');g.fillStyle=gr;g.beginPath();g.moveTo(x,280);g.lineTo(x,110);g.lineTo(x+30,70);g.lineTo(x+60,110);g.lineTo(x+60,280);g.fill();g.fillStyle='#e8eef6';g.fillRect(x-4,278,68,5)}});
+  layer(.25,.5,(g,c)=>{g.fillStyle=c;for(let i=0;i<5;i++){const x=i*205+40;g.fillRect(x,0,28,H);g.fillRect(x-6,50,40,10);g.fillStyle='rgba(255,190,110,.55)';for(let k=0;k<5;k++){g.fillRect(x+36+k*7,296-k%2*2,2,8);g.fillRect(x+36+k*7,292-k%2*2,2,2)}g.fillStyle=c}});
+  layer(.5,.22,(g,c)=>{g.strokeStyle=c;g.lineWidth=2;for(let i=0;i<3;i++){const x=hash2(i,95)*W;g.beginPath();g.moveTo(x,0);for(let y=0;y<220;y+=8)g.lineTo(x+Math.sin(y/30+i)*2,y);g.stroke();g.fillStyle=c;g.fillRect(x-3,218,6,14)}});
+ }else if(area==='glacier'){
+  // inside the glacier: blue ice walls, frozen shapes in the ice, light from far above
+  layer(.06,.8,(g,c)=>{g.fillStyle=c;g.fillRect(0,0,W,H);g.globalCompositeOperation='destination-out';for(let i=0;i<5;i++){g.beginPath();g.ellipse(hash2(i,96)*W,170,130,110,0,0,7);g.fill()}g.globalCompositeOperation='source-over';
+   for(let i=0;i<8;i++){const x=hash2(i,97)*W,y=120+hash2(i,98)*120;g.fillStyle='rgba(20,40,60,.5)';g.beginPath();g.ellipse(x,y,6,12,hash2(i,99)-.5,0,7);g.fill();g.beginPath();g.arc(x,y-14,4,0,7);g.fill()}});
+  layer(.26,.55,(g,c)=>{g.fillStyle=c;for(let x=0;x<W;x+=9){const h=hash2(x,100)<.4?30+hash2(x,101)*120:8+hash2(x,102)*20;g.beginPath();g.moveTo(x,0);g.lineTo(x+9,0);g.lineTo(x+4.5,h);g.fill()}g.fillStyle='rgba(200,240,255,.18)';for(let i=0;i<20;i++)g.fillRect(hash2(i,103)*W,0,1+hash2(i,104)*3,60+hash2(i,105)*100)});
+  layer(.55,.25,(g,c)=>{g.fillStyle=c;for(let i=0;i<6;i++){const x=hash2(i,106)*W;g.beginPath();g.moveTo(x-30,H);g.lineTo(x-8,180+hash2(i,107)*60);g.lineTo(x+12,H);g.fill()}});
  }else if(area==='light'){
   // the lighthouse cliff at night: a storm sea far below, the beam sweeping the clouds
   layer(.03,.86,(g,c)=>{g.fillStyle='#c8cbe0';for(let s=0;s<40;s++)g.fillRect(hash2(s,80)*W,hash2(s,81)*140,1,1);g.fillStyle=c;g.globalAlpha=.6;for(let i=0;i<6;i++){g.beginPath();g.ellipse(hash2(i,82)*W,60+hash2(i,83)*90,140,26,0,0,7);g.fill()}g.globalAlpha=1;
@@ -1916,6 +1959,30 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
    frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);weaponShape('spear',spA,20);ctx.restore()}};
   const H=humanoid(P,{limb:'#7a8090',limbDk:'#5a6070',body:'#6a7284',bodyDk:'#4a5060',bodyHi:'#b0b8c8',tabard:'#2a4a8a',belt:'#4a3420',buckle:'#e0b040',hand:'#c8a890',fore:'#8a90a0',shin:'#7a8090',boot:'#2e2a28'});
   for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.4:-.6),H.hip[1]+.4,(i?.05:-.25)-lean*.6+Math.sin(T0*3+i*2)*.1,6.4,2.8,i?'#2a4a8a':'#22407a',.1,4);break}
+ // ---- Chapter III ----
+ // Penitent: a monk bound in chains, hood frosted white, swinging an iron flail; when it rages its back bleeds light
+ case 'penitent':{const ph=t*5,w=st==='chase'&&Math.abs(e.vx)>4,rage=e.hp<e.maxHp*.5,sw=st==='attack';const fa=wind?-2.6:sw?1.4:.6+Math.sin(t*2)*.2;
+  const P={k:1.1,bob:w?-Math.abs(Math.sin(ph))*.8:0,lean:wind?-.1:sw?.5:.25,legF:w?[Math.sin(ph)*.5,.4+Math.max(0,-Math.cos(ph))*.5]:[.3,.3],legB:w?[Math.sin(ph+3)*.5,.4]:[-.35,.3],armF:[fa+Math.PI/2,.2],armB:wind?[2.4,.5]:[.4,.9],headTilt:.35,
+   head:()=>{blob([-3.4,0,-3.8,-6,-.4,-8.8,3.6,-7.6,4.6,-3.4,3.8,.4],'#d8dce4');blob([-3.4,0,-3.8,-6,-1,-8.4,-.6,0],'#a8aebc');circ(2,-3.6,1,'#0e1014');glow(2,-3.6,1,rage?1:.5,'180,220,255')},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);for(let i=0;i<5;i++){const a2=fa*.3+i*.12;circ(Math.cos(a2)*i*3,Math.sin(a2)*i*3,.9,'#6a6e78')}const ex=Math.cos(fa*.3+.5)*16,ey=Math.sin(fa*.3+.5)*16;circ(ex,ey,3.4,'#3a3e48');for(let i=0;i<6;i++){const a3=i*1.05;R(ex+Math.cos(a3)*3.4-.6,ey+Math.sin(a3)*3.4-.6,1.2,1.2,'#8a8e98')}ctx.restore()}};
+  const H=humanoid(P,{limb:'#5a5662',limbDk:'#3e3a46',body:'#4a4652',bodyDk:'#34303c',bodyHi:'#7a7686',belt:'#2a2620',hand:'#c8b8a8',fore:'#5a5662',shin:'#3a3640',boot:'#1e1c22'});
+  ctx.strokeStyle='#7a7e88';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(H.hip[0]-4,H.hip[1]-10);ctx.lineTo(H.hip[0]+4,H.hip[1]-2);ctx.moveTo(H.hip[0]+4,H.hip[1]-10);ctx.lineTo(H.hip[0]-4,H.hip[1]-2);ctx.stroke();
+  for(let i=0;i<4;i++)strand(H.hip[0]-3+i*2,H.hip[1],-.1+i*.07+Math.sin(T0*2+i)*.1,7-i%2,2.6,i%2?'#3e3a46':'#4a4652',.1,4);
+  if(rage&&Math.random()<.3)Parts.add(e.cx+rand(-4,4),e.y+rand(4,12),{c:'#cfe6ff',vy:-20,life:.5,s:1});break}
+ case 'wolf':quad(e,1,{body:'#d8dce4',dk:'#9aa2b2',mane:'#e8ecf4',maneTip:'#ffffff',eye:'#9ad8ff'},{ph:t*16,run:(st==='chase'||st==='leap'||st==='feint')?1:0,crouch:wind?3:st==='snapW'?2:0,jaw:atk||wind||st==='snap'||st==='snapW',tilt:st==='leap'?(e.vy<0?.25:-.2):st==='feint'?-.2:0});break;
+ // Rime Wraith: a ragged cold shape with a mask of ice and trailing frost
+ case 'wraith':{const v=st==='volley',dv=st==='diveW'||st==='dive',k2=v?Math.min(1,e.t/.6):0;ctx.translate(0,-8+Math.sin(T0*2.4+e.x)*1.5);
+  for(let i=0;i<6;i++)strand(-1+i*.4,2,Math.PI*.0+(i-2.5)*.18+Math.sin(T0*4+i)*.25,9+Math.sin(T0*5+i)*2,2.8-i*.2,i%2?'#a8c4dc':'#d8e8f4',Math.sin(T0*3+i)*.6,4);
+  blob([-5,2,-5.5,-4,-2,-8,3,-7.5,5,-3,4.5,2],'#d8e8f4');blob([-5,2,-5.5,-4,-2.5,-7.6,-2,2],'#a8c4dc');
+  blob([-2.6,-6,2.8,-6.2,3.4,-2,0,1,-3,-2],'#eef8ff');R(-1.6,-4.4,1.2,1.4,'#0c1820');R(1,-4.4,1.2,1.4,'#0c1820');if(v||dv)glow(0,-3.8,2+k2*2,.8,'170,220,255');
+  for(let i=0;i<4;i++)tseg(-3+i*2,1,(i-1.5)*.3+(dv?-.6:0),5,1.4,.6,'#cfe0ee');break}
+ // Dawnguard Pathfinder: living vanguard in furs and a sun-marked hood, crossbow on the back, hand-axe
+ case 'pathfinder':{const ph=t*5.5,w=st==='chase'&&Math.abs(e.vx)>4,aim=st==='aim',sw=st==='attack';
+  const P={k:1.08,bob:w?-Math.abs(Math.sin(ph))*.8:0,lean:aim?.05:sw?.4:.15,legF:w?[Math.sin(ph)*.5,.4+Math.max(0,-Math.cos(ph))*.5]:[.35,.3],legB:w?[Math.sin(ph+3)*.5,.4]:[-.4,.3],
+   armF:aim?[1.55,.05]:wind?[3,.4]:sw?[1.2,.1]:[.7,.9],armB:aim?[1.45,.4]:[.3,.9],
+   head:()=>{npcFace('#c8a890','#9a7a68');R(2.2,-4.6,1.1,.6,'#1c1622');blob([-3.6,-4,-3.4,-8.6,1,-9.6,4.4,-7.6,4,-4.6,.4,-6],'#6a5a48');circ(.6,-7.8,1.2,'#d8b040');for(let i=0;i<4;i++)strand(-3+i*1.2,-4,-2.4+i*.1,3,1.4,'#e8e0d0',.2,3)},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);if(aim){ctx.rotate(0);R(-2,-1,14,2,'#5a4430');R(8,-4,1.4,8,'#3a3028');ctx.strokeStyle='#d8d0c0';ctx.lineWidth=.4;ctx.beginPath();ctx.moveTo(8.7,-4);ctx.lineTo(4,0);ctx.lineTo(8.7,4);ctx.stroke()}else{ctx.rotate(wind?-.6:sw?.3:.9);R(-1,-.7,11,1.4,'#5a4430');poly([9,-1,13,-4,14,1,10,2],'#b8bcc6')}ctx.restore()}};
+  const H=humanoid(P,{limb:'#6a5a48',limbDk:'#4a3e30',body:'#5a6472',bodyDk:'#3e4652',bodyHi:'#8a94a2',tabard:'#2a4a8a',belt:'#3a2a1a',buckle:'#e0b040',hand:'#c8a890',fore:'#6a5a48',shin:'#5a4a3a',boot:'#2a2420'});break}
  case 'knight':{const k=1.22,ph=t*6,run=st==='chase'||st==='charge',stg=st==='stagger',q=Math.min(1,e.t/0.14),
    sweepW=st==='sweepW',sweep=st==='sweep',bashW=st==='bashW',bash=st==='bash',chg=st==='charge'||st==='chargeW';
   let spA=-.3,armF=[.6,1.1],armB=[1.3,.5],lean=.05;
@@ -2090,7 +2157,7 @@ const WEAPONS={
 };
 const T=id=>!!(G.save&&G.save.talents[id]);
 // Sound tells, played when an enemy starts a move (only if it is within about a screen of the player).
-const CUES={'deckhand:windup':()=>SFX.groan(),'deckhand:chopW':()=>SFX.hiss(),'acolyte:sing':()=>SFX.lullaby(),'lamprey:lungeW':()=>SFX.hiss(),'sentry:windup':()=>SFX.clank(),'sentry:bashW':()=>SFX.stamp(),'dawnguard:windup':()=>SFX.clank(),'dawnguard:lungeW':()=>SFX.groan(),'warden:aim':()=>SFX.creak(),'warden:kickW':()=>SFX.clank(),'wisp:flare':()=>SFX.whine(),'husk:windup':e=>e.step?SFX.heavy():SFX.groan(),'husk:lungeW':()=>SFX.hiss(),'hound:windup':()=>SFX.snarl(),'hound:snapW':()=>SFX.snarl(),
+const CUES={'penitent:windup':()=>SFX.clank(),'wolf:windup':()=>SFX.snarl(),'wolf:snapW':()=>SFX.snarl(),'wraith:volley':()=>SFX.whine(),'wraith:diveW':()=>SFX.hiss(),'pathfinder:aim':()=>SFX.creak(),'pathfinder:windup':()=>SFX.groan(),'deckhand:windup':()=>SFX.groan(),'deckhand:chopW':()=>SFX.hiss(),'acolyte:sing':()=>SFX.lullaby(),'lamprey:lungeW':()=>SFX.hiss(),'sentry:windup':()=>SFX.clank(),'sentry:bashW':()=>SFX.stamp(),'dawnguard:windup':()=>SFX.clank(),'dawnguard:lungeW':()=>SFX.groan(),'warden:aim':()=>SFX.creak(),'warden:kickW':()=>SFX.clank(),'wisp:flare':()=>SFX.whine(),'husk:windup':e=>e.step?SFX.heavy():SFX.groan(),'husk:lungeW':()=>SFX.hiss(),'hound:windup':()=>SFX.snarl(),'hound:snapW':()=>SFX.snarl(),
  'archer:windup':()=>SFX.creak(),'archer:volleyW':()=>SFX.creak(true),'crow:windup':()=>SFX.caw(),'knight:windup':()=>SFX.clank(),'knight:sweepW':()=>SFX.rise(),'knight:chargeW':()=>SFX.stamp()};
 class Player{
  constructor(x,y){Object.assign(this,{x:x-5,y:y-24,w:10,h:24,vx:0,vy:0,face:1,onGround:false,state:'normal',t:0,isPlayer:true,soul:0,stCd:0,inv:0,coyote:0,jumps:0,airDash:true,
@@ -2314,7 +2381,12 @@ const EDEF={
  deckhand:{w:10,h:22,hp:58,spd:40,sight:160,dmg:18,shards:24},                          // Drowned Deckhand: cutlass combo, leaping chop
  acolyte:{w:10,h:20,hp:40,spd:24,sight:210,dmg:14,shards:26},                           // Choir Acolyte: sings slow notes, a burst of hymn up close
  lamprey:{w:18,h:8,hp:32,spd:85,sight:150,dmg:16,shards:20,fly:true,swim:true},          // Lamprey: water only; circles, then lunges
- sentry:{w:11,h:24,hp:92,spd:36,sight:170,dmg:19,shards:42,heavy:true,guard:true}         // Dawnguard Sentry: living; hesitates, then fights
+ sentry:{w:11,h:24,hp:92,spd:36,sight:170,dmg:19,shards:42,heavy:true,guard:true},        // Dawnguard Sentry: living; hesitates, then fights
+ // Chapter III: the Frost Peaks
+ penitent:{w:11,h:24,hp:130,spd:34,sight:160,dmg:24,shards:64,heavy:true},              // Penitent: chained monk, flail; rages when hurt
+ wolf:{w:18,h:11,hp:62,spd:150,sight:190,dmg:20,shards:44},                             // White Wolf: circles, feints, lunges
+ wraith:{w:12,h:14,hp:54,spd:60,sight:210,dmg:18,shards:48,fly:true},                   // Rime Wraith: shard volley, freezing dive
+ pathfinder:{w:11,h:24,hp:115,spd:42,sight:250,dmg:22,shards:72,heavy:true}              // Dawnguard Pathfinder: crossbow, then a hand-axe
 };
 class Enemy{
  constructor(type,x,y,key){const D=EDEF[type];Object.assign(this,{type,key,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,state:'idle',t:rand(0,1),flash:0,dead:false,
@@ -2478,6 +2550,51 @@ class Enemy{
   else if(s==='bash'){this.safeDash(this.face,240);this.strikeO({x:this.face>0?this.cx:this.cx-22,y:this.y,w:22,h:24},Math.round(this.D.dmg*1.15),{unblock:1});if(this.t>.4||this.vx===0||this.hitDone){this.vx=0;this.go('recover',-.2)}}
   else if(s==='recover'){this.vx=approach(this.vx,0,800*dt);if(this.t>.62){this.state='chase';this.cd=rand(.4,1)}}
   else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);if(this.t>.55)this.state='chase'}}
+ // ---- Chapter III ----
+ ai_penitent(dt,dx,adx,face,p){const s=this.state,rage=this.hp<this.maxHp*.5,k=rage?.7:1;
+  if(rage&&!this.raged){this.raged=1;G.ftxt.push({x:this.cx,y:this.y-8,text:'MEA CULPA',t:0,c:'#c8d8f0'});SFX.groan()}
+  if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
+  else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
+   if(adx<46&&this.cd<=0){this.vx=0;this.swings=rage?3:2;this.go('windup');return}
+   if(adx>18)this.walk(this.face,this.D.spd*(rage?1.5:1));else this.vx=0}
+  else if(s==='windup'){this.vx=0;if(this.t>.55*k){this.go('attack');this.safeDash(this.face,70);SFX.swing();G.addShake(2)}}
+  else if(s==='attack'){this.vx=approach(this.vx,0,500*dt);this.strike({x:this.face>0?this.cx-6:this.cx-40,y:this.y-6,w:46,h:30},this.D.dmg);if(this.t>.2){if(--this.swings>0){face();this.go('windup',.2)}else this.go('recover')}}
+  else if(s==='recover'){this.vx=0;if(this.t>.75*k){this.state='chase';this.cd=rand(.4,1)*k}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,600*dt);if(this.t>.4)this.state='chase'}}
+ ai_wolf(dt,dx,adx,face,p){const s=this.state;
+  if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
+  else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
+   if(adx<90&&adx>30&&this.cd<=0&&this.onGround){if(Math.random()<.35&&!this.feinted){this.feinted=1;this.go('feint');this.vx=-this.face*120;this.vy=-120;this.onGround=false}else{this.feinted=0;this.go('windup');this.vx=0}return}
+   if(adx>24)this.walk(this.face,this.D.spd);else{this.vx=0;if(this.cd<=0){this.go('snapW')}}}
+  else if(s==='feint'){if(this.onGround&&this.t>.1){this.state='chase';this.cd=.15}}
+  else if(s==='windup'){this.vx=0;face();if(this.t>.32){this.go('leap');this.vx=this.face*260;this.vy=-200;this.onGround=false}}
+  else if(s==='leap'){this.strike(this,this.D.dmg);if(this.onGround&&this.t>.1){this.go('recover')}}
+  else if(s==='snapW'){this.vx=0;face();if(this.t>.2){this.go('snap');this.safeDash(this.face,90);SFX.swing()}}
+  else if(s==='snap'){this.vx=approach(this.vx,0,600*dt);this.strike({x:this.face>0?this.cx:this.cx-20,y:this.y-2,w:20,h:14},Math.round(this.D.dmg*.8));if(this.t>.18)this.go('recover')}
+  else if(s==='recover'){this.vx=approach(this.vx,0,900*dt);if(this.t>.45){this.state='chase';this.cd=rand(.5,1.2)}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,600*dt);if(this.t>.3)this.state='chase'}}
+ ai_wraith(dt,dx,adx,face,p){const s=this.state,dy=p.cy-this.cy,d=Math.hypot(dx,dy);
+  if(s==='idle'){this.vx=approach(this.vx,0,100*dt);this.vy=Math.sin(this.anim*1.6)*10+(this.homeY-this.y)*1.2;if(this.aggro)this.state='chase'}
+  else if(s==='chase'){if(!this.aggro){this.state='idle';return}face();const want=90,a=Math.atan2(dy-50,dx);const sp=d>want?this.D.spd:-this.D.spd*.6;
+   this.vx=approach(this.vx,Math.cos(a)*sp,150*dt);this.vy=approach(this.vy,Math.sin(a)*sp+Math.sin(this.anim*2)*10,150*dt);
+   if(this.cd<=0&&d<200){if(d<70&&Math.random()<.5){this.go('diveW')}else this.go('volley')}}
+  else if(s==='volley'){this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,0,300*dt);face();if(this.t>.6&&!this.shot){this.shot=1;SFX.magic();for(const o of[-.25,0,.25]){const a=Math.atan2(dy,dx)+o;G.proj.push({x:this.cx-3,y:this.cy-2,w:7,h:3,vx:Math.cos(a)*200,vy:Math.sin(a)*200,g:0,dmg:this.D.dmg,life:1.6,friendly:false,kind:'shard'})}}
+   if(this.t>1){this.shot=0;this.state='chase';this.cd=rand(1.2,2)}}
+  else if(s==='diveW'){this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,-20,300*dt);if(this.t>.5){const a=Math.atan2(dy,dx);this.go('dive');this.vx=Math.cos(a)*240;this.vy=Math.sin(a)*240;SFX.whine()}}
+  else if(s==='dive'){this.strike(this,this.D.dmg);this.vx=approach(this.vx,0,200*dt);this.vy=approach(this.vy,0,200*dt);if(this.t>.6||this.hitDone){this.state='chase';this.cd=rand(1,1.6)}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,0,300*dt);if(this.t>.35)this.state='chase'}}
+ // The Dawnguard's pathfinders. Their new orders say kill on sight; they do not hesitate.
+ ai_pathfinder(dt,dx,adx,face,p){const s=this.state;if(this.cd2>0)this.cd2-=dt;
+  if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
+  else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
+   if(adx<40&&this.cd<=0){this.vx=0;this.chops=Math.random()<.5?2:1;this.go('windup');return}
+   if(adx>90&&adx<260&&!(this.cd2>0)&&Math.abs(p.cy-this.cy)<60){this.vx=0;this.go('aim');return}
+   if(adx>30)this.walk(this.face,this.D.spd);else this.vx=0}
+  else if(s==='aim'){face();this.vx=0;if(this.t>.8){G.proj.push({x:this.cx+this.face*8,y:this.y+8,w:10,h:2,vx:this.face*340,vy:0,g:0,dmg:this.D.dmg,life:1.6,friendly:false,kind:'bolt'});SFX.bow();this.cd2=1.8;this.go('recover',.2)}}
+  else if(s==='windup'){this.vx=0;if(this.t>.4){this.go('attack');this.safeDash(this.face,110);SFX.swing()}}
+  else if(s==='attack'){this.vx=approach(this.vx,0,500*dt);this.strike({x:this.face>0?this.cx:this.cx-28,y:this.y+2,w:28,h:18},this.D.dmg);if(this.t>.16){if(--this.chops>0){face();this.go('windup',.18)}else this.go('recover')}}
+  else if(s==='recover'){this.vx=approach(this.vx,0,800*dt);if(this.t>.6){this.state='chase';this.cd=rand(.4,1)}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);if(this.t>.5)this.state='chase'}}
  ai_knight(dt,dx,adx,face,p){const s=this.state;if(this.guard<40&&s!=='windup')this.guard=Math.min(40,this.guard+8*dt);
   if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
   else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
@@ -2516,6 +2633,7 @@ function drawProj(t){for(const q of G.proj){const x=Math.round(q.x),y=Math.round
  else if(q.kind==='tide'){ctx.save();ctx.globalAlpha=.85;for(let i=0;i<4;i++){const hh=q.h*(.55+.45*Math.sin(t*20+i*1.7));R(x+i*4,y+q.h-hh,4,hh,i%2?'#7aa6b8':'#cfe6ee')}R(x,y+q.h-2,q.w,2,'#ffffff');ctx.restore()}
  else if(q.kind==='harpoon'){ctx.save();ctx.translate(x+q.w/2,y+1);ctx.rotate(Math.atan2(q.vy,q.vx));R(-9,-.7,16,1.4,q.friendly?'#e8dcc0':'#6a5440');poly([7,-2.4,12,0,7,2.4],'#c8c8d0');poly([7,-2.4,5,-3.6,6,-1],'#c8c8d0');ctx.restore()}
  else if(q.kind==='spark'){ctx.save();ctx.translate(x+4,y+4);ctx.globalCompositeOperation='lighter';circ(0,0,5,'rgba(255,200,120,.25)');circ(0,0,2.6,'#ffd080');circ(0,0,1.2,'#ffffff');ctx.restore();ctx.strokeStyle='rgba(210,235,240,.6)';ctx.lineWidth=.6;ctx.beginPath();ctx.arc(x+4,y+4,4.5,0,7);ctx.stroke()}
+ else if(q.kind==='shard'){ctx.save();ctx.translate(x+3,y+1);ctx.rotate(Math.atan2(q.vy,q.vx));poly([-5,0,0,-2,6,0,0,2],'#cfe6f6');R(-3,-.4,7,.8,'#ffffff');ctx.restore()}
  else if(q.kind==='note'){const k=Math.sin((q.t||0)*9)*.8;ctx.save();ctx.translate(x+3.5,y+3.5);ctx.globalCompositeOperation='lighter';circ(0,0,5+k,'rgba(120,190,240,.25)');circ(0,0,3,'#a8dcff');circ(0,0,1.6,'#ffffff');ctx.restore();R(x+5,y-3,1,6,'#d8f0ff');R(x+5,y-3,3,1,'#d8f0ff')}
  else if(q.kind==='sheep'){const b=Math.abs(Math.sin((q.t||0)*18+q.ph))*2,d=q.vx>0?1:-1;ctx.save();ctx.translate(x+7,y+13);ctx.scale(d,1);ctx.globalCompositeOperation='lighter';
   for(let i=0;i<4;i++){const f=Math.sin((q.t||0)*30+i*2)*1.5;R(-7+i*3,-15-f-b,2,6+f,i%2?'#ff6a1a':'#ffb040')}ctx.globalCompositeOperation='source-over';
@@ -3279,6 +3397,10 @@ const PEOPLE={
  ossian:{name:'Ser Ossian',bio:['Knight of the old king\'s household, sworn to keep the coronation bell silent forever.']}
 };
 const FOES={
+ penitent:{name:'Penitent',desc:'Monks of Hallowmere who chained themselves in the cold after the Abbot walked into the glacier. They do penance for a sin none of them will name.'+'\n\n'+'They swing the iron flails they use on their own backs. Hurt one badly and it remembers its guilt: it rages, faster and without rest. Finish it before then, or back off and wait.'},
+ wolf:{name:'White Wolf',desc:'The wolves of the high pass, white as the snow they hunt in. The monks fed them in hard winters. Nobody feeds them now.'+'\n\n'+'They feint: a hop back, then the real lunge. Do not roll at the first move.'},
+ wraith:{name:'Rime Wraith',desc:'What is left of travellers who froze on the pass with the Prince\'s fire in them. The fire kept them from going home, and the cold kept the rest.'+'\n\n'+'They hang back and throw shards of ice in threes, and dive when you come close. Bring them down with arrows or a rising slash.'},
+ pathfinder:{name:'Dawnguard Pathfinder',desc:'The Dawnguard\'s mountain scouts, in furs over their sun-gilt mail. They went up to Hallowmere with Aldren a month ago.'+'\n\n'+'Their orders have changed since the coast. They do not hesitate any more. A crossbow at range, a hand-axe up close.'},
  deckhand:{name:'Drowned Deckhand',desc:'Sailors of Admiral Morrow\'s fleet, who went down with their ships across the mouth of Saltmere harbour. They still coil rope that rotted years ago, and still keep watch for sails.'+'\n\n'+'The sea took their breath; the Prince\'s fire kept the rest. Where the spark should have flown home, it sank with them, and it burns cold and green behind their eyes. Their leaping chop is slow to land. Step back, then answer.'},
  acolyte:{name:'Choir Acolyte',desc:'Children of the cathedral choir, who sang the coronation hymn for Prince Varek and were singing again the night the sea came over the wall.'+'\n\n'+'Their Matron told them not to stop, and they did not. Their voices carry notes that drift after you like cold lanterns, and when you come too close they sing all at once. You cannot block a hymn. Get clear of it.'},
  lamprey:{name:'Lamprey',desc:'Long, eyeless eels that crowd the drowned halls. Fishermen say they came in on the tide the night the cathedral sank, drawn by the sparks of the dead.'+'\n\n'+'They feed on the warmth of anything that swims. Sparks are warmest of all, and yours is very warm. Watch for the mouth opening: it lunges a heartbeat later.'},
@@ -3806,7 +3928,7 @@ function OptionsUI(back){const tabs=['Display','Audio','Controls','Gameplay'];
 function journalEntries(tab){const s=G.save,st=stage();
  if(tab===0){const out=[];for(const r of ROOM_LIST)for(const l of r.loreList)out.push({title:s.lore[l.id]?LORE_META[l.id][0]:'???',sub:s.visited[r.id]?r.name:'Unexplored',body:s.lore[l.id]?LORE[l.id].join('\n\n'):'Not yet found.',has:!!s.lore[l.id]});return out}
  if(tab===1){const ids=['aldren','varek','halvard','maren','tobin','dace','pell','wynn','agna','brann','ossian','captain','morrow','matron','elda','twins'];return ids.filter(id=>id==='aldren'||id==='varek'||s.met[id]||(s.mercy[id]==='spare')).map(id=>{const P=PEOPLE[id];let b=P.bio.join('\n\n');if(id==='aldren'&&st>=2)b+='\n\n'+P.bio2.join(' ');if(id==='wynn'&&s.flags.wynn)b+='\n\nHe died on the mill road, holding the line.';return{title:P.name,sub:'',body:b,has:true}})}
- if(tab===2){const ids=['husk','hound','archer','crow','knight','dawnguard','warden','wisp','deckhand','acolyte','lamprey','sentry','brann','sallow','ossian','gnasher','captain','morrow','matron','elda','twins','gullet'].filter(id=>FOES[id]);return ids.map(id=>{const F=FOES[id],k=!!s.seen[id];let b=F.desc;if(k&&s.mercy[id])b+='\n\n'+(s.mercy[id]==='take'?'Flame taken. ':'Spared. ')+F[s.mercy[id]];return{title:k?F.name:'???',sub:BOSSDEF[id]?'Guardian':'',body:k?b:'Defeat this foe to learn more.',has:k}})}
+ if(tab===2){const ids=['husk','hound','archer','crow','knight','dawnguard','warden','wisp','deckhand','acolyte','lamprey','sentry','penitent','wolf','wraith','pathfinder','brann','sallow','ossian','gnasher','captain','morrow','matron','elda','twins','gullet','kerrin','stag','isolde','hroth','sentinel'].filter(id=>FOES[id]);return ids.map(id=>{const F=FOES[id],k=!!s.seen[id];let b=F.desc;if(k&&s.mercy[id])b+='\n\n'+(s.mercy[id]==='take'?'Flame taken. ':'Spared. ')+F[s.mercy[id]];return{title:k?F.name:'???',sub:BOSSDEF[id]?'Guardian':'',body:k?b:'Defeat this foe to learn more.',has:k}})}
  return ARMS.filter(a=>a.have(s)).map(a=>({title:a.name,sub:'',body:a.desc,has:true}))}
 function JournalUI(back){const tabs=['Lore','People','Foes','Arms'];return{tab:0,sel:0,scroll:0,
  update(){const M=Input.menu,list=journalEntries(this.tab),h=hover();
@@ -3915,6 +4037,7 @@ function ambient(dt){const r=G.room,A=AREAS[r.area],cx=G.cam.x,cy=G.cam.y;const 
  if(k==='embers'&&Math.random()<.25)Parts.add(cx+rand(0,VW+60),cy-4,{c:pick(['#7a1420','#b0262c']),vx:rand(-22,-6),vy:rand(12,24),life:rand(6,10),s:2});
  if(k==='embers')Parts.add(cx+rand(0,VW),cy+VH+4,{c:pick(['#ff8a2a','#ffb060','#ff5a1a']),vx:rand(-10,10),vy:rand(-40,-15),life:rand(3,6),s:1});
  else if(k==='ash'){Parts.add(cx+rand(0,VW+60),cy-4,{c:pick(['#8a7a70','#5a4c46','#ff7a2a']),vx:rand(-20,-6),vy:rand(8,22),life:rand(6,10),s:1});if(Math.random()<.35)Parts.add(cx+rand(0,VW+60),cy-4,{c:pick(['#7a1420','#b0262c','#4a0c12']),vx:rand(-26,-8),vy:rand(12,26),life:rand(6,10),s:2})}
+ else if(k==='snow'){Parts.add(cx+rand(0,VW+80),cy-4,{c:pick(['#ffffff','#e8f0f8','#cfd8e6']),vx:rand(-34,-10),vy:rand(14,30),life:rand(6,10),s:pick([1,1,2])})}
  else if(k==='dust')Parts.add(cx+rand(0,VW),cy+rand(0,VH),{c:'rgba(200,190,220,.5)',vx:rand(-4,4),vy:rand(-4,4),life:rand(2,4),s:1});
  else if(k==='drip'){if(Math.random()<.4)Parts.add(cx+rand(0,VW),cy,{c:'#6ab0a8',vy:120,g:200,life:1.2,s:1})}
  else if(k==='motes')Parts.add(cx+rand(0,VW),cy+rand(0,VH),{c:pick(['#b070ff','#7a4aa0']),vx:rand(-6,6),vy:rand(-10,0),life:rand(2,4),s:1});

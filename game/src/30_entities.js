@@ -25,7 +25,7 @@ const WEAPONS={
 };
 const T=id=>!!(G.save&&G.save.talents[id]);
 // Sound tells, played when an enemy starts a move (only if it is within about a screen of the player).
-const CUES={'deckhand:windup':()=>SFX.groan(),'deckhand:chopW':()=>SFX.hiss(),'acolyte:sing':()=>SFX.lullaby(),'lamprey:lungeW':()=>SFX.hiss(),'sentry:windup':()=>SFX.clank(),'sentry:bashW':()=>SFX.stamp(),'dawnguard:windup':()=>SFX.clank(),'dawnguard:lungeW':()=>SFX.groan(),'warden:aim':()=>SFX.creak(),'warden:kickW':()=>SFX.clank(),'wisp:flare':()=>SFX.whine(),'husk:windup':e=>e.step?SFX.heavy():SFX.groan(),'husk:lungeW':()=>SFX.hiss(),'hound:windup':()=>SFX.snarl(),'hound:snapW':()=>SFX.snarl(),
+const CUES={'penitent:windup':()=>SFX.clank(),'wolf:windup':()=>SFX.snarl(),'wolf:snapW':()=>SFX.snarl(),'wraith:volley':()=>SFX.whine(),'wraith:diveW':()=>SFX.hiss(),'pathfinder:aim':()=>SFX.creak(),'pathfinder:windup':()=>SFX.groan(),'deckhand:windup':()=>SFX.groan(),'deckhand:chopW':()=>SFX.hiss(),'acolyte:sing':()=>SFX.lullaby(),'lamprey:lungeW':()=>SFX.hiss(),'sentry:windup':()=>SFX.clank(),'sentry:bashW':()=>SFX.stamp(),'dawnguard:windup':()=>SFX.clank(),'dawnguard:lungeW':()=>SFX.groan(),'warden:aim':()=>SFX.creak(),'warden:kickW':()=>SFX.clank(),'wisp:flare':()=>SFX.whine(),'husk:windup':e=>e.step?SFX.heavy():SFX.groan(),'husk:lungeW':()=>SFX.hiss(),'hound:windup':()=>SFX.snarl(),'hound:snapW':()=>SFX.snarl(),
  'archer:windup':()=>SFX.creak(),'archer:volleyW':()=>SFX.creak(true),'crow:windup':()=>SFX.caw(),'knight:windup':()=>SFX.clank(),'knight:sweepW':()=>SFX.rise(),'knight:chargeW':()=>SFX.stamp()};
 class Player{
  constructor(x,y){Object.assign(this,{x:x-5,y:y-24,w:10,h:24,vx:0,vy:0,face:1,onGround:false,state:'normal',t:0,isPlayer:true,soul:0,stCd:0,inv:0,coyote:0,jumps:0,airDash:true,
@@ -249,7 +249,12 @@ const EDEF={
  deckhand:{w:10,h:22,hp:58,spd:40,sight:160,dmg:18,shards:24},                          // Drowned Deckhand: cutlass combo, leaping chop
  acolyte:{w:10,h:20,hp:40,spd:24,sight:210,dmg:14,shards:26},                           // Choir Acolyte: sings slow notes, a burst of hymn up close
  lamprey:{w:18,h:8,hp:32,spd:85,sight:150,dmg:16,shards:20,fly:true,swim:true},          // Lamprey: water only; circles, then lunges
- sentry:{w:11,h:24,hp:92,spd:36,sight:170,dmg:19,shards:42,heavy:true,guard:true}         // Dawnguard Sentry: living; hesitates, then fights
+ sentry:{w:11,h:24,hp:92,spd:36,sight:170,dmg:19,shards:42,heavy:true,guard:true},        // Dawnguard Sentry: living; hesitates, then fights
+ // Chapter III: the Frost Peaks
+ penitent:{w:11,h:24,hp:130,spd:34,sight:160,dmg:24,shards:64,heavy:true},              // Penitent: chained monk, flail; rages when hurt
+ wolf:{w:18,h:11,hp:62,spd:150,sight:190,dmg:20,shards:44},                             // White Wolf: circles, feints, lunges
+ wraith:{w:12,h:14,hp:54,spd:60,sight:210,dmg:18,shards:48,fly:true},                   // Rime Wraith: shard volley, freezing dive
+ pathfinder:{w:11,h:24,hp:115,spd:42,sight:250,dmg:22,shards:72,heavy:true}              // Dawnguard Pathfinder: crossbow, then a hand-axe
 };
 class Enemy{
  constructor(type,x,y,key){const D=EDEF[type];Object.assign(this,{type,key,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,state:'idle',t:rand(0,1),flash:0,dead:false,
@@ -413,6 +418,51 @@ class Enemy{
   else if(s==='bash'){this.safeDash(this.face,240);this.strikeO({x:this.face>0?this.cx:this.cx-22,y:this.y,w:22,h:24},Math.round(this.D.dmg*1.15),{unblock:1});if(this.t>.4||this.vx===0||this.hitDone){this.vx=0;this.go('recover',-.2)}}
   else if(s==='recover'){this.vx=approach(this.vx,0,800*dt);if(this.t>.62){this.state='chase';this.cd=rand(.4,1)}}
   else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);if(this.t>.55)this.state='chase'}}
+ // ---- Chapter III ----
+ ai_penitent(dt,dx,adx,face,p){const s=this.state,rage=this.hp<this.maxHp*.5,k=rage?.7:1;
+  if(rage&&!this.raged){this.raged=1;G.ftxt.push({x:this.cx,y:this.y-8,text:'MEA CULPA',t:0,c:'#c8d8f0'});SFX.groan()}
+  if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
+  else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
+   if(adx<46&&this.cd<=0){this.vx=0;this.swings=rage?3:2;this.go('windup');return}
+   if(adx>18)this.walk(this.face,this.D.spd*(rage?1.5:1));else this.vx=0}
+  else if(s==='windup'){this.vx=0;if(this.t>.55*k){this.go('attack');this.safeDash(this.face,70);SFX.swing();G.addShake(2)}}
+  else if(s==='attack'){this.vx=approach(this.vx,0,500*dt);this.strike({x:this.face>0?this.cx-6:this.cx-40,y:this.y-6,w:46,h:30},this.D.dmg);if(this.t>.2){if(--this.swings>0){face();this.go('windup',.2)}else this.go('recover')}}
+  else if(s==='recover'){this.vx=0;if(this.t>.75*k){this.state='chase';this.cd=rand(.4,1)*k}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,600*dt);if(this.t>.4)this.state='chase'}}
+ ai_wolf(dt,dx,adx,face,p){const s=this.state;
+  if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
+  else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
+   if(adx<90&&adx>30&&this.cd<=0&&this.onGround){if(Math.random()<.35&&!this.feinted){this.feinted=1;this.go('feint');this.vx=-this.face*120;this.vy=-120;this.onGround=false}else{this.feinted=0;this.go('windup');this.vx=0}return}
+   if(adx>24)this.walk(this.face,this.D.spd);else{this.vx=0;if(this.cd<=0){this.go('snapW')}}}
+  else if(s==='feint'){if(this.onGround&&this.t>.1){this.state='chase';this.cd=.15}}
+  else if(s==='windup'){this.vx=0;face();if(this.t>.32){this.go('leap');this.vx=this.face*260;this.vy=-200;this.onGround=false}}
+  else if(s==='leap'){this.strike(this,this.D.dmg);if(this.onGround&&this.t>.1){this.go('recover')}}
+  else if(s==='snapW'){this.vx=0;face();if(this.t>.2){this.go('snap');this.safeDash(this.face,90);SFX.swing()}}
+  else if(s==='snap'){this.vx=approach(this.vx,0,600*dt);this.strike({x:this.face>0?this.cx:this.cx-20,y:this.y-2,w:20,h:14},Math.round(this.D.dmg*.8));if(this.t>.18)this.go('recover')}
+  else if(s==='recover'){this.vx=approach(this.vx,0,900*dt);if(this.t>.45){this.state='chase';this.cd=rand(.5,1.2)}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,600*dt);if(this.t>.3)this.state='chase'}}
+ ai_wraith(dt,dx,adx,face,p){const s=this.state,dy=p.cy-this.cy,d=Math.hypot(dx,dy);
+  if(s==='idle'){this.vx=approach(this.vx,0,100*dt);this.vy=Math.sin(this.anim*1.6)*10+(this.homeY-this.y)*1.2;if(this.aggro)this.state='chase'}
+  else if(s==='chase'){if(!this.aggro){this.state='idle';return}face();const want=90,a=Math.atan2(dy-50,dx);const sp=d>want?this.D.spd:-this.D.spd*.6;
+   this.vx=approach(this.vx,Math.cos(a)*sp,150*dt);this.vy=approach(this.vy,Math.sin(a)*sp+Math.sin(this.anim*2)*10,150*dt);
+   if(this.cd<=0&&d<200){if(d<70&&Math.random()<.5){this.go('diveW')}else this.go('volley')}}
+  else if(s==='volley'){this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,0,300*dt);face();if(this.t>.6&&!this.shot){this.shot=1;SFX.magic();for(const o of[-.25,0,.25]){const a=Math.atan2(dy,dx)+o;G.proj.push({x:this.cx-3,y:this.cy-2,w:7,h:3,vx:Math.cos(a)*200,vy:Math.sin(a)*200,g:0,dmg:this.D.dmg,life:1.6,friendly:false,kind:'shard'})}}
+   if(this.t>1){this.shot=0;this.state='chase';this.cd=rand(1.2,2)}}
+  else if(s==='diveW'){this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,-20,300*dt);if(this.t>.5){const a=Math.atan2(dy,dx);this.go('dive');this.vx=Math.cos(a)*240;this.vy=Math.sin(a)*240;SFX.whine()}}
+  else if(s==='dive'){this.strike(this,this.D.dmg);this.vx=approach(this.vx,0,200*dt);this.vy=approach(this.vy,0,200*dt);if(this.t>.6||this.hitDone){this.state='chase';this.cd=rand(1,1.6)}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,0,300*dt);if(this.t>.35)this.state='chase'}}
+ // The Dawnguard's pathfinders. Their new orders say kill on sight; they do not hesitate.
+ ai_pathfinder(dt,dx,adx,face,p){const s=this.state;if(this.cd2>0)this.cd2-=dt;
+  if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
+  else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
+   if(adx<40&&this.cd<=0){this.vx=0;this.chops=Math.random()<.5?2:1;this.go('windup');return}
+   if(adx>90&&adx<260&&!(this.cd2>0)&&Math.abs(p.cy-this.cy)<60){this.vx=0;this.go('aim');return}
+   if(adx>30)this.walk(this.face,this.D.spd);else this.vx=0}
+  else if(s==='aim'){face();this.vx=0;if(this.t>.8){G.proj.push({x:this.cx+this.face*8,y:this.y+8,w:10,h:2,vx:this.face*340,vy:0,g:0,dmg:this.D.dmg,life:1.6,friendly:false,kind:'bolt'});SFX.bow();this.cd2=1.8;this.go('recover',.2)}}
+  else if(s==='windup'){this.vx=0;if(this.t>.4){this.go('attack');this.safeDash(this.face,110);SFX.swing()}}
+  else if(s==='attack'){this.vx=approach(this.vx,0,500*dt);this.strike({x:this.face>0?this.cx:this.cx-28,y:this.y+2,w:28,h:18},this.D.dmg);if(this.t>.16){if(--this.chops>0){face();this.go('windup',.18)}else this.go('recover')}}
+  else if(s==='recover'){this.vx=approach(this.vx,0,800*dt);if(this.t>.6){this.state='chase';this.cd=rand(.4,1)}}
+  else if(s==='stagger'){this.vx=approach(this.vx,0,300*dt);if(this.t>.5)this.state='chase'}}
  ai_knight(dt,dx,adx,face,p){const s=this.state;if(this.guard<40&&s!=='windup')this.guard=Math.min(40,this.guard+8*dt);
   if(s==='idle'){this.vx=0;if(this.aggro)this.state='chase'}
   else if(s==='chase'){face();if(!this.aggro){this.state='idle';return}
@@ -451,6 +501,7 @@ function drawProj(t){for(const q of G.proj){const x=Math.round(q.x),y=Math.round
  else if(q.kind==='tide'){ctx.save();ctx.globalAlpha=.85;for(let i=0;i<4;i++){const hh=q.h*(.55+.45*Math.sin(t*20+i*1.7));R(x+i*4,y+q.h-hh,4,hh,i%2?'#7aa6b8':'#cfe6ee')}R(x,y+q.h-2,q.w,2,'#ffffff');ctx.restore()}
  else if(q.kind==='harpoon'){ctx.save();ctx.translate(x+q.w/2,y+1);ctx.rotate(Math.atan2(q.vy,q.vx));R(-9,-.7,16,1.4,q.friendly?'#e8dcc0':'#6a5440');poly([7,-2.4,12,0,7,2.4],'#c8c8d0');poly([7,-2.4,5,-3.6,6,-1],'#c8c8d0');ctx.restore()}
  else if(q.kind==='spark'){ctx.save();ctx.translate(x+4,y+4);ctx.globalCompositeOperation='lighter';circ(0,0,5,'rgba(255,200,120,.25)');circ(0,0,2.6,'#ffd080');circ(0,0,1.2,'#ffffff');ctx.restore();ctx.strokeStyle='rgba(210,235,240,.6)';ctx.lineWidth=.6;ctx.beginPath();ctx.arc(x+4,y+4,4.5,0,7);ctx.stroke()}
+ else if(q.kind==='shard'){ctx.save();ctx.translate(x+3,y+1);ctx.rotate(Math.atan2(q.vy,q.vx));poly([-5,0,0,-2,6,0,0,2],'#cfe6f6');R(-3,-.4,7,.8,'#ffffff');ctx.restore()}
  else if(q.kind==='note'){const k=Math.sin((q.t||0)*9)*.8;ctx.save();ctx.translate(x+3.5,y+3.5);ctx.globalCompositeOperation='lighter';circ(0,0,5+k,'rgba(120,190,240,.25)');circ(0,0,3,'#a8dcff');circ(0,0,1.6,'#ffffff');ctx.restore();R(x+5,y-3,1,6,'#d8f0ff');R(x+5,y-3,3,1,'#d8f0ff')}
  else if(q.kind==='sheep'){const b=Math.abs(Math.sin((q.t||0)*18+q.ph))*2,d=q.vx>0?1:-1;ctx.save();ctx.translate(x+7,y+13);ctx.scale(d,1);ctx.globalCompositeOperation='lighter';
   for(let i=0;i<4;i++){const f=Math.sin((q.t||0)*30+i*2)*1.5;R(-7+i*3,-15-f-b,2,6+f,i%2?'#ff6a1a':'#ffb040')}ctx.globalCompositeOperation='source-over';

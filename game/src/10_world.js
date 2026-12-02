@@ -2,6 +2,7 @@
 // Legend: # solid  - one-way  ^ spikes  G arena gate (closed during fight)  H gate closed until boss dead
 // V shadow veil (dash through)  S shrine  P start  h husk d hound a archer c crow k knight
 // g fallen dawnguard  w toll-warden  e ember wisp  s drowned deckhand  q choir acolyte  l lamprey  u dawnguard sentry
+// m penitent  f white wolf  r rime wraith  x dawnguard pathfinder
 // n npc  L lore  I item  B boss  T torch  F campfire  b banner  + grave
 // ~ water (deep: needs Dive to go under)  O grapple anchor (needs the grapple)
 // Y ice wall (solid until the ember shield melts it)  Z freezing wind (hurts without the ember shield)
@@ -794,7 +795,7 @@ function initRooms(){
     for(let y=0;y<r.h;y++){let row='';for(let x=0;x<r.w;x++){const c=d.map[y][x]||'#';const wx=(r.ox+x)*TILE+8,wy=(r.oy+y+1)*TILE;
       if('#-^GHV~YZ'.includes(c)){row+=c;if(c==='G'||c==='H')r.gates.push({x:r.ox+x,y:r.oy+y,c});continue}
       row+='.';
-      if('hdackgwesqlu'.includes(c))r.spawns.push({type:{h:'husk',d:'hound',a:'archer',c:'crow',k:'knight',g:'dawnguard',w:'warden',e:'wisp',s:'deckhand',q:'acolyte',l:'lamprey',u:'sentry'}[c],x:wx,y:wy});
+      if('hdackgwesqlumfrx'.includes(c))r.spawns.push({type:{h:'husk',d:'hound',a:'archer',c:'crow',k:'knight',g:'dawnguard',w:'warden',e:'wisp',s:'deckhand',q:'acolyte',l:'lamprey',u:'sentry',m:'penitent',f:'wolf',r:'wraith',x:'pathfinder'}[c],x:wx,y:wy});
       else if(c==='P')r.start={x:wx,y:wy};
       else if(c==='S')r.shrine={x:wx,y:wy};
       else if(c==='n')r.npcList.push({id:(d.npcs||[])[ni++],x:wx,y:wy});

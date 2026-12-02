@@ -145,6 +145,22 @@ const SCORE={
   P('flute',.055,'D5:4 F#5:4 E5:8 | D5:4 C#5:4 D5:8 | B4:4 D5:4 C#5:4 B4:4 | A4:16',{every:2,off:1,verb:.6}),
   P('cello',0.06,'D3:8 A2:8 B2:8 F#2:8 G2:8 D3:8 A2:16'),
   P('bass',0.07,'D2:16 B1:16 G1:16 A1:16')]},
+ // The Frost Peaks: thin, high and cold. A solo flute over open fifths, a slow horn, wind in the strings
+ peaks:{bpm:58,parts:[
+  P('strings',0.022,'E3+B3:16 C3+G3:16 A2+E3:16 B2+F#3:16',{a:1}),
+  P('flute',.05,'B4:8 E5:4 D5:4 | B4:12 A4:4 | G4:4 A4:4 B4:4 D5:4 | E5:16',{every:2,off:1,verb:.7}),
+  P('cello',0.05,'E3:16 C3:16 A2:16 B2:16'),
+  P('bell',0.03,'E5:4 r:60',{every:4,off:2,verb:.95})]},
+ // Hallowmere: plainchant. A men's choir in unison, an organ pedal, the monastery bell
+ abbey:{bpm:50,parts:[
+  P('choir',0.036,'D3:8 E3:8 F3:8 E3:8 | D3:8 C3:8 D3:16',{verb:.95}),
+  P('organ',0.03,'D2+A2:32 Bb1+F2:32',{verb:.9,lp:700}),
+  P('bell',0.045,'D4:4 r:60',{every:2,off:1,verb:.95})]},
+ // Inside the glacier: a glass-harmonica music box and a deep drone; the Nameless motif frozen in place
+ glacier:{bpm:46,parts:[
+  P('drone',.05,'D2:64 C2:64'),
+  P('musicbox',.04,'D6:8 F6:8 E6:16 | D6:8 C6:8 D6:16',{every:2,off:1,verb:.95}),
+  P('strings',0.018,'D3+A3+F4:32 C3+G3+E4:32')]},
  // Boss: fast and driving. The Nameless motif on brass every bar; phase 2 (layer 2) adds choir, toms, a high brass line and double-time drums.
  boss:{bpm:152,parts:[
   P('taiko',.17,repSeq('X:4 X:2 X:2 X:4 X:4',3)+' X:2 X:2 X:2 X:2 X:1 X:1 X:1 X:1 X:2 X:2'),
@@ -186,6 +202,7 @@ const AMB={chapel:{f:220,q:.7,ty:'lowpass',v:.04,shots:['drip','crackle','scrape
  bridge:{f:900,q:.4,ty:'bandpass',v:.08,wind:1,shots:['creak','crow','howl']},crypt:{f:180,q:.7,ty:'lowpass',v:.05,shots:['drip','scrape','drip']},village:{f:700,q:.4,ty:'bandpass',v:.03,shots:['crackle','crackle','crow']},
  fields:{f:520,q:.6,ty:'bandpass',v:.06,wind:1,shots:['crow','howl','crackle']},tower:{f:3200,q:.3,ty:'highpass',v:.05,shots:['thunder','drip']},
  well:{f:240,q:.8,ty:'lowpass',v:.04,shots:['drip','drip','drip','howl']},mill:{f:400,q:.6,ty:'bandpass',v:.04,wind:1,shots:['creak','creak','crow']},road:{f:380,q:.5,ty:'lowpass',v:.07,wave:1,shots:['gull','gull']},
+ snow:{f:900,q:.4,ty:'bandpass',v:.09,wind:1,shots:['howl','creak']},abbey:{f:260,q:.7,ty:'lowpass',v:.04,shots:['bell','choirhum','scrape']},glacier:{f:300,q:.8,ty:'lowpass',v:.05,wind:1,shots:['drip','creak','howl']},
  coast:{f:420,q:.5,ty:'lowpass',v:.08,wave:1,shots:['gull','creak','gull','bell']},deep:{f:200,q:.8,ty:'lowpass',v:.05,shots:['drip','drip','choirhum']},
  tide:{f:160,q:.9,ty:'lowpass',v:.06,wave:1,shots:['drip','drip','howl']},light:{f:700,q:.4,ty:'bandpass',v:.09,wind:1,wave:1,shots:['thunder','gull','creak']}};
 const Amb={cur:null,src:null,g:null,f:null,t:0,
