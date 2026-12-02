@@ -13,7 +13,7 @@ class Boss{
  hurtbox(){return this.alpha<0.5||this.kneel?null:this}
  hurt(dmg,dir,o={}){if(!this.active||this.dead||this.kneel)return 'none';this.hp-=dmg*(this.stunT>0?1.5:1);this.flash=.1;if(!o.noStagger)this.onHurt&&this.onHurt(dmg);
   if(this.hp<=0){this.hp=0;this.toKneel();return 'kill'}
-  if(this.phase===1&&this.hp<this.maxHp*.5){this.phase=2;this.spd=0.82;Music.intensity=2;this.onPhase2&&this.onPhase2()}return 'hit'}
+  if(this.phase===1&&this.hp<this.maxHp*.5){this.phase=2;this.spd=0.82;Music.intensity=2;if(SET.flash)G.white=Math.max(G.white,.45);G.slowT=Math.max(G.slowT,.35);G.addShake(8);this.onPhase2&&this.onPhase2()}return 'hit'}
  parried(){if(this.kneel||this.dead)return;this.end&&this.end();this.stunT=.9;this.flash=.15;this.vx=-this.face*60;G.ftxt.push({x:this.cx,y:this.y-8,text:'STAGGERED',t:0,c:'#ffcf8a'})}
  toKneel(){this.kneel=true;this.state='kneel';this.t=0;this.vx=0;this.stunT=0;this.burn=0;SFX.roar();G.addShake(10);G.slowT=.5;G.haz=[];G.proj=G.proj.filter(q=>q.friendly);
   for(const e of G.enemies)if(e.summon)e.dead=true;Music.set(null)}

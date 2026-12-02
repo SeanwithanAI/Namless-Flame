@@ -1,0 +1,51 @@
+# Handoff: where The Nameless Flame stands (v0.5, 2026-12-02)
+
+Read this, `CLAUDE.md` and `docs/DESIGN.md` before changing anything.
+
+## Where things are
+- **Repo:** `SeanwithanAI/CinderWake`. All v0.5 work is on the branch **`claude/bold-mendel-vwumte`**.
+  `main` has v0.4 plus the first v0.5 commit (PR #1 and PR #2 were merged); everything after that is
+  only on the branch until it is merged.
+- **Play it:** GitHub → Releases → **latest** (Windows): extract the `.zip` and run `The Nameless Flame.exe`,
+  or run the portable `.exe`. The *Build Windows app* workflow rebuilds that release on every push
+  (Linux CI builds were dropped at the owner's request). The browser build is `desktop/app/index.html`.
+- **Checks:** `./build.sh`, then `node tools/validate.js`, `node tools/reach.js`, `node tools/lorepos.js`,
+  `node tools/feel.js`, `node tools/playtest.js` (every room and every boss, Take and Spare),
+  and `node tools/gallery.js out.png 4 Brann,Captain` to review character art.
+
+## What the owner has decided (keep to these)
+- Death's Gambit is the reference for *feel and readability*, never for copied characters: big bosses with one
+  strong silhouette and one glowing accent colour, layered detail, oversized weapons, signature moves tied to lore.
+- Combat is "committed but fair": wind-ups commit; recovery, rolls and light hits can be cancelled.
+  Light attack (J), heavy attack (H/C, pad Y), rising slash (up + light), plunge (heavy in the air).
+  Every unblockable attack shows the red "!" warning; every enemy wind-up has a sound.
+- The player has no helmet and no armour: ash-white hair with a blue sheen (canon: Varek's hair was dark;
+  death left it ash-white). Gear that changes the look, adds protection and slows by weight is planned.
+- Talent points come from **Ember Sigils** hidden in the map (7 in Chapter I), not from levels or bosses.
+  Talents reset for free at any shrine.
+- Pause holds only settings; Map, Talents and Journal are tabs of one field menu (Q/E, LB/RB).
+- Opt-in assists exist (damage taken, enemy speed, parry window, keep Ash). Release target: Steam
+  (Chapter I as the demo). The twist (the player is Prince Varek) stays hidden until the castle.
+
+## v0.5 so far
+Combat feel pass and assists; light/heavy/rising/plunge attacks; tumbling roll; player redesign; organic redraw
+of every enemy, villager and boss; fuller enemy movesets; boss overhaul (Brann's flock stampede and hook-reel,
+Sallow's lullaby, Ossian's knell and spin, Gnasher's ember breath and frenzy); faster boss music; origin lore for
+every foe; Chapter I expansion (Hearth Chapel, Undercroft, Dawnguard Camp, Edmar's Bridge, the Tollgate boss
+Captain Garran, three new enemies, Sister Agna); Ember Sigils and talent reset; bigger slash smears, impact
+sparks and screen flashes; boss arenas no longer stay sealed after a death; Windows release on GitHub.
+
+## Next, in the owner's priority order
+1. **Boss and attack ideas from the owner's latest reference video** (a Death's Gambit fight against a winged,
+   armoured knight; take the ideas, not the character):
+   - Summoned spectral weapons: blades that appear, hover in a line or ring, then strike one after another.
+   - A radiant aura or wings as a phase-2 transformation, with the boss taking to the air for part of the fight.
+   - Glowing orbs that drift or home in, with a small direction indicator before they launch.
+   - Full-screen white flash on a decisive hit or a perfect parry; big blood/ash bursts on impact.
+   - Player attacks with long crescent smears, a tall vertical slash, and dash-slashes that leave a trail.
+   Good homes for these: a Heroic rematch of Ossian or the Captain, or the first Chapter II boss.
+2. More attack animation variety per weapon (dash attack, directional variants, smear shapes per weapon).
+3. Gear (look, protection, weight classes) and charms, as new field-menu tabs.
+4. Steam demo pieces: end-of-demo screen, credits, achievements, Steam Deck check.
+5. Balance from the owner's hand-play (Brann has 900 HP; check the first-room enemy pressure).
+6. Chapter II: the Drowned Coast.

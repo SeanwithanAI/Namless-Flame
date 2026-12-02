@@ -1,7 +1,7 @@
 // ================= GAME =================
 const SLOT_KEY=i=>'namelessflame_slot_'+i,META_KEY='namelessflame_meta';
 const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[],objs:[],boss:null,cam:{x:0,y:0,_x:0,_y:0},shake:0,hitstop:0,slowT:0,fade:0,white:0,ui:null,time:0,
- banner:null,card:null,tip:null,shardPop:null,weaponPop:0,soulWarn:0,ftxt:[],perils:[],near:null,fps:0,critters:[],lightning:0,hbPulse:0};
+ banner:null,card:null,tip:null,shardPop:null,weaponPop:0,soulWarn:0,ftxt:[],perils:[],fx:[],near:null,fps:0,critters:[],lightning:0,hbPulse:0};
 // Red "!" over an attacker: the move it is starting cannot be blocked. Roll.
 G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
 G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
@@ -53,6 +53,7 @@ function camUpdate(dt,snap){const p=G.player,r=G.room;const rx=r.ox*TILE,ry=r.oy
 G.dealHit=(t,dmg,dir,o,sx)=>{o=o||{};const res=t.hurt(dmg,dir,o);if(res==='block'){SFX.clang();G.hitstop=.04;return}if(res==='none')return;
  const p=G.player;p.soul=Math.min(100,p.soul+(o.proj?3:(o.brk?11:7))*(T('c1')?1.4:1));SFX.hit();if(o.heavy)SFX.heavy();G.hitstop=Math.max(G.hitstop,o.heavy?.1:o.brk?.08:.05);G.addShake(o.heavy?5:o.brk?4:2);
  if(!o.proj&&T('c2')&&Math.random()<.2&&res!=='kill'){t.burn=3;t.bt=.5}
+ G.fx.push({x:t.cx-dir*Math.min(10,t.w*.35),y:t.cy-3,t:0,big:!!(o.heavy||o.brk),dir});if(o.heavy&&t.maxHp>=500&&SET.flash)G.white=Math.max(G.white,.22);
  Parts.burst(t.cx,t.cy,9,{c:['#fff0c0','#ffb060','#7a0e18'],sp0:40,sp1:150,l0:.1,l1:.3,g:200});Parts.burst(t.cx,t.cy-2,5,{c:'#ffffff',sp0:120,sp1:260,l0:.05,l1:.12,s:1.5,keep:1});
  if(SET.dmgNums)G.ftxt.push({x:t.cx+rand(-5,5),y:t.y-2,text:String(Math.round(dmg)),t:0,c:o.brk?'#ffd080':'#ffffff',dmg:1});
  if(!G.save.flags.soulTip&&p.soul>=40){G.save.flags.soulTip=1;showTip('soul')}};
@@ -387,7 +388,7 @@ function ambient(dt){const r=G.room,A=AREAS[r.area],cx=G.cam.x,cy=G.cam.y;const 
 function snapPrev(){const p=G.player;if(p){p._px=p.x;p._py=p.y}for(const e of G.enemies){e._px=e.x;e._py=e.y}if(G.boss){G.boss._px=G.boss.x;G.boss._py=G.boss.y}G.cam._x=G.cam.x;G.cam._y=G.cam.y}
 function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+=rdt;
  if(G.fade>0)G.fade=Math.max(0,G.fade-rdt*3);if(G.white>0)G.white=Math.max(0,G.white-rdt*1.2);
- for(const f of G.ftxt)f.t+=rdt;G.ftxt=G.ftxt.filter(f=>f.t<1.2);for(const q of G.perils)q.t+=rdt;G.perils=G.perils.filter(q=>q.t<.7);
+ for(const f of G.ftxt)f.t+=rdt;G.ftxt=G.ftxt.filter(f=>f.t<1.2);for(const q of G.perils)q.t+=rdt;G.perils=G.perils.filter(q=>q.t<.7);for(const q of G.fx)q.t+=rdt;G.fx=G.fx.filter(q=>q.t<.22);
  if(G.state==='title'){Amb.set(null);return Title.update(rdt)}
  Amb.update(rdt);if(G.lightning>0)G.lightning=Math.max(0,G.lightning-rdt*2.5);
  snapPrev();
@@ -421,6 +422,11 @@ function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+
 
 function tutFloor(r,col){r.tf=r.tf||{};if(r.tf[col]==null){let y=r.h-2;for(;y>=1;y--)if(r.t[y][col]==='.'&&r.t[y-1][col]==='.'&&'#-'.includes(r.t[y+1][col]))break;r.tf[col]=(r.oy+y+1)*TILE}return r.tf[col]}
 // ---------- Draw ----------
+// Impact spark: a white star and rays at the point of contact, bigger for heavy and guard-breaking hits
+function drawFx(){ctx.save();ctx.globalCompositeOperation='lighter';for(const q of G.fx){const k=q.t/.22,a=1-k,s=(q.big?1.5:1)*(.6+k*.9);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.dir*.35);
+ ctx.fillStyle=`rgba(255,255,255,${a})`;ctx.beginPath();ctx.moveTo(-12*s,0);ctx.lineTo(0,-1.6*s);ctx.lineTo(12*s,0);ctx.lineTo(0,1.6*s);ctx.fill();ctx.beginPath();ctx.moveTo(0,-7*s);ctx.lineTo(1.2*s,0);ctx.lineTo(0,7*s);ctx.lineTo(-1.2*s,0);ctx.fill();
+ ctx.strokeStyle=`rgba(255,220,170,${a*.8})`;ctx.lineWidth=1;for(let i=0;i<6;i++){const an=i*1.05+.3,r0=4*s+k*6,r1=r0+5*s;ctx.beginPath();ctx.moveTo(Math.cos(an)*r0,Math.sin(an)*r0);ctx.lineTo(Math.cos(an)*r1,Math.sin(an)*r1);ctx.stroke()}
+ if(q.big){ctx.strokeStyle=`rgba(255,240,220,${a*.6})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,6+k*18,0,7);ctx.stroke()}ctx.restore()}ctx.restore()}
 function drawPerils(){for(const q of G.perils){const e=q.e,k=q.t/.7,a=k<.1?k/.1:Math.max(0,1-(k-.55)/.45),s=1+Math.max(0,.15-k)*3,x=e.cx,y=e.y-11+q.dy;
  ctx.save();ctx.translate(x,y);ctx.globalAlpha=a;ctx.globalCompositeOperation='lighter';circ(0,0,10*s,'rgba(255,40,30,.22)');
  ctx.strokeStyle='rgba(255,110,90,.85)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,5+k*16,0,7);ctx.stroke();
@@ -459,7 +465,7 @@ function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  for(const q of G.proj)if(q.kind!=='arrow')lights.push({x:q.x+q.w/2,y:q.y+q.h/2,r:28,c:q.kind==='thorn'?'rgba(170,90,255,.3)':'rgba(255,120,40,.3)'});
  for(const h of G.haz)if(h.kind==='fire'||h.kind==='ember')lights.push({x:h.x+h.w/2,y:h.y+h.h/2,r:36,c:'rgba(255,110,30,.25)'});
  vT();drawLighting(lights,A.dark,cx,cy);
- if(G.perils.length){wT(cx,cy);drawPerils();vT()}
+ if(G.perils.length||G.fx.length){wT(cx,cy);drawFx();drawPerils();vT()}
  if(SET.bright){ctx.globalCompositeOperation=SET.bright>0?'screen':'source-over';ctx.fillStyle=SET.bright>0?`rgba(255,255,255,${SET.bright*.045})`:`rgba(0,0,0,${-SET.bright*.08})`;ctx.fillRect(0,0,VW,VH);ctx.globalCompositeOperation='source-over'}
  if(!VIG){VIG=ctx.createRadialGradient(VW/2,VH/2,VH*.4,VW/2,VH/2,Math.max(VW,VH)*.75);VIG.addColorStop(0,'rgba(0,0,0,0)');VIG.addColorStop(1,'rgba(0,0,0,.55)')}ctx.fillStyle=VIG;ctx.fillRect(0,0,VW,VH);
  const K=UH/VH,toUIx=x=>(x-cx)*K,toUIy=y=>(y-cy)*K;

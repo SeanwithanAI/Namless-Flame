@@ -10,7 +10,8 @@ const WEAPONS={
  sword:{name:'Rusted Longsword',skill:'Ember Rise',snd:'swing',
   combo:[{w:.05,a:.08,r:.17,d:16,st:11,hb:[0,-27,32,26],lg:95,arc:'h'},{w:.05,a:.08,r:.17,d:16,st:11,hb:[0,-27,32,26],lg:95,arc:'h2'},{w:.09,a:.1,r:.26,d:27,st:15,hb:[2,-21,36,14],lg:200,arc:'t'}],
   air:{w:.04,a:.12,r:.12,d:16,st:9,hb:[-14,-35,42,40],lg:0,arc:'air'},
-  heavy:{w:.3,a:.1,r:.3,d:38,st:22,hb:[-2,-36,42,38],lg:150,arc:'big',brk:1,heavy:1},plunge:{d:30,st:16}},
+  heavy:{w:.3,a:.1,r:.3,d:38,st:22,hb:[-2,-36,42,38],lg:150,arc:'big',brk:1,heavy:1},plunge:{d:30,st:16},
+  rise:{w:.06,a:.11,r:.22,d:20,st:12,hb:[-6,-58,36,58],lg:50,arc:'rise'}},
  greatsword:{name:'Tollbreaker',skill:'Cinder Quake',snd:'heavy',
   combo:[{w:.22,a:.12,r:.32,d:46,st:23,hb:[-2,-40,46,42],lg:70,arc:'big',brk:1},{w:.2,a:.12,r:.38,d:56,st:25,hb:[-2,-40,48,42],lg:80,arc:'big2',brk:1}],
   air:{w:.13,a:.15,r:.22,d:42,st:19,hb:[-14,-38,50,44],lg:0,arc:'air',brk:1},
@@ -112,7 +113,9 @@ class Player{
  startRoll(){const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;this.state='roll';this.t=0;this.pdDone=false;this.useSt(T('h1')?12:17);SFX.roll()}
  startDash(){const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;this.state='dash';this.t=0;this.airDash=false;this.useSt(13);SFX.dash();this.jumping=false}
  startAttack(chain){const W=WEAPONS[G.save.weapon];const air=!this.onGround;let d;
-  if(air){if(this.airAtk)return;d=W.air;this.airAtk=true}else{this.step=chain?this.step+1:0;d=W.combo[this.step]}
+  if(air){if(this.airAtk)return;d=W.air;this.airAtk=true}
+  else if(!chain&&Input.held.up&&W.rise){d=W.rise;this.step=W.combo.length-1}   // rising slash: catches what is above you
+  else{this.step=chain?this.step+1:0;d=W.combo[this.step]}
   const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;
   this.atkBonus=1;if(this.ripT>0){this.atkBonus*=1.6;this.ripT=0}if(this.pdT>0){this.atkBonus*=1.5;this.pdT=0}
   this.useSt(d.st);this.state='attack';this.t=0;this.atk=d;this.atkAir=air;this.hitSet=new Set();this.queued=false;this.queuedH=false;this.swung=false;this.lunged=false;this.quaked=false}

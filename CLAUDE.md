@@ -4,7 +4,7 @@ A 2D soulslike metroidvania written in plain JavaScript on a single `<canvas>`. 
 no bundler, no runtime dependencies. `build.sh` concatenates `game/src/*` in a fixed order into
 `desktop/app/index.html`, which is both the browser build and the page Electron loads.
 
-Read `docs/DESIGN.md` before changing story, bosses or progression. The twist (the player is
+Read `docs/NEXT_SESSION.md` first (current state, the owner's decisions, next steps), then `docs/DESIGN.md` before changing story, bosses or progression. The twist (the player is
 Prince Varek, not the hero) must stay hidden until the castle; hints escalate slowly by region.
 
 ## Build and check
@@ -13,7 +13,8 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
     node tools/validate.js                       # map rows and room edges line up
     node tools/reach.js                          # what is reachable with no abilities / double jump / dash
     node tools/lorepos.js                        # every lore object lands on a floor
-    python3 tools/playtest.py                    # headless: renders rooms, fights all bosses (needs playwright)
+    node tools/playtest.js                       # headless: renders every room, fights every boss (Take and Spare)
+    python3 tools/playtest.py                    # older Python version (needs Python playwright)
     node tools/feel.js                           # combat feel: frames between actions (cancel windows, buffer)
     node tools/gallery.js [out.png] [scale] [rows]  # every character in key poses, enlarged, for art review
 
