@@ -2180,7 +2180,9 @@ function fmtBinds(s){return s.replace(/\{(\w+)\}/g,(_,a)=>'['+bindLabel(a)+']')}
 function showTip(k,force){if(!SET.tips&&!force)return;const t=TIPS[k];if(!t)return;G.tip={text:t,t:0}}
 function effMaxFlasks(){const s=G.save;return s.maxFlasks-(s.lockedHeal?1:0)}
 
-function startPlay(roomId,x,y){G.state='play';G.player=new Player(x,y);G.room=null;enterRoom(ROOMS[roomId]);camUpdate(1,true);G.fade=1}
+// A boss fight seals its arena (r.fight). Nothing may carry that seal past a death, a load or a new game.
+function unsealArenas(){for(const r of ROOM_LIST)r.fight=false}
+function startPlay(roomId,x,y){unsealArenas();G.state='play';G.player=new Player(x,y);G.room=null;enterRoom(ROOMS[roomId]);camUpdate(1,true);G.fade=1}
 function newGame(slot){G.slot=slot;G.save=newSave();saveGame();Music.set('title');
  openUI(Cutscene(INTRO,()=>{const r=ROOMS.crypt;startPlay('crypt',r.start.x,r.start.y);G.fade=1;openUI(Dialog(WAKE.map(N)))}))}
 function continueGame(slot){G.slot=slot;G.save=loadSlot(slot)||newSave();const r=ROOMS[G.save.shrine.room]||ROOMS.crypt;const sh=r.shrine||r.start;startPlay(r.id,sh.x+16,sh.y)}
@@ -2232,7 +2234,7 @@ G.onBossDefeated=(b,choice)=>{const s=G.save,Rw=REWARDS[b.id];s.bosses[b.id]=tru
   if(b.id==='sallow')openUI(Cutscene(VISION,()=>openUI(Cutscene(chapterEnd(),()=>Music.set(AREAS[G.room.area].music))),{music:'vision',white:true}))}))))};
 function respawn(){const s=G.save,p=G.player;s.deaths++;let ex=p.cx,ey=p.by;if(p.safe&&p.safe.room===G.room.id){ex=p.safe.x+5;ey=p.safe.y+p.h}else ey=floorBelow(p.cx,p.cy);
  if(!SET.keepAsh){s.echo={room:G.room.id,x:ex,y:ey,n:s.shards};s.shards=0;s.lockedHeal=true}s.killed={};s.flasks=effMaxFlasks();
- const r=ROOMS[s.shrine.room]||ROOMS.crypt,sh=r.shrine||r.start;saveGame();G.player=new Player(sh.x+16,sh.y);G.room=null;enterRoom(r,true);camUpdate(1,true);G.fade=1;
+ const r=ROOMS[s.shrine.room]||ROOMS.crypt,sh=r.shrine||r.start;saveGame();unsealArenas();G.boss=null;G.player=new Player(sh.x+16,sh.y);G.room=null;enterRoom(r,true);camUpdate(1,true);G.fade=1;
  if(!s.flags.echoTip){s.flags.echoTip=1;G.tip={text:'Your Ash Shards and one Ember Draught lie where you fell. Reclaim them before you fall again.',t:0}}}
 function rest(){Music.sting('rest');const s=G.save,p=G.player;p.hp=p.maxHp();p.hpGhost=p.hp;p.st=p.maxSt();s.flasks=effMaxFlasks();s.killed={};s.shrine={room:G.room.id};SFX.shrine();if(SET.flash)G.white=.45;
  enterRoom(G.room,true);saveGame();Parts.burst(G.room.shrine.x,G.room.shrine.y-24,30,{c:['#ffd080','#ff8a2a','#fff0c0'],sp0:20,sp1:80,g:-40,l0:.5,l1:1.2,keep:1});openUI(ShrineMenu())}
