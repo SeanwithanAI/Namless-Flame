@@ -3,13 +3,13 @@ const BOSSDEF={
  brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:900,shards:420},
  sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:910,shards:620,fly:true,dm:1.3},
  ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:20,h:44,hp:1220,shards:520,dm:1.8},
- gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:2200,shards:520,dm:2.0},
- captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:1890,shards:560,dm:1.7},
+ gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:2600,shards:520,dm:2.3},
+ captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:2000,shards:560,dm:1.7},
  // Chapter II
- morrow:{name:'ADMIRAL MORROW',title:'The Drowned Admiral',w:24,h:52,hp:2040,shards:900,dm:1.9},
+ morrow:{name:'ADMIRAL MORROW',title:'The Drowned Admiral',w:24,h:52,hp:2400,shards:900,dm:2.1},
  matron:{name:'THE CHOIR MATRON',title:'Who Kept Them Singing',w:22,h:64,hp:900,shards:1000,fly:true,dm:1.2},
- elda:{name:'SAINT ELDA',title:'Keeper of the Light',w:20,h:44,hp:3020,shards:1300,dm:2.0},
- twins:{name:'NESS AND ODO',title:'The Brine Twins',w:14,h:36,hp:1960,shards:1000,dm:1.8},
+ elda:{name:'SAINT ELDA',title:'Keeper of the Light',w:20,h:44,hp:2000,shards:1300,dm:1.8},
+ twins:{name:'NESS AND ODO',title:'The Brine Twins',w:14,h:36,hp:2400,shards:1000,dm:2.0},
  gullet:{name:'OLD GULLET',title:'The Harbour\'s Mouth',w:60,h:24,hp:1250,shards:1100,fly:true,dm:1.2}
 };
 class Boss{
