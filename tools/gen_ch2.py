@@ -2,7 +2,8 @@
 # Edit the room drawings below, run python3 tools/gen_ch2.py, then node tools/validate.js and tools/reach.js.
 # Generates the Chapter II room maps and splices them into game/src/10_world.js.
 import re, sys
-W = '/home/user/CinderWake/game/src/10_world.js'
+import os
+W = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game', 'src', '10_world.js')
 
 class Room:
     def __init__(s, id, name, area, ox, oy, w, h, fill='.', extra=''):

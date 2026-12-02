@@ -39,6 +39,18 @@ every foe; Chapter I expansion (Hearth Chapel, Undercroft, Dawnguard Camp, Edmar
 Captain Garran, three new enemies, Sister Agna); Ember Sigils and talent reset; bigger slash smears, impact
 sparks and screen flashes; boss arenas no longer stay sealed after a death; Windows release on GitHub.
 
+## v0.6 so far (Chapter II, the Drowned Coast)
+Swimming (deep water `~`; Dive lets you go under) and the grapple (iron rings `O`, the Grapple action, pad L3);
+four coast areas with scores and ambience; 16 rooms from the Drowned Strand to the Lantern (`tools/gen_ch2.py`);
+enemies Drowned Deckhand, Choir Acolyte, Lamprey, Dawnguard Sentry (hesitates the first time it sees you);
+bosses Admiral Morrow (grapple), the Choir Matron (dive), Saint Elda (key mercy, ends the chapter with the second
+memory), and the optional Brine Twins and Old Gullet (underwater); NPC arcs for Tobin, Sister Agna and spared bosses;
+in-engine boss intro cutscenes (letterbox, camera pan, signature pose, name card) for every boss.
+Owner decisions this round: Brann stays at his original difficulty (900 HP; a friend beat him that way); the first
+room teaches movement only; the lower-the-sword finale is designed in DESIGN.md (Castle Varek).
+**Still to do for Chapter II:** extend `tools/agent.js` (route, a bot that swims and grapples) and tune the five new
+bosses to about one bot win in five; a playthrough by hand; ship hull art in the Scuttled Fleet looks like plain rock.
+
 ## Next, in the owner's priority order
 1. **Boss and attack ideas from the owner's latest reference video** (a Death's Gambit fight against a winged,
    armoured knight; take the ideas, not the character):
