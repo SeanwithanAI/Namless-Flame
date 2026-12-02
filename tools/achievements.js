@@ -14,7 +14,7 @@ const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'steam', 'achi
     const S = 256, COL = { boss: [216, 88, 74], story: [255, 207, 138], mercy: [138, 184, 232], explore: [154, 208, 138], combat: [216, 208, 192] };
     // subjects are drawn with their feet at world (0, 0); `fit` is the size in world units that should fill the medallion
     const player = (setup, x = 0) => () => { const p = new A.Player(x, 0); G.player = p; p.onGround = true; p.anim = .4; setup && setup(p); for (let i = 0; i < 40; i++) { G.time += 1 / 60; X.updateCape(p, 1 / 60) } X.drawPlayer(p) };
-    const boss = (id, setup, x = 0) => () => { const o = A.makeBoss(id, x, 0); o.active = true; o.anim = .5; setup && setup(o); o.flash = 0; G.player = new A.Player(x - 200, 0); o.draw(.5) };
+    const boss = (id, setup, x = 0) => () => { const o = A.makeBoss(id, x, 0); o.active = true; o.anim = .5; setup && setup(o); o.flash = 0; G.player = new A.Player(x - 200, 0); try { o.draw(.5) } finally { G.ghost = null } };
     const npc = (id, x = 0) => () => X.drawNPC({ id, x, y: 0 }, .5);
     const lore = (id, x = 0) => () => X.drawLore({ id, x, y: 0 }, .5);
     const ctx = () => window.__actx;
@@ -42,6 +42,7 @@ const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'steam', 'achi
       SIGILS_ALL: [rune(), 34], LORE_ALL: [lore('cata_ledger'), 22], WEAPONS_ALL: [weapons(), 40], ORE_MAX: [many(ember(12, -12), () => { const c = ctx(); c.save(); c.translate(-4, -4); X.weaponShape('sword', -.8, 16); c.restore() }, label('+6', 0)), 40],
       FLASK_MAX: [many(flask(true), label('10', 1)), 30], LEVEL_20: [many(ember(16, -14), label('20', -6)), 40], TALENT_CAP: [many(rune(), label('V', -7, 11)), 34], ARTS_ALL: [many(ember(20, -14), rune(), label('XII', -6, 9)), 40],
       PARRY_50: [player(p => { p.state = 'block'; p.parryFx = .18; p.face = 1 }), 36], FLAWLESS: [player(p => { p.state = 'attack'; p.atk = { w: .06, a: .1, r: .2, arc: 'big1', heavy: true }; p.t = .14; p.face = 1 }), 40],
+      HEROIC_FIRST: [boss('brann', o => { o.phase = 2; o.heroic = true; G.ghost = { a: .8, c: '#ffd9a0' } }), 78], HEROIC_ALL: [boss('aldren', o => { o.phase = 2; o.state = 'stance'; G.ghost = { a: .7, c: '#ffd9a0' } }), 66],
       NO_DRAUGHT: [flask(false), 30], DEATHS_50: [many(lore('tomb'), label('50', -11)), 34], NGPLUS: [many(lore('tomb'), ember(9, -16), label('NG+', -24, 9)), 40]
     };
     const out = {};

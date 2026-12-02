@@ -287,6 +287,8 @@ function sprite(ex,ey,bw,bh,fn,o={}){const W=bw*SPR_R,H=bh*SPR_R,ax=bw/2,ay=bh-(
  if(G.cull&&ctx===SCREEN_CTX){const c=G.cull,x0=ex-ax,y0=ey-ay;if(x0+bw<c.x||x0>c.x2||y0+bh<c.y||y0>c.y2)return}   // off camera: skip it
  scx.setTransform(1,0,0,1,0,0);scx.clearRect(0,0,W,H);scx.setTransform(SPR_R,0,0,SPR_R,(ax-ex)*SPR_R,(ay-ey)*SPR_R);
  const prev=ctx;ctx=scx;try{fn()}finally{ctx=prev}
+ if(G.ghost){const g=G.ghost,dx=ex-ax,dy=ey-ay;scx2.setTransform(1,0,0,1,0,0);scx2.globalCompositeOperation='copy';scx2.drawImage(SC,0,0,W,H,0,0,W,H);scx2.globalCompositeOperation='source-in';scx2.fillStyle=g.c;scx2.fillRect(0,0,W,H);scx2.globalCompositeOperation='source-over';
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=g.a;ctx.drawImage(SC2,0,0,W,H,dx,dy,bw,bh);ctx.globalAlpha=g.a*.5;ctx.drawImage(SC,0,0,W,H,dx,dy,bw,bh);ctx.restore();return}   /* a Heroic echo: the shape in light, no outline */
  // Lighting pass: a pale rim on every upward-facing edge and a little shade toward the feet give the flat shapes volume.
  if(o.rim!==false){scx.setTransform(1,0,0,1,0,0);scx3.globalCompositeOperation='copy';scx3.drawImage(SC,0,0,W,H,0,0,W,H);scx3.globalCompositeOperation='source-in';scx3.fillStyle=o.rimC||'#fff0dc';scx3.fillRect(0,0,W,H);
   scx3.globalCompositeOperation='destination-out';scx3.drawImage(SC,0,0,W,H,0,2,W,H);scx3.globalCompositeOperation='source-over';

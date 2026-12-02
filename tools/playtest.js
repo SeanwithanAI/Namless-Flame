@@ -45,6 +45,16 @@ const ROOMS = null; // every room (read from the game)
     console.log('lower sword', ok ? '(mercy)' : '(no mercy)', JSON.stringify(res));
     if (res.ending !== (ok ? 'ash' : 'fall')) errs.push(`lower sword (${ok}): ending ${res.ending}`);
   }
+  // Heroic echoes: from a shrine once Chapter I is done; dying costs nothing, the first win pays 2 ore
+  const hero = await pg.evaluate(()=>{const A=__api,G=__G,step=n=>{for(let i=0;i<n;i++){A.update(1/60);A.Input.endFrame()}},close=()=>{for(let k=0;k<40&&G.ui;k++){A.Input.taps.Enter=true;step(4)}};
+    G.ui=null;G.slot=2;const s=A.newSave();Object.assign(s,{level:25,vit:10,shards:500,hasDJ:true,hasDash:true});for(const b of['brann','ossian','gnasher','captain','sallow'])s.bosses[b]=true;s.shrine={room:'village'};G.save=s;
+    const r=A.ROOMS.village;A.startPlay('village',r.shrine.x+16,r.shrine.y);G.ui=null;step(5);const menu=A.HeroicMenu();
+    A.startHeroic('captain');const hp=G.boss&&G.boss.heroic&&G.boss.maxHp;step(240);close();step(20);const p=G.player;p.inv=0;p.state='normal';p.takeHit(99999,p.cx+10,1,null,{unblock:true});
+    for(let i=0;i<600&&G.room.id!=='village';i++){step(1);close()}const died={room:G.room.id,shards:s.shards,echo:s.echo,heroic:G.heroic};
+    A.startHeroic('captain');step(240);close();step(20);G.boss.hp=1;G.boss.hurt(50,1,{});for(let i=0;i<500&&!(s.heroic.captain&&G.room.id==='village'&&!G.ui);i++){step(1);if(G.ui)close()}
+    return{hp,died,won:!!s.heroic.captain,ore:s.ore,room:G.room.id,err:window.__err||null}});
+  console.log('heroic', JSON.stringify(hero));
+  if (hero.hp !== Math.round(2700 * 1.45) || hero.died.room !== 'village' || hero.died.shards < 500 || hero.died.echo || hero.died.heroic || !hero.won || hero.ore !== 2 || hero.room !== 'village') errs.push('heroic echo flow failed');
   // New Game+ from a finished save: keeps level and talents, resets guardians, and they come back stronger
   const ng = await pg.evaluate(()=>{const A=__api,G=__G;G.ui=null;G.slot=2;const s=A.newSave();Object.assign(s,{level:20,vit:7,cleared:1,ending:'ash',talents:{o1:true},bosses:{brann:true,aldren:true},mercy:{brann:'spare'},hasDJ:true});G.save=s;A.saveGame();
     A.newGamePlus(2);const b=A.makeBoss('brann',0,0),e=new A.Enemy('husk',0,0,'t');return{ng:G.save.ng,level:G.save.level,talents:Object.keys(G.save.talents).length,bosses:Object.keys(G.save.bosses).length,dj:G.save.hasDJ,room:G.room.id,bossHp:b.maxHp,huskHp:e.maxHp}});
@@ -53,7 +63,7 @@ const ROOMS = null; // every room (read from the game)
   // achievements: the fights, endings and New Game+ above should have unlocked these (they are checked from the save)
   const ach = await pg.evaluate(()=>{const A=__api;A.Ach.check();return Object.keys(A.Ach.got)});
   console.log('achievements', ach.length, ach.join(' '));
-  for (const id of ['BOSS_BRANN','BOSS_ISOLDE','BOSS_SHADOW','BOSS_ALDREN','STORY_NAME','END_ASH','END_FALL','END_TYRANT','MERCY_FIRST','NGPLUS','LEVEL_20'])
+  for (const id of ['BOSS_BRANN','BOSS_ISOLDE','BOSS_SHADOW','BOSS_ALDREN','STORY_NAME','END_ASH','END_FALL','END_TYRANT','MERCY_FIRST','NGPLUS','LEVEL_20','HEROIC_FIRST'])
     if (!ach.includes(id)) errs.push('achievement not unlocked: ' + id);
   const loopErr = await pg.evaluate(()=>window.__err||null);
   console.log('page errors:', errs.slice(0,5), 'loop error:', loopErr);

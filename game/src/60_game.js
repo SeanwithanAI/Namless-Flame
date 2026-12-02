@@ -6,7 +6,7 @@ const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[]
 G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
 G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
 function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,oathEmber:false,hasDJ:false,hasDash:false,hasGrapple:false,hasDive:false,hasClimb:false,hasShield:false,ore:0,wlv:{},flaskPow:0,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
- weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0,ng:0,cleared:0,endings:{},arts:{},artSlots:[null,null,null]}}
+ weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0,ng:0,cleared:0,endings:{},arts:{},artSlots:[null,null,null],heroic:{}}}
 function readMeta(){try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(e){return{}}}
 function writeMeta(m){try{localStorage.setItem(META_KEY,JSON.stringify(m))}catch(e){}}
 function loadSlot(i){try{const s=localStorage.getItem(SLOT_KEY(i));if(!s)return null;return Object.assign(newSave(),JSON.parse(s))}catch(e){return null}}
@@ -25,7 +25,7 @@ function effMaxFlasks(){const s=G.save;return s.maxFlasks-(s.lockedHeal?1:0)}
 
 // A boss fight seals its arena (r.fight). Nothing may carry that seal past a death, a load or a new game.
 function unsealArenas(){for(const r of ROOM_LIST)r.fight=false;G.cine=null}
-function startPlay(roomId,x,y){unsealArenas();G.state='play';G.player=new Player(x,y);G.room=null;enterRoom(ROOMS[roomId]);camUpdate(1,true);G.fade=1}
+function startPlay(roomId,x,y){G.heroic=null;unsealArenas();G.state='play';G.player=new Player(x,y);G.room=null;enterRoom(ROOMS[roomId]);camUpdate(1,true);G.fade=1}
 function newGame(slot){G.slot=slot;G.save=newSave();saveGame();Music.set('title');
  openUI(Cutscene(INTRO,()=>{const r=ROOMS.crypt;startPlay('crypt',r.start.x,r.start.y);G.fade=1;openUI(Dialog(WAKE.map(N)))}))}
 function continueGame(slot){G.slot=slot;G.save=loadSlot(slot)||newSave();const r=ROOMS[G.save.shrine.room]||ROOMS.crypt;const sh=r.shrine||r.start;startPlay(r.id,sh.x+16,sh.y)}
@@ -35,11 +35,12 @@ function enterRoom(r,quiet){const s=G.save,prev=G.room,first=!s.visited[r.id];G.
  G.enemies=[];G.proj=[];G.haz=[];G.objs=[];G.boss=null;r.fight=false;
  r.spawns.forEach((sp,i)=>{const k=r.id+':'+i;if(!s.killed[k])G.enemies.push(new Enemy(sp.type,sp.x,sp.y,k))});
  if(r.shrine)G.objs.push({kind:'shrine',x:r.shrine.x,y:r.shrine.y});
- for(const n of r.npcList){const w=NPC_WHEN[n.id];if(w&&!w(s))continue;const bid=NPC_BOSS[n.id];if(bid){const b=makeBoss(bid,n.x,n.y);b.kneel=bid==='gnasher';if(bid==='aldren')b.helmOff=true;G.objs.push({kind:'npc',id:n.id,x:n.x,y:n.y,boss:b})}else G.objs.push({kind:'npc',id:n.id,x:n.x,y:n.y})}
+ const hero=G.heroic&&!G.heroic.won&&G.heroic.id===r.boss;   /* a Heroic echo fight: the room holds only the echo */
+ for(const n of hero?[]:r.npcList){const w=NPC_WHEN[n.id];if(w&&!w(s))continue;const bid=NPC_BOSS[n.id];if(bid){const b=makeBoss(bid,n.x,n.y);b.kneel=bid==='gnasher';if(bid==='aldren')b.helmOff=true;G.objs.push({kind:'npc',id:n.id,x:n.x,y:n.y,boss:b})}else G.objs.push({kind:'npc',id:n.id,x:n.x,y:n.y})}
  for(const l of r.loreList)G.objs.push({kind:'lore',id:l.id,x:l.x,y:l.y});
  for(const it of r.itemList)if(!s.items[it.id])G.objs.push({kind:'item',id:it.id,type:it.type,n:it.n,x:it.x,y:it.y});
  if(s.echo&&s.echo.room===r.id)G.objs.push({kind:'echo',x:s.echo.x,y:s.echo.y});
- if(r.boss){if(!s.bosses[r.boss])G.boss=makeBoss(r.boss,r.bossPos.x,r.bossPos.y);
+ if(r.boss){if(!s.bosses[r.boss]||hero){G.boss=makeBoss(r.boss,r.bossPos.x,r.bossPos.y);if(hero)makeHeroic(G.boss)}
   else if(s.mercy[r.boss]==='spare'&&!NO_NPC.includes(r.boss)){const b=makeBoss(r.boss,r.bossPos.x,r.bossPos.y);b.kneel=!STANDING.includes(r.boss);G.objs.push({kind:'npc',id:r.boss,x:r.bossPos.x,y:r.bossPos.y,boss:b})}}
  Music.set(AREAS[r.area].music);Amb.set(r.area);spawnCritters(r);if(r.boss==='shadow'&&s.bosses.shadow&&!s.flags.revealed&&G.player)startReveal();
  if(!quiet){if(first||!prev||prev.area!==r.area)G.banner={text:r.name,t:0};G.fade=Math.max(G.fade,.5);if(first&&TIPS[r.id])showTip(r.id)}
@@ -73,17 +74,17 @@ const INTRO_POSE={brann:['flock','bellshake'],sallow:['lullaby','lullaby'],ossia
 function startBoss(){const b=G.boss,r=G.room;r.fight=true;G.fight={b,hurt:0,heals:0};SFX.boom();G.addShake(4);G.cine={b,t:0};G.bars=G.bars||0;Music.set(null);const p=G.player;p.vx=0;if(p.state!=='normal')p.state='normal'}
 function updateCine(dt){const c=G.cine,b=c.b;c.t+=dt;if(c.scene){c.scene(dt,c);return}
  if(c.t>.9&&!c.posed){c.posed=1;const pz=INTRO_POSE[b.id];if(pz){b.state=pz[0];b.t=0;b.hitDone=true;if(SFX[pz[1]])SFX[pz[1]]()}}
- if(c.t>1.7&&!c.carded){c.carded=1;G.card={name:b.D.name,title:b.D.title,t:0};SFX.roar();G.addShake(5)}
- if(c.t>3.6||(c.t>.4&&(Input.confirm()||Input.pressed.attack))){Input.flush();if(!c.carded)G.card={name:b.D.name,title:b.D.title,t:0};
-  openUI(Dialog(BOSSLINES[b.id].intro,()=>{G.cine=null;b.state=b.D.fly?'float':'walk';if(b.id==='gullet')b.state='swim';b.t=0;b.hitDone=false;b.active=true;b.cool=1;Music.set(BOSS_MUSIC[b.id]||'boss')}))}}
+ if(c.t>1.7&&!c.carded){c.carded=1;G.card={name:b.D.name,title:b.heroic?'Heroic Echo':b.D.title,t:0};SFX.roar();G.addShake(5)}
+ if(c.t>3.6||(c.t>.4&&(Input.confirm()||Input.pressed.attack))){Input.flush();if(!c.carded)G.card={name:b.D.name,title:b.heroic?'Heroic Echo':b.D.title,t:0};
+  openUI(Dialog(b.heroic?[HEROIC_INTRO(b.D)]:BOSSLINES[b.id].intro,()=>{G.cine=null;b.state=b.D.fly?'float':'walk';if(b.id==='gullet')b.state='swim';b.t=0;b.hitDone=false;b.active=true;b.cool=1;Music.set(BOSS_MUSIC[b.id]||'boss')}))}}
 const BOSS_MUSIC={aldren:'finale'};
 function startBossNow(){const b=G.boss;G.cine=null;b.active=true;b.cool=1}
-G.onBossKneel=b=>{const L=BOSSLINES[b.id].kneel;if(b.D.nomercy)return openUI(Dialog(L,()=>b.take()));   // the Shadow: no choice, it comes home
+G.onBossKneel=b=>{if(b.heroic)return b.take();const L=BOSSLINES[b.id].kneel;if(b.D.nomercy)return openUI(Dialog(L,()=>b.take()));   // the Shadow: no choice, it comes home
  if(b.id==='aldren')return openUI(Dialog(L,()=>openUI(FinalMenu(b))));openUI(Dialog(L,()=>openUI(MercyMenu(b))))};
 function MercyMenu(b){const Rw=REWARDS[b.id];return Menu('Their flame is yours',()=>[
  {label:'Take the flame',sub:`Full power: ${Rw.take}`,act:()=>{closeUI();b.take()}},
  {label:'Spare them',sub:'They live. Your choice will be remembered.',act:()=>{closeUI();b.spare()}}],{sub:true,w:640,noBack:true,header:()=>'What remains of their fire waits for your hand.'})}
-G.onBossDefeated=(b,choice)=>{const s=G.save,Rw=REWARDS[b.id];if(G.fight&&G.fight.b===b&&!G.fight.hurt)Ach.give('FLAWLESS');s.bosses[b.id]=true;s.seen[b.id]=1;s.mercy[b.id]=choice;G.room.fight=false;G.boss=null;
+G.onBossDefeated=(b,choice)=>{if(b.heroic)return heroicWon(b);const s=G.save,Rw=REWARDS[b.id];if(G.fight&&G.fight.b===b&&!G.fight.hurt)Ach.give('FLAWLESS');s.bosses[b.id]=true;s.seen[b.id]=1;s.mercy[b.id]=choice;G.room.fight=false;G.boss=null;
  G.addShards(choice==='take'?b.D.shards:Math.round(b.D.shards*.5),b.cx,b.cy);Rw.apply(s);s.ore=(s.ore||0)+1;if(choice==='take')Rw.takeApply(s);saveGame();
  if(choice==='spare'&&!NO_NPC.includes(b.id)){const nb=makeBoss(b.id,G.room.bossPos.x,G.room.bossPos.y);nb.kneel=!STANDING.includes(b.id);G.objs.push({kind:'npc',id:b.id,x:G.room.bossPos.x,y:G.room.bossPos.y,boss:nb})}
  G.white=.6;SFX.pickup();Parts.burst(G.player.cx,G.player.cy,40,{c:['#ffd080','#ff8a2a','#fff0c0'],sp0:30,sp1:140,l0:.4,l1:1.1,keep:1});
@@ -93,8 +94,8 @@ G.onBossDefeated=(b,choice)=>{const s=G.save,Rw=REWARDS[b.id];if(G.fight&&G.figh
   if(b.id==='elda')openUI(Cutscene(VISION2,()=>openUI(Cutscene(chapterEnd2(),()=>Music.set(AREAS[G.room.area].music))),{music:'vision',white:true}));
   if(b.id==='isolde')openUI(Cutscene(VISION3,()=>openUI(Cutscene(chapterEnd3(),()=>Music.set(AREAS[G.room.area].music))),{music:'vision',white:true}));
   if(b.id==='shadow')startReveal()}))))};
-function respawn(){const s=G.save,p=G.player;s.deaths++;let ex=p.cx,ey=p.by;if(p.safe&&p.safe.room===G.room.id){ex=p.safe.x+5;ey=p.safe.y+p.h}else ey=floorBelow(p.cx,p.cy);
- if(!SET.keepAsh){s.echo={room:G.room.id,x:ex,y:ey,n:s.shards};s.shards=0;s.lockedHeal=true}s.killed={};s.flasks=effMaxFlasks();
+function respawn(){const s=G.save,p=G.player,hero=!!G.heroic;G.heroic=null;s.deaths++;let ex=p.cx,ey=p.by;if(p.safe&&p.safe.room===G.room.id){ex=p.safe.x+5;ey=p.safe.y+p.h}else ey=floorBelow(p.cx,p.cy);
+ if(!SET.keepAsh&&!hero){   /* falling to a Heroic echo costs nothing */s.echo={room:G.room.id,x:ex,y:ey,n:s.shards};s.shards=0;s.lockedHeal=true}s.killed={};s.flasks=effMaxFlasks();
  const r=ROOMS[s.shrine.room]||ROOMS.crypt,sh=r.shrine||r.start;saveGame();unsealArenas();G.boss=null;G.player=new Player(sh.x+16,sh.y);G.room=null;enterRoom(r,true);camUpdate(1,true);G.fade=1;
  if(!s.flags.echoTip){s.flags.echoTip=1;G.tip={text:'Your Ash Shards and one Ember Draught lie where you fell. Reclaim them before you fall again.',t:0}}}
 function rest(){Music.sting('rest');const s=G.save,p=G.player;s.flags.unbroken=0;p.hp=p.maxHp();p.hpGhost=p.hp;p.st=p.maxSt();s.flasks=effMaxFlasks();s.killed={};s.shrine={room:G.room.id};SFX.shrine();if(SET.flash)G.white=.45;
@@ -181,7 +182,7 @@ function afterEnding(kind){const s=G.save;s.shrine={room:'castlegate'};s.killed=
  G.tip={text:'The March is still yours to walk. New Game+ starts from the title screen: keep your level, talents and weapons, and every guardian waits again, stronger.',t:0}}
 // New Game+: keep what you grew into, lose what you found. Guardians and foes are tougher each time (BOSS_NG / ENEMY_NG).
 function newGamePlus(i){const o=loadSlot(i),s=newSave();
- for(const k of['level','vit','end','might','bonusHp','bonusSt','bonusDmg','wlv','ore','tp','talents','arts','artSlots','weapons','weapon','maxFlasks','flaskPow','bought','hasBow','shards','lore','seen','endings','cleared','time','deaths'])if(o[k]!==undefined)s[k]=JSON.parse(JSON.stringify(o[k]));
+ for(const k of['level','vit','end','might','bonusHp','bonusSt','bonusDmg','wlv','ore','tp','talents','arts','artSlots','weapons','weapon','maxFlasks','flaskPow','bought','hasBow','shards','lore','seen','endings','cleared','time','deaths','heroic'])if(o[k]!==undefined)s[k]=JSON.parse(JSON.stringify(o[k]));
  s.ng=(o.ng||0)+1;s.flasks=s.maxFlasks;
  G.slot=i;G.save=s;saveGame();Input.flush();startPlay('crypt',ROOMS.crypt.start.x,ROOMS.crypt.start.y);G.banner={text:'New Game+'+(s.ng>1?s.ng:''),t:0}}
 
@@ -217,7 +218,36 @@ function Menu(title,items,o={}){return{sel:0,t:0,update(dt){this.t+=dt;const its
   if(o.footer)txt(o.footer(),UW/2,y+h-22,{align:'center',c:'#8a7a6a'})}}}
 // Level costs climb steeply (about 2,600 Ash to reach 10, 9,400 to 20, 22,000 to 30), so later levels are earned
 function lvCost(){const L=G.save.level;return Math.round(60+30*L+1.6*L*L)}
+// ---------- Heroic Echoes ----------
+// Once a chapter's last guardian has fallen, any shrine can wake that chapter's guardians as Heroic echoes: harder
+// versions with the echo strike (40_bosses.js). The first win against each pays well; falling costs nothing.
+const HEROIC_CH=[{n:'I',name:'The Cinder March',b:['brann','ossian','gnasher','captain','sallow'],last:'sallow'},{n:'II',name:'The Drowned Coast',b:['morrow','matron','twins','gullet','elda'],last:'elda'},
+ {n:'III',name:'The Frost Peaks',b:['kerrin','stag','hroth','sentinel','isolde'],last:'isolde'},{n:'IV',name:'Castle Varek',b:['corvin','shadow','aldren'],last:'aldren'}];
+const heroicOpen=()=>HEROIC_CH.some(c=>G.save.bosses[c.last]);
+const heroicDone=()=>Object.keys(G.save.heroic||{}).length;
+const bossNm=D=>D.name.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()).replace(' And ',' and ');
+function HeroicMenu(){const s=G.save;return Menu('Heroic Echoes',()=>[...HEROIC_CH.map(c=>{const open=!!s.bosses[c.last],n=c.b.filter(b=>(s.heroic||{})[b]).length;
+  return{label:open?`${c.n}.  ${c.name}`:`${c.n}.  ???`,right:open?`${n}/${c.b.length}`:'Sealed',dis:!open,act:()=>openUI(HeroicChapter(c))}}),{label:'Back',act:()=>openUI(ShrineMenu())}],
+ {header:()=>'The shrine-fire remembers every guardian, at their fiercest.',onBack:()=>openUI(ShrineMenu())})}
+function HeroicChapter(c){const s=G.save;return Menu(c.name,()=>[...c.b.map(id=>{const D=BOSSDEF[id],met=!!s.bosses[id];
+  return{label:met?bossNm(D):'???',sub:met?D.title:'Not yet faced',right:(s.heroic||{})[id]?'Defeated':'',dis:!met,act:()=>startHeroic(id)}}),{label:'Back',act:()=>openUI(HeroicMenu())}],
+ {sub:true,w:560,header:()=>'Falling to an echo costs nothing. The first victory over each pays well.',onBack:()=>openUI(HeroicMenu())})}
+// where to stand for the rematch: open floor a little way from the guardian, clear of the arena's gates
+function heroicSpot(r){const bx=r.bossPos.x,by=r.bossPos.y,rb=roomBounds(r),ty=Math.round(by/TILE);
+ for(const d of[-150,150,-120,120,-90,90,-60,60]){const x=bx+d,tx=Math.floor(x/TILE);if(x<rb.x+48||x>rb.x+rb.w-48)continue;
+  if(r.gates.some(g=>Math.abs(g.x*TILE+8-x)<56&&Math.abs(g.y*TILE+8-by)<80))continue;
+  if(!solidTile(tileAt(tx,ty))||solidTile(tileAt(tx,ty-1))||solidTile(tileAt(tx,ty-2)))continue;return{x,y:by}}
+ return{x:bx-90,y:by}}
+function startHeroic(id){const r=ROOM_LIST.find(q=>q.boss===id);if(!r)return;closeUI();Input.flush();G.heroic={id};const p=G.player,sp=heroicSpot(r);
+ unsealArenas();enterRoom(r,true);p.x=sp.x-p.w/2;p.y=sp.y-p.h;p.vx=p.vy=0;p.state='normal';p.face=sp.x<r.bossPos.x?1:-1;p.inv=1;p.safe=null;camUpdate(1,true);G.fade=1;G.banner=null;if(G.boss)startBoss()}
+function heroicWon(b){const s=G.save;s.heroic=s.heroic||{};const first=!s.heroic[b.id];s.heroic[b.id]=1;G.heroic.won=true;G.room.fight=false;G.boss=null;
+ if(G.fight&&G.fight.b===b&&!G.fight.hurt)Ach.give('FLAWLESS');const ash=Math.round(b.D.shards*(first?1.5:.3));G.addShards(ash,b.cx,b.cy);if(first)s.ore=(s.ore||0)+2;saveGame();
+ G.white=.5;SFX.pickup();G.card={big:'ECHO STILLED',t:0};
+ openUI(Popup({name:'Heroic Echo Defeated',desc:`The echo of ${bossNm(b.D)} gutters out, and the shrine-fire burns a little brighter.`,gain:`${ash} Ash`+(first?'\n+2 Cinder Ore':'')},heroicReturn))}
+function heroicReturn(){G.heroic=null;const p=G.player,r=ROOMS[G.save.shrine.room]||ROOMS.crypt,sh=r.shrine||r.start;unsealArenas();enterRoom(r,true);
+ p.x=sh.x+16-p.w/2;p.y=sh.y-p.h;p.vx=p.vy=0;p.state='normal';p.inv=1;camUpdate(1,true);G.fade=1}
 function ShrineMenu(){const s=G.save;return Menu('Ember Shrine',()=>[{label:'Level Up',act:()=>openUI(LevelMenu())},{label:'Reinforce Weapons',right:s.ore?`${s.ore} ore`:'',act:()=>openUI(ForgeMenu())},{label:'Talents',right:s.tp?`${s.tp} point${s.tp>1?'s':''}`:'',act:()=>openUI(TalentUI(()=>openUI(ShrineMenu())))},
+ ...(heroicOpen()?[{label:'Heroic Echoes',right:`${heroicDone()}/${HEROIC_CH.reduce((n,c)=>n+c.b.length,0)}`,act:()=>openUI(HeroicMenu())}]:[]),
  {label:'Reset Talents and Arts',right:Object.keys(s.talents).length||Object.keys(s.arts||{}).length?'Free':'',dis:!Object.keys(s.talents).length&&!Object.keys(s.arts||{}).length,act:()=>{const n=talentSpent()+artSpent();s.tp+=n;s.talents={};s.arts={};s.artSlots=[null,null,null];const p=G.player;p.hp=Math.min(p.hp,p.maxHp());saveGame();SFX.shrine();
   openUI(Popup({name:'Talents Reset',desc:'The shrine-fire takes back what it taught you, and waits to teach it again.',gain:`${n} talent point${n===1?'':'s'} returned`},()=>openUI(ShrineMenu())))}},{label:'Leave',act:()=>closeUI()}],{header:()=>'Health restored. Draughts refilled. The dead stir again.',w:560})}
 // Reinforce a weapon with Cinder Ore: level n costs n ore and 150*n Ash; each level is +6% damage with that weapon.
@@ -326,7 +356,7 @@ function ArtsUI(){const s=G.save;s.arts=s.arts||{};s.artSlots=s.artSlots||[null,
 // save twice a second (ACH_TEST); a few are given at the moment they happen (Ach.give).
 const ACH_KEY='namelessflame_achievements_v1';
 const ACH_MERCY=['brann','sallow','ossian','gnasher','captain','morrow','matron','elda','twins','gullet','kerrin','stag','isolde','hroth','sentinel','corvin'];
-const ACH_TEST={STORY_NAME:s=>!!s.flags.revealed,END_ASH:s=>!!s.endings.ash,END_FALL:s=>!!s.endings.fall,END_TYRANT:s=>!!s.endings.tyrant,
+const ACH_TEST={HEROIC_FIRST:s=>Object.keys(s.heroic||{}).length>0,HEROIC_ALL:s=>Object.keys(BOSSDEF).every(b=>(s.heroic||{})[b]),STORY_NAME:s=>!!s.flags.revealed,END_ASH:s=>!!s.endings.ash,END_FALL:s=>!!s.endings.fall,END_TYRANT:s=>!!s.endings.tyrant,
  END_ALL:s=>['ash','fall','tyrant'].every(k=>s.endings[k]),MERCY_FIRST:s=>ACH_MERCY.some(b=>s.mercy[b]==='spare'),
  MERCY_ALL:s=>ACH_MERCY.every(b=>s.mercy[b]==='spare'),TAKE_ALL:s=>ACH_MERCY.every(b=>s.mercy[b]==='take'),
  SIGILS_ALL:s=>ROOM_LIST.every(r=>r.itemList.every(it=>(it.type!=='sigil'&&it.type!=='sigil3')||s.items[it.id])),LORE_ALL:s=>ROOM_LIST.every(r=>r.loreList.every(l=>s.lore[l.id])),
@@ -341,7 +371,7 @@ const Ach={got:{},stats:{parries:0},q:[],t:0,steam:false,
  save(){try{localStorage.setItem(ACH_KEY,JSON.stringify({got:this.got,stats:this.stats}))}catch(e){}},
  sync(ids){if(DESKTOP&&DESKTOP.achieve&&ids.length)DESKTOP.achieve(ids).catch(()=>{})},
  give(id){if(this.got[id]||!ACH.some(a=>a.id===id))return;this.got[id]=Date.now();this.save();this.q.push({id,t:0});this.sync([id])},
- check(){const s=G.save;if(!s||G.state!=='play')return;for(const a of ACH){const f=ACH_TEST[a.id];if(!this.got[a.id]&&f&&f(s))this.give(a.id)}},
+ check(){const s=G.save;if(!s||G.state!=='play')return;for(const a of ACH){const f=ACH_TEST[a.id];let ok=false;try{ok=!this.got[a.id]&&f&&f(s)}catch(e){}if(ok)this.give(a.id)}},   /* a save missing a newer field never stops the game */
  count(){return ACH.filter(a=>this.got[a.id]).length},
  update(dt){if(this.q.length){const q=this.q[0];q.d=this.q.length>2?2.4:4.6;q.t+=dt;if(q.t>q.d)this.q.shift()}this.t+=dt;if(this.t>.5){this.t=0;this.check()}}};
 Ach.load();
@@ -660,7 +690,7 @@ function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
   else if(o.kind==='echo'){drawOrb(o.x,o.y,t,'#ffd080','#c86a2a',3);lights.push({x:o.x,y:o.y-10,r:40,c:'rgba(255,200,120,.25)'})}}
  drawCritters(t,lights);drawTufts(r,t,cx);
  for(const e of G.enemies)drawEnemy(e);
- if(G.boss){G.boss.draw(t);lights.push(G.boss.light?G.boss.light():G.boss.id==='brann'&&G.boss.phase>1?{x:G.boss.cx,y:G.boss.cy,r:110,c:'rgba(255,100,30,.3)'}:{x:G.boss.cx,y:G.boss.cy,r:G.boss.id==='gnasher'?110:75,i:.8})}
+ if(G.boss){heroicAura(G.boss,t);G.boss.draw(t);lights.push(G.boss.light?G.boss.light():G.boss.id==='brann'&&G.boss.phase>1?{x:G.boss.cx,y:G.boss.cy,r:110,c:'rgba(255,100,30,.3)'}:{x:G.boss.cx,y:G.boss.cy,r:G.boss.id==='gnasher'?110:75,i:.8})}
  if(p.state==='grapple'){const a=p.gp,k=Math.min(1,p.t/.1),hx=p.cx+p.face*4,hy=p.cy-6;ctx.strokeStyle='#5a544a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+(a.x-hx)*k,hy+(a.y-hy)*k);ctx.stroke();ctx.strokeStyle='#a89e8a';ctx.lineWidth=.6;ctx.stroke()}
  if(G.save.hasShield&&(r.cold||r.ice)&&!p.dead){drawShield(p,t);lights.push({x:p.cx,y:p.cy,r:70,c:'rgba(255,150,70,.25)'})}
  drawPlayer(p);drawProj(t);drawHaz(t);Parts.draw();if(r.water)drawWater(r,t,cx,cy);if(r.ice||r.cold)drawIce(r,t,cx,cy);
@@ -707,7 +737,7 @@ function drawHUD(){const s=G.save,p=G.player,t=G.time;
   if(G.weaponPop>0){const a=Math.min(1,G.weaponPop*2,(1.6-G.weaponPop)*6),nx=s.hasBow?214:146;txt(WEAPONS[s.weapon].name,nx+(1-a)*-8,by+30,{size:18,c:'#ffcf8a',a})}
   const sy=TOUCH.on?92:UH-38;ctx.save();uiT();ctx.translate(UW-150,sy);ctx.fillStyle='#ffd080';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,0);ctx.lineTo(0,10);ctx.lineTo(-7,0);ctx.fill();ctx.fillStyle='#fff0c0';ctx.fillRect(-2,-5,3,4);ctx.restore();
   txt(`${s.shards}`,UW-132,sy+12,{size:24,c:'#ffe0b0'});if(G.shardPop)txt(`+${G.shardPop.n}`,UW-24,sy-22,{align:'right',c:'#ffb45e',a:Math.max(0,1-G.shardPop.t/2)})}
- const b=G.boss;if(b&&b.active&&!b.kneel&&!b.dead){const tc=TOUCH.on&&!Input.padConnected,bw=tc?Math.min(620,UW-400):Math.min(620,UW-420),bx=tc?Math.max(230,UW/2-bw/2):UW/2-bw/2,by=tc?140:UH-40;   /* with touch controls it sits at the top, clear of the thumbs */txt(b.D.name+(b.D.title?'  ·  '+b.D.title:''),bx,by-12,{c:'#e8d0b0'});ornateBar(bx,by,bw,10,b.hp/b.maxHp,'#a8202a','#d84a4a',b.hpGhost/b.maxHp);
+ const b=G.boss;if(b&&b.active&&!b.kneel&&!b.dead){const tc=TOUCH.on&&!Input.padConnected,bw=tc?Math.min(620,UW-400):Math.min(620,UW-420),bx=tc?Math.max(230,UW/2-bw/2):UW/2-bw/2,by=tc?140:UH-40;   /* with touch controls it sits at the top, clear of the thumbs */txt((b.heroic?'HEROIC  ·  ':'')+b.D.name+(b.D.title?'  ·  '+b.D.title:''),bx,by-12,{c:b.heroic?'#ffd88a':'#e8d0b0'});ornateBar(bx,by,bw,10,b.hp/b.maxHp,'#a8202a','#d84a4a',b.hpGhost/b.maxHp);
   for(const f of b.D.phases===3?[.66,.33]:[.5])uiRect(bx+bw*f-1,by-3,2,16,b.hp/b.maxHp>f?'#e8d0b0':'#5a3a30');   // phase marks
   if(b.lowerOK){const k=Math.min(1,(b.lowerT||0)/1.1),a=.75+Math.sin(G.time*5)*.25;const py=UH*.37;uiRect(UW/2-170,py-26,340,52,'rgba(0,0,0,.45)');richTxt('Hold {interact}  Lower your sword',UW/2,py-2,{align:'center',c:'#fff0c0',a,size:20});uiRect(UW/2-120,py+12,240,3,'rgba(255,255,255,.15)');uiRect(UW/2-120,py+12,240*k,3,'#fff0c0')}}
  if(G.banner){const k=G.banner.t,a=k<.6?k/.6:k>2.4?Math.max(0,1-(k-2.4)/.8):1;txt(G.banner.text,UW/2,130,{size:34,align:'center',w:700,c:'#f0d8b0',a});uiRect(UW/2-150,144,300,1,`rgba(200,144,90,${a*.7})`)}
@@ -733,6 +763,6 @@ function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let
  fT+=dt;if(fT>=1){G.fps=fc;fc=0;fT=0}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__G=G;window.__api={touch:{T:TOUCH,buttons:()=>touchButtons(),ui:()=>[UW,UH]},newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
+window.__G=G;window.__api={startHeroic,BOSSDEF,HeroicMenu:()=>HeroicMenu(),HEROIC_CH,touch:{T:TOUCH,buttons:()=>touchButtons(),ui:()=>[UW,UH]},newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
  // drawing hooks for tools/gallery.js
  art:{setCtx(c){const p=ctx;ctx=c;return p},drawEnemy,drawPlayer,drawNPC,updateCape,drawLore,weaponShape,drawOrb,glow},Ach,ACH};

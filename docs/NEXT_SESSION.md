@@ -1,4 +1,4 @@
-# Handoff: where The Nameless Flame stands (v0.8, 2026-12-02): the whole story is playable
+# Handoff: where The Nameless Flame stands (v0.10, 2026-12-02): the whole story is playable
 
 Read this, `CLAUDE.md` and `docs/DESIGN.md` before changing anything.
 
@@ -133,6 +133,23 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
 - **itch.io:** the release now includes `NamelessFlame-web.zip` (browser build). `docs/ITCH.md` has the upload steps,
   embed settings and a spoiler-free page description; `itch/` holds the cover and screenshots (`node tools/itch.js`).
 
+## v0.10 (Ember Arts; Heroic Echoes; rebalance)
+- **Ember Arts** (`35_arts.js`, data in `ARTS`): twelve active skills bought with talent points (cost 1/2/3, 23 points for
+  all), learned and slotted in the field menu's Arts tab, used with the Art button alone / with up / with down (keys X or ;,
+  pad R1 — the bow moved to the right stick press on old pad settings). Cooldowns follow damage (about 1 s per 6 damage,
+  never under 4 s); utility arts (Kindle heal, Ward, Rally) are set by their nature. Talents and arts reset together at a shrine.
+- **Sigils:** 15 more were placed (8 are Greater Sigils worth 3 points), so collecting every sigil and boss reward gives
+  exactly enough points (50) to own every talent (27) and every art (23). `tools/economy.js` shows the budget per boss.
+- **Heroic Echoes:** once a chapter's last guardian (Sallow, Elda, Isolde, Aldren) has fallen, any shrine offers that chapter's
+  beaten guardians as Heroic echoes: x1.45 health, x1.3 damage, a 12% faster pace, less rest, and the *echo strike*
+  (a gold copy of the guardian appears behind you and cuts, or hovers over you and drops). No mercy choice, no story
+  effects; dying costs no Ash; the first win pays 1.5x the boss's Ash and 2 Cinder Ore, later wins a little Ash.
+  Two achievements (`HEROIC_FIRST`, `HEROIC_ALL`); progress carries into New Game+.
+- **Rebalance after arts and the larger talent budget** (bot medians of boss HP left at the expected level, 12 fights):
+  Brann 53%, Isolde 52% (HP 6700 -> 7700), Corvin 58%, Shadow 60%, Aldren 68% (HP 16000 -> 19000, dm 7.8 -> 8.4).
+  The bot does not use arts, so real players gain more than this shows.
+- Achievement checks can no longer stop the game on a save missing a newer field.
+
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
   block Q, skill E, heal R, interact F, bow C, grapple G (or middle click), map Tab, pause Esc. Weapons are equipped from the Inventory.
@@ -153,7 +170,7 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
    - Glowing orbs that drift or home in, with a small direction indicator before they launch.
    - Full-screen white flash on a decisive hit or a perfect parry; big blood/ash bursts on impact.
    - Player attacks with long crescent smears, a tall vertical slash, and dash-slashes that leave a trail.
-   Good homes for these: a Heroic rematch of Ossian or the Captain, or the first Chapter II boss.
+   Good homes for these: the Heroic echoes (v0.10) could each get a move of their own on top of the echo strike.
 2. More attack animation variety per weapon (dash attack, directional variants, smear shapes per weapon).
 3. Gear (look, protection, weight classes) and charms, as new field-menu tabs.
 4. Steam pieces: Steamworks setup for the achievements (see above), store assets, Steam Deck check.

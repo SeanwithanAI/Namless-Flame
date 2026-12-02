@@ -1,6 +1,9 @@
 // ================= BOSSES =================
 // New Game+: each cycle adds this much boss HP (and ENEMY_NG for foes; NG_DMG to the damage you take)
 const BOSS_NG=.5,ENEMY_NG=.4,NG_DMG=.3;
+// Heroic Echoes (a rematch started at a shrine once a chapter is done): more health, harder hits, a faster pace,
+// less rest between moves, and the echo strike (spawnEcho) on top of the guardian's own moves.
+const HEROIC_HP=1.45,HEROIC_DMG=1.3,HEROIC_SPD=.88;
 const BOSSDEF={
  brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:900,shards:420},
  sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:1700,shards:620,fly:true,dm:1.7,phases:3},
@@ -16,13 +19,13 @@ const BOSSDEF={
  // Chapter III
  kerrin:{name:'ABBOT KERRIN',title:'The Frozen Penitent',w:22,h:52,hp:7600,shards:1500,dm:5.0},
  stag:{name:'THE RIMEHART STAG',title:'Who Followed the Hunt Home',w:60,h:46,hp:8000,shards:1600,dm:5.4},
- isolde:{name:'LADY ISOLDE',title:'The White Widow',w:18,h:46,hp:6700,shards:2000,dm:4.6,phases:3},
+ isolde:{name:'LADY ISOLDE',title:'The White Widow',w:18,h:46,hp:7700,shards:2000,dm:4.6,phases:3},
  hroth:{name:'HROTH',title:'The Frost-Giant',w:44,h:84,hp:9000,shards:1700,dm:7.0},
  sentinel:{name:'THE HOLLOW SENTINEL',title:'Keeper of the Reliquary',w:22,h:54,hp:5300,shards:1700,dm:3.9},
  // Chapter IV
  corvin:{name:'SENESCHAL CORVIN',title:'The Last Loyalist',w:18,h:46,hp:9400,shards:2600,dm:6.0},
  shadow:{name:'THE CROWNED SHADOW',title:'Who Sits the Empty Throne',w:12,h:34,hp:8000,shards:3200,dm:5.6,nomercy:true},
- aldren:{name:'ALDREN',title:'The Dawnblade',w:20,h:48,hp:16000,shards:5000,dm:7.8,phases:3}
+ aldren:{name:'ALDREN',title:'The Dawnblade',w:20,h:48,hp:19000,shards:5000,dm:8.4,phases:3}
 };
 class Boss{
  constructor(id,x,y){const D=BOSSDEF[id];Object.assign(this,{id,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,active:false,dead:false,deathT:0,
@@ -39,6 +42,11 @@ class Boss{
   for(const e of G.enemies)if(e.summon)e.dead=true;Music.set(null)}
  take(){this.dead=true;this.deathT=0;SFX.boom()}
  spare(){this.spared=true;this.deathT=0}
+ // Heroic: every few seconds an echo of the guardian appears beside you and strikes (more often, and in pairs, later)
+ echoTick(dt){const p=G.player;if(Math.random()<dt*10)Parts.add(this.cx+rand(-this.w/2,this.w/2),this.by-rand(0,this.h),{c:Math.random()<.5?'#ffd9a0':'#fff0d0',vx:rand(-10,10),vy:rand(-50,-20),g:-10,life:rand(.5,1),s:1.5});
+  if(p.dead||G.haz.some(h=>h.kind==='echo'))return;this.echoT=(this.echoT??4)-dt;if(this.echoT>0)return;
+  this.echoT=this.phase>2?rand(4,5.5):this.phase>1?rand(5.5,7):rand(7,9);
+  const drop=!!(this.D.fly||this.id==='gullet'||(this.phase>1&&Math.random()<.45));spawnEcho(this,drop);if(this.phase>2&&!this.D.fly&&Math.random()<.5)spawnEcho(this,!drop)}
  go(s){this.state=s;this.t=0;this.hitDone=false;if(this.perilous&&this.perilous(s))G.peril(this)}
  face2(){this.face=G.player.cx<this.cx?-1:1}
  strike(hb,dmg,o){if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this,o))this.hitDone=true}}
@@ -52,11 +60,35 @@ class Boss{
   if(this.burn>0){this.burn-=dt;this.bt-=dt;if(this.bt<=0){this.bt=.5;this.hurt(5,0,{noStagger:1})}}
   if(!this.active){this.idle&&this.idle(dt);if(!this.D.fly){this.vy=Math.min(this.vy+GRAV*dt,MAXFALL);moveEntity(this,dt)}return}
   if(this.stunT>0){this.stunT-=dt;this.vx=approach(this.vx,0,600*dt)}
-  else if(G.player.dead){this.vx=approach(this.vx,0,500*dt)}else{if(this.phase>2&&this.cool>0)this.cool-=dt*.6;this.ai(dt)}   // phase 3: less rest between moves
+  else if(G.player.dead){this.vx=approach(this.vx,0,500*dt)}else{if(this.phase>2&&this.cool>0)this.cool-=dt*.6;if(this.heroic){if(this.cool>0)this.cool-=dt*.3;this.echoTick(dt)}this.ai(dt)}   // phase 3: less rest between moves
   if(!this.D.fly&&!this.noGrav)this.vy=Math.min(this.vy+GRAV*dt,MAXFALL);
   moveEntity(this,dt);const b=roomBounds(G.room);this.x=clamp(this.x,b.x+32,b.x+b.w-32-this.w)}
 }
 function floorY(){const r=G.room;return (r.oy+15)*TILE}
+function makeHeroic(b){b.heroic=true;b.hp=b.maxHp=b.hpGhost=Math.round(b.maxHp*HEROIC_HP);let sp=b.spd;
+ Object.defineProperty(b,'spd',{get(){return sp*HEROIC_SPD},set(v){sp=v},configurable:true});b.echoT=5;return b}
+// The echo strike. On the ground it appears behind you and cuts across (blockable); flying guardians, and grounded ones
+// from phase 2, may instead hover over you, follow for a moment, and drop (it cannot be blocked: roll).
+function spawnEcho(b,drop){const p=G.player,rb=roomBounds(G.room),gy=floorBelow(p.cx,p.cy-4),hh=clamp(b.h*.85,40,64);SFX.magic();
+ if(drop){G.haz.push({kind:'echo',drop:1,b,gx:p.cx,gy,warn:1,act:.12,t:0,dmg:24,x:p.cx-26,y:gy-hh,w:52,h:hh,face:p.cx<b.cx?1:-1});return}
+ let side=p.cx<b.cx?-1:1,gx=p.cx+side*54;if(gx<rb.x+40||gx>rb.x+rb.w-40){side=-side;gx=p.cx+side*54}
+ const f=-side;G.haz.push({kind:'echo',b,gx,gy,warn:.85,act:.14,t:0,dmg:20,face:f,x:f>0?gx-8:gx-72,y:gy-hh,w:80,h:hh})}
+function updateEcho(h,dt){const p=G.player;
+ if(h.drop&&h.t<h.warn*.55){h.gx=lerp(h.gx,p.cx,1-Math.exp(-dt*6));h.x=h.gx-26}   /* it follows you, then commits */
+ if(h.t>=h.warn&&!h.boomed){h.boomed=1;if(h.drop){SFX.boom();G.addShake(5);Parts.burst(h.gx,h.gy,18,{c:['#ffe0a0','#fff6e0','#ff9a3a'],sp0:30,sp1:140,a0:Math.PI,a1:Math.PI*2,g:300})}else{SFX.swing();SFX.heavy()}}
+ if(h.t>=h.warn&&h.t<h.warn+h.act&&!h.hit&&!p.dead&&ov(h,p)){h.hit=true;p.takeHit(h.dmg,h.gx,1,null,h.drop?{unblock:true}:{})}
+ if(h.t>h.warn+h.act+.4||G.boss!==h.b||h.b.kneel)h.done=true}
+// the echo is the guardian's own shape, drawn in shrine-fire (sprite() reads G.ghost)
+function drawEcho(h,t){const b=h.b;if(!b)return;const k=Math.min(1,h.t/h.warn),af=h.t-h.warn,a=af<0?Math.min(1,k*1.6)*.75:Math.max(0,.9-af*2.2);
+ const gx=h.gx,gy=h.drop&&af<0?h.gy-74+Math.sin(t*6)*3:h.gy;
+ if(af<0){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.25+.5*k*(Math.sin(t*30)*.5+.5);R(h.x,h.gy-2,h.w,2,'#ffe0a0');if(h.drop){ctx.globalAlpha=.12+.2*k;R(h.gx-1,gy,2,h.gy-gy,'#ffe0a0')}ctx.restore()}
+ const sv={x:b.x,y:b.y,face:b.face,flash:b.flash,alpha:b.alpha},so=b.o?{x:b.o.x,y:b.o.y,face:b.o.face}:null;
+ b.x=gx-b.w/2;b.y=gy-b.h;b.face=h.face;b.flash=0;b.alpha=1;if(so){b.o.x=b.x+(h.face>0?-22:22);b.o.y=b.y+b.h-b.o.h;b.o.face=h.face}
+ G.ghost={a,c:'#ffd9a0'};try{b.draw(t)}catch(e){}finally{G.ghost=null;Object.assign(b,sv);if(so)Object.assign(b.o,so)}
+ if(af>=0&&af<.25){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1-af/.25;
+  if(h.drop){ctx.fillStyle='rgba(255,220,150,.6)';ctx.beginPath();ctx.ellipse(gx,h.gy,40+af*120,8,0,0,7);ctx.fill()}
+  else{ctx.translate(gx,h.gy-h.h*.5);ctx.scale(h.face,1);ctx.fillStyle='rgba(255,220,150,.7)';ctx.beginPath();ctx.ellipse(36,0,44,h.h*.3,0,0,7);ctx.fill();ctx.fillStyle='#fff6e0';ctx.fillRect(0,-1,76,2)}ctx.restore()}}
+function heroicAura(b,t){if(!b.heroic||b.dead||b.kneel)return;glow(b.cx,b.cy,b.h*.75,.22+.08*Math.sin(t*3),'255,205,130')}
 
 // ---------- Brann, the Burned Shepherd ----------
 class Brann extends Boss{
@@ -952,7 +984,7 @@ class Aldren extends Boss{
  constructor(id,x,y){super(id,x,y);this.dbT=99;this.helmOff=false;this.dv=0}
  hurtbox(){return this.state==='laststand'||(this.state==='dive'&&this.dv>0&&this.dv<3)?null:super.hurtbox()}
  perilous(s){return s==='dawnbreak'||s==='dive'||s==='ring'||s==='riposte'}
- get lowerOK(){return this.active&&!this.kneel&&this.phase>1&&this.state==='spent'}
+ get lowerOK(){return this.active&&!this.kneel&&!this.heroic&&this.phase>1&&this.state==='spent'}
  strike(hb,dmg,o){super.strike(hb,Math.round(dmg*(this.last?1.2:1)),o)}
  hurt(dmg,dir,o={}){if(!this.active||this.kneel||this.dead)return 'none';
   if(this.state==='stance'&&!o.proj){this.go('riposte');SFX.parry();G.ftxt.push({x:this.cx,y:this.y-8,text:'PARRIED',t:0,c:'#fff0c0'});return 'block'}

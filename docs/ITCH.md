@@ -57,7 +57,8 @@ Multiple Endings.
 > - Committed, readable combat: light and heavy attacks, parries, rolls through danger, three weapons and their skills
 > - Double jump, shadow dash, grapple, swim, climb: old paths open as your power returns
 > - Mercy shapes the story: three endings, then New Game+
-> - A talent tree, weapon reinforcement, 83 pieces of lore and 38 achievements
+> - A talent tree and twelve Ember Arts to learn, weapon reinforcement, 83 pieces of lore and 41 achievements
+> - Heroic rematches: once a chapter is done, wake its guardians again at any shrine, fiercer than before
 > - Original soundtrack and art, all made in code
 > - Keyboard and mouse, any controller, or touch
 >

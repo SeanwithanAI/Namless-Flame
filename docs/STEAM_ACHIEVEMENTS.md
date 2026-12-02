@@ -18,7 +18,7 @@ Steam starts the game (Steam sets `SteamAppId`), or, for testing outside Steam, 
 App ID next to the executable or in `desktop/` (never ship that file). Achievements earned before Steam was available
 are sent the next time the game starts on Steam.
 
-## The list (39)
+## The list (41)
 | API name | Name | Description | Hidden | Icons |
 |---|---|---|---|---|
 | `BOSS_BRANN` | Shepherd No More | Defeat Brann, the Burned Shepherd. |  | `BOSS_BRANN.png` / `BOSS_BRANN_locked.png` |
@@ -57,6 +57,8 @@ are sent the next time the game starts on Steam.
 | `ARTS_ALL` | Every Ember Art | Learn all twelve Ember Arts. |  | `ARTS_ALL.png` / `ARTS_ALL_locked.png` |
 | `PARRY_50` | Steady Hand | Parry 50 attacks. |  | `PARRY_50.png` / `PARRY_50_locked.png` |
 | `FLAWLESS` | Untouched | Defeat a guardian without being hit. |  | `FLAWLESS.png` / `FLAWLESS_locked.png` |
+| `HEROIC_FIRST` | Echo of Valour | Defeat a Heroic echo at a shrine. |  | `HEROIC_FIRST.png` / `HEROIC_FIRST_locked.png` |
+| `HEROIC_ALL` | Every Fire Remembered | Defeat the Heroic echo of every guardian. |  | `HEROIC_ALL.png` / `HEROIC_ALL_locked.png` |
 | `NO_DRAUGHT` | Ember Enough | Finish the last fight without drinking an Ember Draught. |  | `NO_DRAUGHT.png` / `NO_DRAUGHT_locked.png` |
 | `DEATHS_50` | Again | Fall fifty times. The ash remembers the way back. |  | `DEATHS_50.png` / `DEATHS_50_locked.png` |
 | `NGPLUS` | From the Ash | Begin New Game+. |  | `NGPLUS.png` / `NGPLUS_locked.png` |

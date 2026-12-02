@@ -523,6 +523,8 @@ const CREDITS=['THE NAMELESS FLAME','A game by\nSCreativeStudio','Thank you for 
 // names (docs/STEAM_ACHIEVEMENTS.md lists them all, with icons from tools/achievements.js).
 // `hidden` ones show as ??? until earned, in the game and in Steam, so they never spoil the twist.
 // `b` names the boss the icon shows; `cat` picks the colour of its badge in the game.
+// the line before a Heroic echo fight (60_game.js)
+const HEROIC_INTRO=D=>`The shrine-fire remembers ${bossNm(D)}. The echo rises, fiercer than the guardian ever was.`;
 const ACH=[
  {id:'BOSS_BRANN',name:'Shepherd No More',desc:'Defeat Brann, the Burned Shepherd.',cat:'boss',b:'brann'},
  {id:'BOSS_OSSIAN',name:'The Bell Is Silent',desc:'Defeat Ser Ossian, the Bell-Knight.',cat:'boss',b:'ossian'},
@@ -560,6 +562,8 @@ const ACH=[
  {id:'ARTS_ALL',name:'Every Ember Art',desc:'Learn all twelve Ember Arts.',cat:'explore'},
  {id:'PARRY_50',name:'Steady Hand',desc:'Parry 50 attacks.',cat:'combat'},
  {id:'FLAWLESS',name:'Untouched',desc:'Defeat a guardian without being hit.',cat:'combat'},
+ {id:'HEROIC_FIRST',name:'Echo of Valour',desc:'Defeat a Heroic echo at a shrine.',cat:'combat'},
+ {id:'HEROIC_ALL',name:'Every Fire Remembered',desc:'Defeat the Heroic echo of every guardian.',cat:'combat'},
  {id:'NO_DRAUGHT',name:'Ember Enough',desc:'Finish the last fight without drinking an Ember Draught.',cat:'combat'},
  {id:'DEATHS_50',name:'Again',desc:'Fall fifty times. The ash remembers the way back.',cat:'combat'},
  {id:'NGPLUS',name:'From the Ash',desc:'Begin New Game+.',cat:'combat'}];

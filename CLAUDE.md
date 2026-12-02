@@ -46,7 +46,8 @@ new APK installs over the last one (saves kept); a Play Store release needs its 
 | `10_world.js` | Room maps (ASCII), room parsing, collision (`tileAt`, `moveEntity`). |
 | `20_art.js` | Area palettes, parallax backgrounds, organic terrain prerender, lighting, sprite compositor (`sprite()` draws at 2× and outlines), humanoid rig, all character drawing. |
 | `30_entities.js` | Player (movement, combat, block/parry, talents), weapons, regular enemies, projectiles, hazards. |
-| `40_bosses.js` | Boss base class (kneel → mercy flow, parry stagger, two or three phases) and all eighteen bosses (Aldren adds a last stand at 10%). New Game+ scaling: `BOSS_NG`, `ENEMY_NG`, `NG_DMG`. |
+| `35_arts.js` | Ember Arts: the twelve active skills (`ART_DO`: duration, air use, i-frames, start/update/end), their projectiles and rings, the player pose (`artPose`) and HUD icons (`artIcon`). Data (name, cost, cooldown, damage) is `ARTS` in 50_story.js. |
+| `40_bosses.js` | Boss base class (kneel → mercy flow, parry stagger, two or three phases) and all eighteen bosses (Aldren adds a last stand at 10%). New Game+ scaling: `BOSS_NG`, `ENEMY_NG`, `NG_DMG`. Heroic echoes: `makeHeroic`, `HEROIC_HP/DMG/SPD`, the echo strike (`spawnEcho`, drawn through `G.ghost` in `sprite()`). |
 | `50_story.js` | All text: lore, NPC dialogue by story stage, journal data, boss lines, rewards, talents, intro, tutorial prompts, the memories (`VISION`…`VISION4`), the three endings (`ENDINGS`) and the credits (`CREDITS`). |
 | `55_life.js` | Critters (fireflies, rats, birds, moths, bats) and reactive grass. |
 | `58_touch.js` | Touch controls (phones, tablets, the Android app): d-pad, action buttons, taps as clicks in menus, touch button prompts, the Android back/pause hooks, and the Android app's native controller (`__androidPad`); touch controls hide while a controller is connected. |

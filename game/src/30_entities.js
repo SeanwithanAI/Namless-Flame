@@ -219,7 +219,7 @@ class Player{
    else{this.noGrav=false;this.skillInv=false;this.vx=approach(this.vx,0,1300*dt);if(t>0.5)this.state='normal'}}
   if(this.state==='normal'){this.noGrav=false;this.skillInv=false;this.skillFx=null}}
  takeHit(dmg,sx,kb=1,src=null,o={}){if(this.dead||G.ui)return false;
-  if(G.boss&&G.boss.active&&!G.boss.dead&&G.boss.D.dm)dmg=Math.round(dmg*G.boss.D.dm); // per-boss damage tuning (BOSSDEF.dm)
+  if(G.boss&&G.boss.active&&!G.boss.dead){if(G.boss.D.dm)dmg=Math.round(dmg*G.boss.D.dm);if(G.boss.heroic)dmg=Math.round(dmg*HEROIC_DMG)}   /* per-boss damage tuning (BOSSDEF.dm); Heroic echoes hit harder */
   if(G.save.ng)dmg=Math.round(dmg*(1+NG_DMG*G.save.ng));   // New Game+
   if(SET.dmgTaken!==100)dmg=Math.max(1,Math.round(dmg*SET.dmgTaken/100)); // assist
   if(this.isInv()){if(this.rollIF()&&!this.pdDone&&this.inv<=0){this.pdDone=true;G.slowT=.18;if(T('h4'))this.pdT=2;if(T('h5')){this.st=Math.min(this.maxSt(),this.st+15);this.freeRoll=true}Parts.burst(this.cx,this.cy,10,{c:['#b070ff','#fff0d8'],sp0:20,sp1:60,l0:.2,l1:.4})}return false}
@@ -551,7 +551,7 @@ function drawProj(t){drawArtRings();for(const q of G.proj){const x=Math.round(q.
   poly([-8,-1.6,8,-1.2,12,0,8,1.2,-8,1.6],'rgba(255,235,180,.85)');R(-8,-.4,18,.8,'#ffffff');R(-10,-3,2,6,'rgba(255,220,140,.9)');ctx.restore()}
  else if(q.kind==='rock'){R(x,y,q.w,q.h,'#4a4038');R(x,y,q.w,2,'#6a5a4a')}}}
 function updateHaz(dt){const p=G.player;
- for(const h of G.haz){h.t+=dt;
+ for(const h of G.haz){h.t+=dt;if(h.kind==='echo'){updateEcho(h,dt);continue}
   if(h.kind==='ring'){h.r+=h.spd*dt;const d=Math.hypot(p.cx-h.x,p.cy-h.y);if(!p.dead&&Math.abs(d-h.r)<9&&!h.hit){if(p.takeHit(h.dmg,h.x,1,null,{unblock:true}))h.hit=true}if(h.r>h.max)h.done=true;continue}
   if(h.kind==='scythe'||h.kind==='lamp'){h.x+=h.vx*dt;if(!p.dead&&ov(h,p)&&!h.hit){if(p.takeHit(h.dmg,h.x-h.vx,1,null,{unblock:true}))h.hit=true}const b=roomBounds(G.room);if(h.x<b.x-40||h.x>b.x+b.w+40)h.done=true;continue}
   const active=h.t>=h.warn&&h.t<h.warn+h.act;
@@ -568,7 +568,7 @@ function updateHaz(dt){const p=G.player;
  G.haz=G.haz.filter(h=>!h.done)}
 // a blade of light, point down, hanging over where it will fall
 function sbladeAt(x,fy,h,al){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=al;poly([x+h.w/2-2.4,fy,x+h.w/2+2.4,fy,x+h.w/2+1.2,fy+h.h-6,x+h.w/2,fy+h.h,x+h.w/2-1.2,fy+h.h-6],'rgba(255,235,180,.9)');R(x+h.w/2-.4,fy,.8,h.h-4,'#ffffff');R(x+h.w/2-4,fy+2,8,2,'rgba(255,220,140,.9)');ctx.restore()}
-function drawHaz(t){for(const h of G.haz){const x=Math.round(h.x),y=Math.round(h.y);const warn=h.t<h.warn,k=warn?h.t/h.warn:(h.t-h.warn)/h.act;
+function drawHaz(t){for(const h of G.haz){if(h.kind==='echo'){drawEcho(h,t);continue}const x=Math.round(h.x),y=Math.round(h.y);const warn=h.t<h.warn,k=warn?h.t/h.warn:(h.t-h.warn)/h.act;
  if(h.kind==='ring'){if(h.r<=6)continue;const vio=h.col==='v',blu=h.col==='b',al=.8*(1-h.r/h.max)+.2;ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle=vio?`rgba(210,150,255,${al})`:blu?`rgba(170,220,255,${al})`:`rgba(255,220,150,${al})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(h.x,h.y,h.r,0,7);ctx.stroke();
   ctx.strokeStyle=vio?'rgba(140,70,220,.5)':blu?'rgba(80,150,230,.5)':'rgba(255,140,60,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(h.x,h.y,h.r-5,0,7);ctx.stroke();ctx.restore();continue}
  if(h.kind==='lamp'){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(x,0,x+h.w,0);g.addColorStop(0,'rgba(255,220,140,0)');g.addColorStop(.5,'rgba(255,235,180,.85)');g.addColorStop(1,'rgba(255,220,140,0)');ctx.fillStyle=g;ctx.fillRect(x-6,y-40,h.w+12,h.h+40);R(x+h.w/2-1,y-40,2,h.h+40,'#fffaf0');ctx.restore();continue}
