@@ -1,10 +1,10 @@
 // ================= BOSSES =================
 const BOSSDEF={
- brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:580,shards:420,dm:.8},
+ brann:{name:'BRANN',title:'The Burned Shepherd',w:32,h:60,hp:520,shards:420,dm:.8},
  sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:590,shards:620,fly:true},
- ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:20,h:44,hp:700,shards:520,dm:1.2},
+ ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:20,h:44,hp:620,shards:520,dm:1.2},
  gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:1040,shards:520,dm:1.2},
- captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:1060,shards:560,dm:1.2}
+ captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:1140,shards:560,dm:1.2}
 };
 class Boss{
  constructor(id,x,y){const D=BOSSDEF[id];Object.assign(this,{id,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,active:false,dead:false,deathT:0,
