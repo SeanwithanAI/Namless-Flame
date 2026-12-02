@@ -54,12 +54,12 @@ const EXTRA_LORE={loft:[['loft_roll',6]],crypt:[['crypt_offering',9],['crypt_epi
  tower:[['tower_portrait',16]],belfry:[['belfry_bell',6]],well:[['well_toy',12]],kennels:[['kennel_collar',46]],pit:[['pit_bones',8]],fields1:[['fields_scarecrow',33],['fields_cart',52]],
  fields2:[['fields_pen',8],['loyalist_oath',22]],brann:[['brann_bell',6]],millroad:[['road_vanguard',7],['warden_mask',27],['road_sign',46]],mill:[['mill_loft',6],['mill_contract',28]],sallow:[['sallow_lullaby',6]],roadsend:[['road_boat',10]]};
 // Ember Sigils: each grants one talent point. [id, column, stand row] in that room.
-const EXTRA_ITEMS={well:[['sigil_well',14,2],['ore_well',6,5,'ore']],tower:[['sigil_tower',4,12],['ore_tower',10,3,'ore']],fields2:[['sigil_rise',14,25]],millroad:[['sigil_road',37,8]],
+const EXTRA_ITEMS={village:[['gsig_village',54,0,'sigil3']],kennels:[['gsig_kennels',30,12,'sigil3']],strand:[['gsig_strand',30,15,'sigil3']],nave:[['gsig_nave',25,15,'sigil3']],gallery:[['gsig_gallery',34,9,'sigil3']],camp:[['sigil_camp',45,7,'sigil']],flagship:[['sigil_flag',21,9,'sigil']],saltgate:[['sigil_salt',30,8,'sigil']],reliquary:[['sigil_reliq',28,14,'sigil']],bailey:[['sigil_bailey',50,6,'sigil']],well:[['sigil_well',14,2],['ore_well',6,5,'ore']],tower:[['sigil_tower',4,12],['ore_tower',10,3,'ore']],fields2:[['sigil_rise',14,25]],millroad:[['sigil_road',37,8]],
  chapel:[['sigil_chapel',30,8]],undercroft:[['sigil_under',27,7]],bridge:[['sigil_bridge',10,19]],
  fleet:[['sigil_fleet',11,2],['ore_fleet',29,5,'ore']],drowned:[['sigil_drowned',44,11]],stair:[['sigil_stair',2,16]],
- highpass:[['sigil_pass',20,1]],whitewood:[['sigil_wood',25,4],['ore_wood',47,12,'ore']],cellars:[['sigil_cellar',3,14]],belltower:[['sigil_bell',6,15]],frozenstair:[['ore_frozen',44,10,'ore']],cloister:[['ore_cloister',31,6,'ore']],
+ highpass:[['sigil_pass',20,1]],whitewood:[['gsig_wood',34,14,'sigil3'],['sigil_wood',25,4],['ore_wood',47,12,'ore']],cellars:[['sigil_cellar',3,14]],belltower:[['sigil_bell',6,15]],frozenstair:[['gsig_frozen',23,12,'sigil3'],['ore_frozen',44,10,'ore']],cloister:[['sigil_cloister',25,10,'sigil'],['ore_cloister',31,6,'ore']],
  // Cinder Ore: three hidden in each chapter (and one from every boss), enough to fully reinforce about one weapon
- catacombs:[['ore_cata',39,6,'ore']],belfry:[],docks:[['ore_docks',12,4,'ore']],harbour:[['ore_harbour',9,8,'ore']]};
+ catacombs:[['sigil_cata',34,11,'sigil'],['ore_cata',39,6,'ore']],belfry:[],docks:[['gsig_docks',32,15,'sigil3'],['ore_docks',12,4,'ore']],harbour:[['ore_harbour',9,8,'ore']]};
 const NPCNAME={agna:'Sister Agna',captain:'Captain Garran',halvard:'Brother Halvard',maren:'Maren',tobin:'Tobin',dace:'Sergeant Dace',pell:'Pell the Peddler',wynn:'Corporal Wynn',brann:'Brann',ossian:'Ser Ossian',gnasher:''};
 // Each stage: [first conversation, repeat 1, repeat 2, ...]. Repeats cycle.
 const NPCTALK={
@@ -557,8 +557,29 @@ const ACH=[
  {id:'FLASK_MAX',name:'Ten Draughts',desc:'Carry ten Ember Draughts.',cat:'explore'},
  {id:'LEVEL_20',name:'Kindled',desc:'Reach level 20.',cat:'explore'},
  {id:'TALENT_CAP',name:'Mastery',desc:'Learn a capstone talent.',cat:'explore'},
+ {id:'ARTS_ALL',name:'Every Ember Art',desc:'Learn all twelve Ember Arts.',cat:'explore'},
  {id:'PARRY_50',name:'Steady Hand',desc:'Parry 50 attacks.',cat:'combat'},
  {id:'FLAWLESS',name:'Untouched',desc:'Defeat a guardian without being hit.',cat:'combat'},
  {id:'NO_DRAUGHT',name:'Ember Enough',desc:'Finish the last fight without drinking an Ember Draught.',cat:'combat'},
  {id:'DEATHS_50',name:'Again',desc:'Fall fifty times. The ash remembers the way back.',cat:'combat'},
  {id:'NGPLUS',name:'From the Ash',desc:'Begin New Game+.',cat:'combat'}];
+
+// ================= EMBER ARTS =================
+// Active skills bought with talent points (the Arts tab of the field menu). Three can be equipped at once:
+// the Art button alone, Up + Art, and Down + Art. Cooldowns follow one rule: about a second for every 6 points of
+// damage, never under 4 s; arts that heal, shield, empower or move you are set by what they do. Damage is before
+// your own damage bonuses, which apply to arts as to your weapon.
+const ARTS=[
+ {id:'wave',name:'Flame Wave',short:'WAVE',cost:1,cd:4,dmg:22,desc:'Strike the ground and send a wave of fire rolling ahead. It passes through every foe it meets.'},
+ {id:'step',name:'Ember Step',short:'STEP',cost:1,cd:4,desc:'Flash forward in a burst of embers, untouchable for a moment. Works in the air.'},
+ {id:'shot',name:'Cinder Shot',short:'SHOT',cost:1,cd:5,dmg:30,desc:'Flick three burning cinders ahead of you in a fan.'},
+ {id:'kindle',name:'Kindle',short:'KINDLE',cost:1,cd:30,desc:'Warm yourself at your own flame: heal 18% of your health over two seconds, and keep fighting while it works.'},
+ {id:'burst',name:'Cinder Burst',short:'BURST',cost:2,cd:10,dmg:32,desc:'Flame bursts out all around you, throwing foes back and burning arrows and spells out of the air.'},
+ {id:'lance',name:'Ember Lance',short:'LANCE',cost:2,cd:7,dmg:42,desc:'Hurl a spear of fire that flies far and pierces every foe in its path.'},
+ {id:'pyre',name:'Rising Pyre',short:'PYRE',cost:2,cd:6,dmg:35,desc:'Leap upward inside a column of fire that burns everything close to you.'},
+ {id:'ward',name:'Ward of Ash',short:'WARD',cost:2,cd:24,desc:'Wrap yourself in ash for four seconds: you take half damage, and no blow can stagger you.'},
+ {id:'blades',name:'Phantom Blades',short:'BLADES',cost:2,cd:9,dmg:44,desc:'Four blades of old fire fall on the nearest foe, one after another.'},
+ {id:'rally',name:'Rally Flame',short:'RALLY',cost:3,cd:32,desc:'For eight seconds you deal 30% more damage and your stamina returns faster.'},
+ {id:'meteor',name:'Meteor Fall',short:'METEOR',cost:3,cd:15,dmg:88,desc:'Call four burning stones down on the foes ahead of you.'},
+ {id:'inferno',name:'Inferno',short:'INFERNO',cost:3,cd:26,dmg:175,desc:'Pour out a torrent of flame for two seconds. You cannot move while it burns.'}];
+const ART_BY=Object.fromEntries(ARTS.map(a=>[a.id,a]));

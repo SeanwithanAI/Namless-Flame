@@ -35,16 +35,17 @@ const DESKTOP=typeof window.desktop==='object'&&window.desktop;
 const SET_KEY='namelessflame_settings_v1';
 // Keyboard and mouse (v0.6): everything sits under the left hand around WASD, the right hand stays on the mouse.
 // The second key of each action is a keyboard-only alternative for the right hand (J K L U H I O).
-const DEF_KEYS={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],jump:['Space','KeyZ'],attack:['Mouse0','KeyJ'],heavy:['Mouse2','KeyH'],
+const DEF_KEYS={art:['KeyX','Semicolon'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],jump:['Space','KeyZ'],attack:['Mouse0','KeyJ'],heavy:['Mouse2','KeyH'],
  block:['KeyQ','KeyU'],dodge:['ShiftLeft','KeyK'],skill:['KeyE','KeyL'],bow:['KeyC','KeyI'],heal:['KeyR','KeyO'],grapple:['KeyG','Mouse1'],interact:['KeyF','KeyN'],map:['Tab','KeyM'],pause:['Escape','KeyP']};
 // The defaults before v0.6. A saved binding that still equals its old default moves to the new layout; changed ones are kept.
 const OLD_KEYS={attack:['KeyJ','Mouse0'],heavy:['KeyH','KeyC'],block:['KeyU','Mouse2'],dodge:['KeyK','ShiftLeft'],skill:['KeyL','KeyV'],bow:['KeyI','KeyB'],heal:['KeyF','KeyR'],swap:['KeyQ','Tab'],grapple:['KeyG','KeyO'],interact:['KeyE',''],map:['KeyM','']};
-const DEF_PAD={jump:0,dodge:1,attack:2,heavy:3,heal:4,bow:5,block:6,skill:7,map:8,pause:9,interact:12,grapple:10};
+const DEF_PAD={jump:0,dodge:1,attack:2,heavy:3,heal:4,art:5,block:6,skill:7,map:8,pause:9,interact:12,grapple:10,bow:11};
 function defSettings(){return{mode:'windowed',win:'1600x900',aspect:'auto',zoom:'close',dmgNums:true,scaling:'smooth',rscale:'auto',fps:'vsync',bright:0,light:'full',parts:'high',shake:'full',flash:true,showFps:false,
  vol:{master:8,music:6,sfx:8},bgMute:true,textSpeed:'normal',tips:true,dmgTaken:100,foeSpeed:100,parryWide:false,keepAsh:false,keyLayout:2,keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)}}
 let SET=defSettings();
 try{const o=JSON.parse(localStorage.getItem(SET_KEY)||localStorage.getItem('cinderwake_settings_v1')||'null');if(o){const D=defSettings();SET=Object.assign(defSettings(),o);SET.vol=Object.assign(D.vol,o.vol||{});SET.keys=Object.assign(D.keys,o.keys||{});SET.pad=Object.assign(D.pad,o.pad||{}); // fresh defaults, so actions added later get their bindings
  if(!o.keyLayout){for(const a in OLD_KEYS)if(JSON.stringify((o.keys||{})[a])===JSON.stringify(OLD_KEYS[a]))SET.keys[a]=DEF_KEYS[a].slice()}SET.keyLayout=2;
+ if(o.pad&&o.pad.art===undefined&&SET.pad.bow===5)SET.pad.bow=11;   /* v0.9 put Ember Arts on RB; the bow moved to R3 */
  if(o.pad&&o.pad.heavy===undefined){if(SET.pad.swap===3)SET.pad.swap=11;if(Object.entries(SET.pad).some(([a,i])=>a!=='heavy'&&i===3))SET.pad.heavy=-1}}}catch(e){} // v0.5 added Heavy attack on Y; swap moved to R3
 function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(SET))}catch(e){}}
 
@@ -74,11 +75,11 @@ function toggleFullscreen(){SET.mode=SET.mode==='fullscreen'?'windowed':'fullscr
 document.addEventListener('fullscreenchange',()=>{if(!DESKTOP){SET.mode=document.fullscreenElement?'fullscreen':'windowed'}setTimeout(resize,60)});
 
 // ---------- Input ----------
-const ACTIONS=['left','right','up','down','jump','attack','heavy','block','dodge','skill','bow','heal','grapple','interact','map','pause'];  // weapons are equipped from the Inventory
-const ACTION_NAMES={left:'Move left',right:'Move right',up:'Up / Interact',down:'Down / Drop',jump:'Jump',attack:'Light attack',heavy:'Heavy attack',block:'Block / Parry',dodge:'Roll / Air dash',skill:'Weapon skill',bow:'Bow',heal:'Heal',swap:'Swap weapon',grapple:'Grapple',interact:'Interact',map:'Map & journal',pause:'Pause'};
+const ACTIONS=['left','right','up','down','jump','attack','heavy','block','dodge','skill','art','bow','heal','grapple','interact','map','pause'];  // weapons are equipped from the Inventory
+const ACTION_NAMES={left:'Move left',right:'Move right',up:'Up / Interact',down:'Down / Drop',jump:'Jump',attack:'Light attack',heavy:'Heavy attack',block:'Block / Parry',dodge:'Roll / Air dash',skill:'Weapon skill',art:'Ember Art (hold Up or Down for slots 2 and 3)',bow:'Bow',heal:'Heal',swap:'Swap weapon',grapple:'Grapple',interact:'Interact',map:'Map & journal',pause:'Pause'};
 const MENU_KEYS={up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],ok:['Enter','NumpadEnter','Space','KeyE','KeyJ'],back:['Escape','Backspace','KeyK']};
 const BUF_T=0.2; // how long a press is remembered (s)
-const Input={down:{},taps:{},pad:{},padRaw:[],padPrevRaw:[],touch:{},touchTap:{},held:{},prev:{},pressed:{},buf:{},usedPad:false,menu:{},mHeld:{},mT:{},
+const Input={artSlot:null,down:{},taps:{},pad:{},padRaw:[],padPrevRaw:[],touch:{},touchTap:{},held:{},prev:{},pressed:{},buf:{},usedPad:false,menu:{},mHeld:{},mT:{},
  mouse:{x:0,y:0,moved:false,click:false,rclick:false,wheel:0},capture:null,
  // frozen: true during hit-stop, so a press made on impact is still buffered when play resumes
  update(dt,frozen){this.poll();const K=SET.keys;
@@ -2282,6 +2283,7 @@ function playerPose(p){const st=p.state==='spiked'?'hurt':p.state,t=p.anim,P={k:
  if(st==='attack'&&p.atk.heavy&&p.t<p.atk.w){P.lean-=.18;P.bob+=1.2}  // heavy wind-up: rear back further
  if(st==='plunge'||st==='plungeR'){P.armF=[.25,.05];P.wa=1.45;P.legF=st==='plunge'?[.9,1.6]:[.7,1.2];P.legB=st==='plunge'?[-.2,1.1]:[-.5,.6];P.lean=.1;P.bob=st==='plungeR'?2:0}
  if(st==='skill'){P.armF=[1.4,.3];P.wa=p.skillA??0;P.lean=.3}
+ if(st==='art')artPose(P,p);
  if(st==='kneel'){P.legF=[1.5,2.6];P.legB=[-.3,.1];P.bob=4.5;P.armB=[.7,1.3];P.armF=[.35,.5];P.wa=1.57;P.headTilt=.5;P.lean=.3}   // the sword planted point-down
  if(st==='heal'){P.legF=[1.3,2.2];P.legB=[-.3,.1];P.bob=4;P.armB=[2.6,1.2];P.armF=[1.9,1.7];P.wa=1.3;P.headTilt=.3;P.lean=.2}
  if(st==='hurt'){P.lean=-.35;P.armF=[-.6,.4];P.armB=[-1,.3];P.headTilt=-.3;P.legF=[.4,.3];P.legB=[-.2,.2]}
@@ -2368,7 +2370,7 @@ function drawPlayer(p){if(p.inv>0&&!p.dead&&p.state!=='roll'&&p.state!=='dash'&&
  if(p.state==='plunge'){ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(0,-40,0,0);g.addColorStop(0,'rgba(255,200,140,0)');g.addColorStop(1,'rgba(255,240,220,.7)');ctx.fillStyle=g;ctx.fillRect(4,-40,3,40);ctx.globalCompositeOperation='source-over'}
  if(p.state==='skill'&&p.skillFx)slashFx(p.skillFx,p.skillK||0,true);
  if(p.parryFx>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=p.parryFx/0.3;ctx.strokeStyle='#fff0c0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(6,-14,8+(0.3-p.parryFx)*60,-1.2,1.2);ctx.stroke();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
- ctx.restore()}
+ ctx.restore();if(!p.dead)drawArtFx(p)}
 
 // ---------- Enemies ----------
 // Quadruped (Cinder Hounds and Gnasher): deep chest, jointed hind legs, a snapping jaw and a mane of
@@ -2752,19 +2754,20 @@ class Player{
   this.hp=this.maxHp();this.st=this.maxSt();this.hpGhost=this.hp;this._px=this.x;this._py=this.y}
  maxHp(){const s=G.save;return Math.round((100+vitHP(s.vit)+s.bonusHp)*(T('o3')?1.15:1))}
  maxSt(){const s=G.save;return Math.round(80+endSt(s.end)+s.bonusSt)}
- dmgMul(){const s=G.save;return(1+mightDmg(s.might)+(s.bonusDmg||0))*(s.bought.whet?1.12:1)*(s.bought.whet2?1.08:1)*(1+WLV_DMG*wlv(s,s.weapon))}
+ dmgMul(){const s=G.save;return(1+mightDmg(s.might)+(s.bonusDmg||0))*(s.bought.whet?1.12:1)*(s.bought.whet2?1.08:1)*(1+WLV_DMG*wlv(s,s.weapon))*(this.rallyT>0?1.3:1)}
  get cx(){return this.x+this.w/2} get by(){return this.y+this.h} get cy(){return this.y+this.h/2}
  shadow(){return this.state==='dash'||(this.state==='roll'&&G.save.hasDash)||this.inVeil}
  rollIF(){return this.state==='roll'&&this.t>0.02&&this.t<(T('h1')?ROLL_IF_H1:ROLL_IF)}
- isInv(){return this.state==='spiked'||this.inv>0||this.rollIF()||this.state==='dash'||(this.state==='swimdash'&&this.t<.18)||(this.state==='skill'&&this.skillInv)}
+ isInv(){return (this.state==='art'&&this.artInv)||this.state==='spiked'||this.inv>0||this.rollIF()||this.state==='dash'||(this.state==='swimdash'&&this.t<.18)||(this.state==='skill'&&this.skillInv)}
  canAct(){return this.st>0}
  useSt(n){this.st-=n;this.stCd=ST_DELAY}
  update(dt){const I=Input,s=G.save;this.anim+=dt;this.t+=dt;
   for(const k of['inv','flash','dropT','parryFx','ripT','pdT','nsT','wallT','wjT'])if(this[k]>0)this[k]-=dt;
+  this.artTick(dt);
   this.squash=approach(this.squash,0,dt*2.2);
   this.hpGhost=this.hpGhost>this.hp?Math.max(this.hp,this.hpGhost-dt*40):this.hp;
   if(this.dead){this.deadT+=dt;this.vx*=0.9;this.vy=Math.min(this.vy+G_DOWN*dt,MAXFALL);moveEntity(this,dt);return}
-  if(this.stCd>0)this.stCd-=dt;else if(this.state!=='roll'&&this.state!=='dash')this.st=Math.min(this.maxSt(),this.st+(this.state==='normal'?70:this.state==='block'?22:32)*(T('h3')?1.25:1)*dt);
+  if(this.stCd>0)this.stCd-=dt;else if(this.state!=='roll'&&this.state!=='dash')this.st=Math.min(this.maxSt(),this.st+(this.state==='normal'?70:this.state==='block'?22:32)*(T('h3')?1.25:1)*(this.rallyT>0?1.4:1)*dt);
   this.inVeil=overlapsTile(this,'V',1);
   this.cold=G.room&&G.room.cold&&!s.hasShield&&!this.dead&&overlapsTile(this,'Z',2);
   if(this.cold){this.coldT=(this.coldT||0)+dt;this.stCd=Math.max(this.stCd,.1);if(this.coldT>.6){this.hp-=7*dt*SET.dmgTaken/100;if(this.hp<=0){this.hp=0;this.die();return}}if(Math.random()<dt*20)Parts.add(this.cx+rand(-8,8),this.y+rand(0,20),{c:'#e8f4ff',vx:rand(-60,-20),vy:rand(-10,10),life:.4,s:1});if(!s.flags.coldTip){s.flags.coldTip=1;showTip('cold')}}else this.coldT=0;
@@ -2797,6 +2800,7 @@ class Player{
   else if(st==='spiked'){this.vx=0;this.vy=0;G.fade=Math.max(G.fade,Math.min(1,this.t/.8));if(this.t>=1.2){G.respawnSafe();G.fadeSpd=1.4}}
   else if(st==='hurt'){this.vx=approach(this.vx,0,320*dt);if(this.t>=this.hurtDur)this.state='normal';else if(this.hurtDur<0.5&&this.t>=HURT_ESC)this.cancelInto(true)}
   else if(st==='skill')this.skillUpd(dt);
+  else if(st==='art')this.artUpd(dt);
   else if(st==='plunge'){this.vx=approach(this.vx,0,900*dt);this.vy=Math.max(this.vy,420);const P=WEAPONS[s.weapon].plunge;this.doHits({},{x:this.cx-9,y:this.by-10,w:18,h:16},P.d*this.dmgMul());
    if(this.onGround){this.state='plungeR';this.t=0;SFX.boom();G.addShake(5);this.doHits({brk:1,heavy:1},{x:this.cx-28,y:this.by-16,w:56,h:18},P.d*.9*this.dmgMul()); // the landing burst only hits foes the blade missed
     Parts.burst(this.cx,this.by,22,{c:['#ffd080','#ff8a2a','#8a7a6a'],sp0:40,sp1:150,a0:Math.PI,a1:Math.PI*2,g:300,l0:.2,l1:.5,s:1.5})}else if(this.t>1.4)this.state='normal'}
@@ -2853,6 +2857,7 @@ class Player{
   if(I.take('heal')){if(s.flasks>0&&this.onGround&&this.hp<this.maxHp()){this.state='heal';this.t=0;this.healed=false;if(G.fight&&G.boss&&G.boss.active)G.fight.heals++}else SFX.no()}
   const cost=T('c4')?30:40;
   if(I.take('skill')){if(this.soul>=cost)return this.startSkill();this.noSoul()}
+  if(I.take('art'))return this.tryArt();
   if(I.take('bow')){if(s.hasBow&&(this.canAct()||T('h2'))){this.state='bow';this.t=0;this.fired=false;if(!T('h2'))this.useSt(9);if(mx)this.face=mx}else if(!s.hasBow)SFX.no()}
   if(I.take('grapple'))this.tryGrapple()}
  blockUpd(dt,mx){const I=Input;this.blockT+=dt;this.vx=approach(this.vx,mx*RUN*.3,1800*dt);
@@ -2943,6 +2948,7 @@ class Player{
    Parts.burst(this.cx+this.face*8,this.cy-4,8,{c:['#fff0c0','#ffb060'],sp0:40,sp1:120,l0:.1,l1:.25});
    if(this.st<=0){this.state='hurt';this.t=0;this.hurtDur=.65;SFX.heavy();G.ftxt.push({x:this.cx,y:this.y-6,text:'GUARD BROKEN',t:0,c:'#ff8a6a'})}
    if(this.hp<=0){this.hp=0;this.die()}return 'block'}
+  if(this.wardT>0){dmg=Math.round(dmg*.5);this.hp-=dmg;this.flash=.08;this.inv=Math.max(this.inv,.45);SFX.clang();Parts.burst(this.cx,this.cy,8,{c:['#d8e4ff','#ffffff'],sp0:30,sp1:90,l0:.1,l1:.3});if(G.fight&&G.boss&&G.boss.active)G.fight.hurt++;if(this.hp<=0){this.hp=0;this.die()}return 'hit'}   /* Ward of Ash: half damage, no stagger */
   this.hp-=dmg;if(G.fight&&G.boss&&G.boss.active)G.fight.hurt++;if(this.hp<=0&&T('o5')&&!G.save.flags.unbroken){G.save.flags.unbroken=1;this.hp=1;this.inv=1.5;G.ftxt.push({x:this.cx,y:this.y-8,text:'UNBROKEN',t:0,c:'#9ab4e0'});SFX.parry()}
   this.inv=Math.max(this.inv,0.85);this.flash=0.12;const dir=this.cx<sx?-1:1;
   this.vx=dir*160*kb;this.vy=-170*kb;this.state='hurt';this.t=0;this.hurtDur=.28;this.onGround=false;this.noGrav=false;this.jumping=false;
@@ -3232,7 +3238,7 @@ function updateProj(dt){const p=G.player;
    const b=G.boss;if(b&&b.active&&!b.dead&&!q.hits.has(b)){const hb=b.hurtbox();if(hb&&ov(q,hb)){q.hits.add(b);G.dealHit(b,q.dmg,sign(q.vx),{proj:1},q.x);if(!q.pierce)q.life=0}}}
   else if(!p.dead&&ov(q,p)){const r=p.takeHit(q.dmg,q.x-q.vx*.05,1,null,{proj:q,unblock:q.kind==='wave'||q.kind==='sheep'||q.kind==='tide'});if(r==='hit'&&q.kind==='hook'&&q.owner&&q.owner.onHook)q.owner.onHook();if(r==='parry'&&!q.pierce&&q.kind!=='hook'){q.friendly=true;q.vx*=-1.3;q.vy=-Math.abs(q.vy)*.3-20;q.dmg*=2;q.hits=new Set();q.life=2}else if(r&&!q.pierce)q.life=0}}
  G.proj=G.proj.filter(q=>q.life>0)}
-function drawProj(t){for(const q of G.proj){const x=Math.round(q.x),y=Math.round(q.y);
+function drawProj(t){drawArtRings();for(const q of G.proj){const x=Math.round(q.x),y=Math.round(q.y);if(drawArtProj(q,x,y,t))continue;
  if(q.kind==='arrow'){ctx.save();ctx.translate(x+q.w/2,y+1);ctx.rotate(Math.atan2(q.vy,q.vx));R(-6,0,10,1,q.friendly?'#e8dcc0':'#b8a888');R(3,-1,3,3,'#d8d8e0');R(-7,-1,2,3,'#8a2a2a');ctx.restore()}
  else if(q.kind==='bolt'){ctx.save();ctx.translate(x+q.w/2,y+1);ctx.rotate(Math.atan2(q.vy,q.vx));R(-6,-.5,12,1.2,q.friendly?'#e8dcc0':'#5a5048');poly([6,-1.8,9.5,0,6,1.8],'#c8c8d0');R(-7,-1.4,2,2.8,'#7a1b24');ctx.restore()}
  else if(q.kind==='tide'){ctx.save();ctx.globalAlpha=.85;for(let i=0;i<4;i++){const hh=q.h*(.55+.45*Math.sin(t*20+i*1.7));R(x+i*4,y+q.h-hh,4,hh,i%2?'#7aa6b8':'#cfe6ee')}R(x,y+q.h-2,q.w,2,'#ffffff');ctx.restore()}
@@ -3295,6 +3301,109 @@ function drawHaz(t){for(const h of G.haz){const x=Math.round(h.x),y=Math.round(h
  else if(h.kind==='pillar'){ctx.save();ctx.globalCompositeOperation='lighter';const a=1-k;ctx.fillStyle=h.gold?`rgba(255,225,150,${.5*a+.2})`:h.cold?`rgba(220,240,255,${.45*a+.15})`:`rgba(150,210,255,${.5*a+.2})`;ctx.fillRect(x,y,h.w,h.h);ctx.fillStyle=`rgba(240,250,255,${.8*a})`;ctx.fillRect(x+h.w/2-2,y,4,h.h);ctx.restore()}
  else if(h.kind==='rock'){const fy=y-110+Math.min(1,k*5)*110;R(x,fy,h.w,h.h,'#4a4038');R(x,fy,h.w,3,'#6a5a4a')}
  else if(h.kind==='fire'){ctx.globalCompositeOperation='lighter';for(let i=0;i<h.w;i+=3){const fh=4+Math.sin(t*14+i)*3+3;R(x+i,y+h.h-fh,3,fh,i%6?'#ff6a1a':'#ffb040')}ctx.globalCompositeOperation='source-over'}}}
+// ================= EMBER ARTS: active skills with cooldowns =================
+// The list, names, costs and cooldowns are in ARTS (50_story.js). Here: what each art does (ART_DO), how the hero
+// stands while casting it (artPose), its projectiles and effects (drawArtProj, artRing, drawArtFx) and its HUD icon.
+// Cast with the Art action: alone for slot 1, holding Up for slot 2, holding Down for slot 3 (touch: its own button).
+
+// hit every foe (and the boss) inside a box once per cast: p.hitSet is cleared by the art when it wants to hit again
+function artHit(p,box,dmg,o={}){let n=0;const L=G.enemies.filter(e=>!e.dead);if(G.boss&&G.boss.active&&!G.boss.dead)L.push(G.boss);
+ for(const e of L){const hb=e===G.boss?e.hurtbox():e;if(!hb||!ov(box,hb)||p.hitSet.has(e))continue;p.hitSet.add(e);G.dealHit(e,dmg,sign(e.cx-p.cx)||p.face,Object.assign({art:1},o),p.cx);n++}return n}
+// the nearest foe ahead (or around), for arts that seek: {x, y, found}
+function artTarget(p,range){let best=null,bd=range;const L=G.enemies.filter(e=>!e.dead);if(G.boss&&G.boss.active&&!G.boss.dead&&!G.boss.kneel)L.push(G.boss);
+ for(const e of L){const d=Math.hypot(e.cx-p.cx,(e.cy-p.cy)*1.4)-(Math.sign(e.cx-p.cx)===p.face?20:0);if(d<bd){bd=d;best=e}}
+ return best?{x:best.cx,y:best.cy,found:true}:{x:p.cx+p.face*90,y:p.cy,found:false}}
+// highest open point above (x,y), up to n tiles: where things can fall from without starting inside a ceiling
+function artSky(x,y,n){let sy=y;for(let k=0;k<n;k++){if(solidTile(tileAt(Math.floor(x/TILE),Math.floor((sy-16)/TILE))))break;sy-=16}return sy}
+function artRing(x,y,max,rgb,dur=.35){(G.artRings=G.artRings||[]).push({x,y,max,rgb,dur,t0:G.time})}
+const fproj=o=>G.proj.push(Object.assign({g:0,friendly:true,hits:new Set()},o));
+
+const ART_DO={
+ wave:{dur:.42,upd(p,t){if(p.artAt(.16)){SFX.heavy();G.addShake(3);fproj({x:p.cx+p.face*8-5,y:p.by-14,w:10,h:14,vx:p.face*280,vy:0,dmg:22*p.dmgMul(),life:1.1,kind:'quake',pierce:true,ground:true})}}},
+ step:{dur:.22,air:1,inv:1,start(p){p.noGrav=true;SFX.dash();artRing(p.cx,p.cy,18,'255,170,90',.25)},
+  upd(p,t){p.vx=p.face*360;p.vy=0;if(Math.random()<.8)Parts.add(p.cx-p.face*4,p.cy+rand(-8,8),{c:pick(['#ff8a2a','#ffd080']),vx:-p.face*40,life:.3,s:2})},end(p){p.noGrav=false;p.vx=p.face*RUN*.5}},
+ shot:{dur:.38,air:1,upd(p,t){if(p.artAt(.14)){SFX.fire();for(const a of[-.16,0,.16])fproj({x:p.cx+p.face*8-3,y:p.cy-7,w:6,h:6,vx:Math.cos(a)*p.face*340,vy:Math.sin(a)*340,dmg:10*p.dmgMul(),life:.9,kind:'cinder'})}}},
+ kindle:{dur:.5,air:1,upd(p,t){if(p.artAt(.25)){p.kindleT=2;SFX.heal();artRing(p.cx,p.cy-4,22,'255,210,140',.5)}}},
+ burst:{dur:.55,air:1,start(p){if(!p.onGround)p.vy=Math.min(p.vy,0)},upd(p,t){p.vx=0;if(!p.onGround&&t<.3)p.vy=Math.min(p.vy,20);
+  if(p.artAt(.24)){SFX.boom();G.addShake(6);p.hitSet=new Set();artHit(p,{x:p.cx-58,y:p.cy-52,w:116,h:86},32*p.dmgMul(),{brk:1});
+   G.proj=G.proj.filter(q=>q.friendly||Math.hypot(q.x-p.cx,q.y-p.cy)>72);artRing(p.cx,p.cy-4,64,'255,160,70',.4);Parts.burst(p.cx,p.cy,30,{c:['#ff8a2a','#ffd080','#fff0c0'],sp0:60,sp1:200,l0:.2,l1:.5})}}},
+ lance:{dur:.5,air:1,upd(p,t){if(p.artAt(.26)){SFX.thrust();SFX.fire();fproj({x:p.cx+p.face*10-12,y:p.cy-9,w:24,h:4,vx:p.face*440,vy:0,dmg:42*p.dmgMul(),life:1.1,kind:'lance',pierce:true})}}},
+ pyre:{dur:.52,air:1,upd(p,t){if(p.artAt(.1)){p.vy=-330;p.onGround=false;SFX.fire();G.addShake(3)}
+  if(t>.1&&t<.42){artHit(p,{x:p.cx-34,y:p.by-66,w:68,h:74},35*p.dmgMul(),{});for(let i=0;i<2;i++)Parts.add(p.cx+rand(-10,10),p.by+rand(-6,10),{c:pick(['#ff6a1a','#ffb040','#fff0c0']),vy:-rand(80,200),vx:rand(-20,20),life:.4,s:2})}}},
+ ward:{dur:.4,air:1,upd(p,t){if(p.artAt(.18)){p.wardT=4;SFX.clank();artRing(p.cx,p.cy-2,26,'200,220,255',.4)}}},
+ blades:{dur:.45,air:1,upd(p,t){if(p.artAt(.2)){SFX.magic();const tg=artTarget(p,280);
+  for(let i=0;i<4;i++){const sx=tg.x+(i-1.5)*16,sy=artSky(sx,tg.y,5),a=Math.atan2(tg.y-sy,tg.x-sx);fproj({x:sx-4,y:sy-4,w:8,h:8,vx:Math.cos(a)*460,vy:Math.sin(a)*460,dmg:11*p.dmgMul(),life:.5,kind:'pblade',wait:.08+i*.12})}}}},
+ rally:{dur:.6,upd(p,t){if(p.artAt(.3)){p.rallyT=8;SFX.horn();artRing(p.cx,p.cy-4,40,'255,200,110',.5);Parts.burst(p.cx,p.cy,20,{c:['#ffd080','#ff8a2a'],sp0:30,sp1:120,g:-60,l0:.3,l1:.7})}}},
+ meteor:{dur:.6,upd(p,t){if(p.artAt(.3)){SFX.rise();const tg=artTarget(p,320),cx=tg.found?tg.x:p.cx+p.face*70;
+  for(let i=0;i<4;i++){const x=cx+(i-1.5)*10,sy=artSky(x,p.by-8,10);fproj({x:x-6,y:sy-6,w:12,h:12,vx:-p.face*15,vy:260,g:520,dmg:22*p.dmgMul(),life:3,kind:'meteor',wait:i*.14})}}}},
+ inferno:{dur:2,start(p){p.tick=0},upd(p,t,dt){p.vx=0;if(p.artAt(.25))SFX.fire();
+  if(t>.25){p.tick-=dt;if(p.tick<=0){p.tick=.1;p.hitSet=new Set();artHit(p,{x:p.face>0?p.cx:p.cx-96,y:p.cy-24,w:96,h:30},10*p.dmgMul(),{noStagger:1,tick:1})}
+   for(let i=0;i<3;i++)Parts.add(p.cx+p.face*(10+Math.random()*86),p.cy-8+rand(-7,7),{c:pick(['#ff6a1a','#ffb040','#fff0c0']),vx:p.face*rand(60,170),vy:rand(-40,10),life:.35,s:2})}}}
+};
+
+// ---- the hero's side of it: cooldowns, casting, timed effects ----
+Object.assign(Player.prototype,{
+ artAt(time){if(this.t>=time&&!this.artFlags[time]){this.artFlags[time]=1;return true}return false},
+ artTick(dt){const cd=this.artCD||(this.artCD={});for(const k in cd)if(cd[k]>0)cd[k]-=dt;
+  if(this.wardT>0)this.wardT-=dt;if(this.rallyT>0){this.rallyT-=dt;if(Math.random()<dt*14)Parts.add(this.cx+rand(-6,6),this.by-rand(0,20),{c:pick(['#ff8a2a','#ffd080']),vy:-rand(20,50),life:.5,s:1.5})}
+  if(this.kindleT>0&&!this.dead){this.kindleT-=dt;this.hp=Math.min(this.maxHp(),this.hp+this.maxHp()*.09*dt);if(Math.random()<dt*20)Parts.add(this.cx+rand(-7,7),this.by-rand(0,18),{c:pick(['#ffd8a0','#fff0c0']),vy:-rand(20,50),life:.6,s:1.5})}},
+ tryArt(){const I=Input,s=G.save,slot=I.artSlot!=null?I.artSlot:I.held.up?1:I.held.down?2:0;I.artSlot=null;const id=(s.artSlots||[])[slot];
+  if(!id){SFX.no();G.ftxt.push({x:this.cx,y:this.y-6,text:Object.keys(s.arts||{}).length?'NO ART IN THAT SLOT':'LEARN ARTS WITH TALENT POINTS',t:0,c:'#a89880'});return}
+  const A=ART_BY[id],D=ART_DO[id];if((this.artCD[id]||0)>0){SFX.no();G.artWarn={slot,t:.4};return}
+  if(!D.air&&!this.onGround){SFX.no();return}
+  this.state='art';this.t=0;this.art=id;this.artFlags={};this.hitSet=new Set();this.artInv=!!D.inv;this.artCD[id]=A.cd;D.start&&D.start(this)},
+ artUpd(dt){const D=ART_DO[this.art];D.upd(this,this.t,dt);if(this.t>=D.dur){D.end&&D.end(this);this.state='normal';this.artInv=false;this.noGrav=false}}});
+
+// ---- how the hero stands while casting ----
+function artPose(P,p){const t=p.t,id=p.art;
+ if(id==='wave'){if(t<.16){P.armF=[3.2,.4];P.wa=-2.4;P.lean=-.1}else{P.armF=[1,.2];P.wa=1.3;P.lean=.35;P.bob=1.5;P.legF=[.6,.8]}}
+ else if(id==='step'){P.lean=.55;P.legF=[.9,1.2];P.legB=[-.8,.4];P.armF=[.6,.3];P.wa=.9;P.armB=[-1.2,.3]}
+ else if(id==='shot'){P.armB=[1.6,0];P.armF=[.3,.5];P.wa=1.1;P.lean=.15}
+ else if(id==='kindle'){P.armF=[1.9,1.7];P.armB=[2.4,1.1];P.wa=1.3;P.headTilt=.25;P.lean=.05}
+ else if(id==='burst'){if(t<.24){P.bob=3;P.legF=[1.2,2];P.legB=[-.4,1.2];P.armF=[2.2,2.4];P.armB=[2,2.4];P.wa=1.6;P.lean=.3}else{P.armF=[2.5,.2];P.armB=[2.6,.2];P.wa=-1.9;P.bob=-1;P.lean=-.08}}
+ else if(id==='lance'){if(t<.26){P.armB=[-2.5,.3];P.lean=-.15;P.armF=[.3,.6];P.wa=1.2}else{P.armB=[1.5,0];P.lean=.35;P.legF=[.7,.6];P.armF=[.2,.5];P.wa=1.3}}
+ else if(id==='pyre'){if(t<.1){P.bob=3;P.legF=[1.1,1.8];P.armF=[1,.6];P.wa=.6}else{P.armF=[3,.2];P.wa=-1.6;P.legF=[.9,1.6];P.legB=[-.1,.9];P.lean=-.05}}
+ else if(id==='ward'){P.armF=[1.3,.3];P.wa=-.4;P.shieldFront=true;P.lean=-.05;P.legF=[.4,.3];P.legB=[-.5,.3]}
+ else if(id==='blades'){P.armB=[2.9,.2];P.headTilt=-.3;P.armF=[.5,.6];P.wa=1.1}
+ else if(id==='rally'){P.armF=[2.9,.1];P.wa=-1.57;P.bob=-1;P.headTilt=-.2}
+ else if(id==='meteor'){P.armF=[3,.3];P.armB=[2.8,.3];P.wa=-1.4;P.headTilt=-.35;P.lean=-.06}
+ else if(id==='inferno'){P.armB=[1.57,0];P.armF=[.8,.8];P.wa=1;P.lean=.22;P.legF=[.55,.35];P.legB=[-.55,.3];P.bob=1+Math.sin(t*40)*.3}}
+// which hand glows while casting (the back hand is the shield hand, the front one holds the weapon)
+const ART_HAND={shot:'back',lance:'back',blades:'back',inferno:'back',kindle:'front',burst:'both',meteor:'both',rally:'front'};
+
+// ---- effects ----
+function drawArtProj(q,x,y,t){const k=q.kind;
+ if(k==='cinder'){ctx.save();ctx.translate(x+3,y+3);ctx.globalCompositeOperation='lighter';const a=Math.atan2(q.vy,q.vx);for(let i=1;i<4;i++)circ(-Math.cos(a)*i*3,-Math.sin(a)*i*3,2.6-i*.5,`rgba(255,${140-i*20},40,${.5-i*.1})`);circ(0,0,3.2,'#ff8a2a');circ(0,0,1.6,'#fff0c0');ctx.restore();return true}
+ if(k==='lance'){ctx.save();ctx.translate(x+q.w/2,y+2);ctx.scale(q.vx>0?1:-1,1);ctx.globalCompositeOperation='lighter';R(-16,-2,28,4,'rgba(255,120,40,.35)');R(-14,-1,26,2,'#ffb040');R(-12,-.5,22,1,'#fff0c0');poly([12,-3,18,0,12,3],'#fff0c0');
+  for(let i=0;i<3;i++)R(-18-i*5,-1+Math.sin(t*30+i)*1.5,4,1.5,'rgba(255,140,60,.5)');ctx.restore();return true}
+ if(k==='pblade'){ctx.save();ctx.translate(x+4,y+4);ctx.rotate(Math.atan2(q.vy,q.vx));ctx.globalCompositeOperation='lighter';ctx.globalAlpha=q.wait>0?.5+.4*Math.sin((q.t||0)*30):1;
+  poly([-8,-1.6,8,-1.2,12,0,8,1.2,-8,1.6],'rgba(255,190,120,.9)');R(-8,-.4,18,.8,'#fff4e0');R(-10,-3,2,6,'rgba(255,150,70,.9)');ctx.restore();return true}
+ if(k==='meteor'){if(q.wait>0)return true;ctx.save();ctx.translate(x+6,y+6);ctx.globalCompositeOperation='lighter';const a=Math.atan2(q.vy,q.vx);for(let i=1;i<6;i++)circ(-Math.cos(a)*i*4,-Math.sin(a)*i*4,5-i*.7,`rgba(255,${150-i*15},40,${.45-i*.07})`);ctx.globalCompositeOperation='source-over';
+  ctx.rotate((q.t||0)*8);blob([-6,-2,-3,-6,4,-5,6,0,3,6,-4,5],'#3a2a24');ctx.globalCompositeOperation='lighter';circ(0,0,3,'#ff8a2a');ctx.restore();return true}
+ return false}
+function drawArtRings(){if(!G.artRings||!G.artRings.length)return;ctx.save();ctx.globalCompositeOperation='lighter';
+ for(const r of G.artRings){const k=(G.time-r.t0)/r.dur;if(k>1)continue;ctx.strokeStyle=`rgba(${r.rgb},${(1-k)*.85})`;ctx.lineWidth=3-k*2;ctx.beginPath();ctx.arc(r.x,r.y,4+r.max*Math.sqrt(k),0,7);ctx.stroke()}
+ ctx.restore();G.artRings=G.artRings.filter(r=>G.time-r.t0<r.dur)}
+// drawn over the hero: the ward of ash, and the casting hand's glow
+function drawArtFx(p){const t=G.time;ctx.save();ctx.globalCompositeOperation='lighter';
+ if(p.wardT>0){const a=Math.min(1,p.wardT)*(.35+Math.sin(t*6)*.1);ctx.strokeStyle=`rgba(210,225,255,${a})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(p.cx,p.cy-2,13,17,0,0,7);ctx.stroke();ctx.fillStyle=`rgba(180,200,240,${a*.25})`;ctx.fill()}
+ if(p.state==='art'){const h=ART_HAND[p.art];if(h){const g=(hx)=>{circ(hx,p.cy-6,4+Math.sin(t*30),'rgba(255,150,60,.35)');circ(hx,p.cy-6,2,'#ffd080')};if(h!=='front')g(p.cx+p.face*(p.art==='blades'||p.art==='meteor'?-2:9));if(h!=='back')g(p.cx+p.face*5)}}
+ ctx.restore()}
+// a small icon for each art, drawn centred at the origin about 14 units across (HUD slots, the Arts tab, touch buttons)
+function artIcon(id,on){const c=on?'#ffb060':'#6a5f58',h=on?'#fff0c0':'#8a7f76';ctx.fillStyle=c;ctx.strokeStyle=c;ctx.lineWidth=1.6;
+ const L=(pts)=>{ctx.beginPath();ctx.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)ctx.lineTo(pts[i],pts[i+1]);ctx.stroke()};
+ if(id==='wave'){L([-7,4,-4,0,-1,4,2,0,5,4,7,1]);R(-7,5,14,1.6,h)}
+ else if(id==='step'){L([-6,-5,-1,0,-6,5]);L([0,-5,5,0,0,5])}
+ else if(id==='shot'){for(const a of[-.4,0,.4]){circ(Math.cos(a)*6,Math.sin(a)*6,1.8,c)}circ(-5,0,2,h)}
+ else if(id==='kindle'){blob([0,6,-5,1,-4,-3,-1,-2,0,-6,2,-2,5,-3,5,1],c);circ(0,1,1.6,h)}
+ else if(id==='burst'){for(let i=0;i<8;i++){const a=i*Math.PI/4;L([Math.cos(a)*2.5,Math.sin(a)*2.5,Math.cos(a)*7,Math.sin(a)*7])}circ(0,0,2.2,h)}
+ else if(id==='lance'){L([-7,4,6,-4]);poly([6,-4,3,-4.6,5,-1.4],h)}
+ else if(id==='pyre'){blob([0,-7,4,0,3,6,-3,6,-4,0],c);blob([0,-3,2,2,0,5,-2,2],h)}
+ else if(id==='ward'){ctx.beginPath();ctx.arc(0,0,6,0,7);ctx.stroke();R(-1,-4,2,8,h);R(-4,-1,8,2,h)}
+ else if(id==='blades'){for(const dx of[-4,0,4])L([dx,-7,dx,5]);R(-5.5,-2,11,1.4,h)}
+ else if(id==='rally'){blob([-3,6,-4,-1,-1,-4,0,-7,1,-4,4,-1,3,6],c);R(-1,-2,2,6,h)}
+ else if(id==='meteor'){L([-6,-6,0,0]);L([-3,-7,2,-2]);circ(3,3,3.4,c);circ(3,3,1.5,h)}
+ else if(id==='inferno'){blob([-6,3,-2,-6,0,-1,2,-7,4,-1,6,3,0,6],c);blob([-2,3,0,-2,2,3],h)}}
 // ================= BOSSES =================
 // New Game+: each cycle adds this much boss HP (and ENEMY_NG for foes; NG_DMG to the damage you take)
 const BOSS_NG=.5,ENEMY_NG=.4,NG_DMG=.3;
@@ -4414,12 +4523,12 @@ const EXTRA_LORE={loft:[['loft_roll',6]],crypt:[['crypt_offering',9],['crypt_epi
  tower:[['tower_portrait',16]],belfry:[['belfry_bell',6]],well:[['well_toy',12]],kennels:[['kennel_collar',46]],pit:[['pit_bones',8]],fields1:[['fields_scarecrow',33],['fields_cart',52]],
  fields2:[['fields_pen',8],['loyalist_oath',22]],brann:[['brann_bell',6]],millroad:[['road_vanguard',7],['warden_mask',27],['road_sign',46]],mill:[['mill_loft',6],['mill_contract',28]],sallow:[['sallow_lullaby',6]],roadsend:[['road_boat',10]]};
 // Ember Sigils: each grants one talent point. [id, column, stand row] in that room.
-const EXTRA_ITEMS={well:[['sigil_well',14,2],['ore_well',6,5,'ore']],tower:[['sigil_tower',4,12],['ore_tower',10,3,'ore']],fields2:[['sigil_rise',14,25]],millroad:[['sigil_road',37,8]],
+const EXTRA_ITEMS={village:[['gsig_village',54,0,'sigil3']],kennels:[['gsig_kennels',30,12,'sigil3']],strand:[['gsig_strand',30,15,'sigil3']],nave:[['gsig_nave',25,15,'sigil3']],gallery:[['gsig_gallery',34,9,'sigil3']],camp:[['sigil_camp',45,7,'sigil']],flagship:[['sigil_flag',21,9,'sigil']],saltgate:[['sigil_salt',30,8,'sigil']],reliquary:[['sigil_reliq',28,14,'sigil']],bailey:[['sigil_bailey',50,6,'sigil']],well:[['sigil_well',14,2],['ore_well',6,5,'ore']],tower:[['sigil_tower',4,12],['ore_tower',10,3,'ore']],fields2:[['sigil_rise',14,25]],millroad:[['sigil_road',37,8]],
  chapel:[['sigil_chapel',30,8]],undercroft:[['sigil_under',27,7]],bridge:[['sigil_bridge',10,19]],
  fleet:[['sigil_fleet',11,2],['ore_fleet',29,5,'ore']],drowned:[['sigil_drowned',44,11]],stair:[['sigil_stair',2,16]],
- highpass:[['sigil_pass',20,1]],whitewood:[['sigil_wood',25,4],['ore_wood',47,12,'ore']],cellars:[['sigil_cellar',3,14]],belltower:[['sigil_bell',6,15]],frozenstair:[['ore_frozen',44,10,'ore']],cloister:[['ore_cloister',31,6,'ore']],
+ highpass:[['sigil_pass',20,1]],whitewood:[['gsig_wood',34,14,'sigil3'],['sigil_wood',25,4],['ore_wood',47,12,'ore']],cellars:[['sigil_cellar',3,14]],belltower:[['sigil_bell',6,15]],frozenstair:[['gsig_frozen',23,12,'sigil3'],['ore_frozen',44,10,'ore']],cloister:[['sigil_cloister',25,10,'sigil'],['ore_cloister',31,6,'ore']],
  // Cinder Ore: three hidden in each chapter (and one from every boss), enough to fully reinforce about one weapon
- catacombs:[['ore_cata',39,6,'ore']],belfry:[],docks:[['ore_docks',12,4,'ore']],harbour:[['ore_harbour',9,8,'ore']]};
+ catacombs:[['sigil_cata',34,11,'sigil'],['ore_cata',39,6,'ore']],belfry:[],docks:[['gsig_docks',32,15,'sigil3'],['ore_docks',12,4,'ore']],harbour:[['ore_harbour',9,8,'ore']]};
 const NPCNAME={agna:'Sister Agna',captain:'Captain Garran',halvard:'Brother Halvard',maren:'Maren',tobin:'Tobin',dace:'Sergeant Dace',pell:'Pell the Peddler',wynn:'Corporal Wynn',brann:'Brann',ossian:'Ser Ossian',gnasher:''};
 // Each stage: [first conversation, repeat 1, repeat 2, ...]. Repeats cycle.
 const NPCTALK={
@@ -4917,11 +5026,32 @@ const ACH=[
  {id:'FLASK_MAX',name:'Ten Draughts',desc:'Carry ten Ember Draughts.',cat:'explore'},
  {id:'LEVEL_20',name:'Kindled',desc:'Reach level 20.',cat:'explore'},
  {id:'TALENT_CAP',name:'Mastery',desc:'Learn a capstone talent.',cat:'explore'},
+ {id:'ARTS_ALL',name:'Every Ember Art',desc:'Learn all twelve Ember Arts.',cat:'explore'},
  {id:'PARRY_50',name:'Steady Hand',desc:'Parry 50 attacks.',cat:'combat'},
  {id:'FLAWLESS',name:'Untouched',desc:'Defeat a guardian without being hit.',cat:'combat'},
  {id:'NO_DRAUGHT',name:'Ember Enough',desc:'Finish the last fight without drinking an Ember Draught.',cat:'combat'},
  {id:'DEATHS_50',name:'Again',desc:'Fall fifty times. The ash remembers the way back.',cat:'combat'},
  {id:'NGPLUS',name:'From the Ash',desc:'Begin New Game+.',cat:'combat'}];
+
+// ================= EMBER ARTS =================
+// Active skills bought with talent points (the Arts tab of the field menu). Three can be equipped at once:
+// the Art button alone, Up + Art, and Down + Art. Cooldowns follow one rule: about a second for every 6 points of
+// damage, never under 4 s; arts that heal, shield, empower or move you are set by what they do. Damage is before
+// your own damage bonuses, which apply to arts as to your weapon.
+const ARTS=[
+ {id:'wave',name:'Flame Wave',short:'WAVE',cost:1,cd:4,dmg:22,desc:'Strike the ground and send a wave of fire rolling ahead. It passes through every foe it meets.'},
+ {id:'step',name:'Ember Step',short:'STEP',cost:1,cd:4,desc:'Flash forward in a burst of embers, untouchable for a moment. Works in the air.'},
+ {id:'shot',name:'Cinder Shot',short:'SHOT',cost:1,cd:5,dmg:30,desc:'Flick three burning cinders ahead of you in a fan.'},
+ {id:'kindle',name:'Kindle',short:'KINDLE',cost:1,cd:30,desc:'Warm yourself at your own flame: heal 18% of your health over two seconds, and keep fighting while it works.'},
+ {id:'burst',name:'Cinder Burst',short:'BURST',cost:2,cd:10,dmg:32,desc:'Flame bursts out all around you, throwing foes back and burning arrows and spells out of the air.'},
+ {id:'lance',name:'Ember Lance',short:'LANCE',cost:2,cd:7,dmg:42,desc:'Hurl a spear of fire that flies far and pierces every foe in its path.'},
+ {id:'pyre',name:'Rising Pyre',short:'PYRE',cost:2,cd:6,dmg:35,desc:'Leap upward inside a column of fire that burns everything close to you.'},
+ {id:'ward',name:'Ward of Ash',short:'WARD',cost:2,cd:24,desc:'Wrap yourself in ash for four seconds: you take half damage, and no blow can stagger you.'},
+ {id:'blades',name:'Phantom Blades',short:'BLADES',cost:2,cd:9,dmg:44,desc:'Four blades of old fire fall on the nearest foe, one after another.'},
+ {id:'rally',name:'Rally Flame',short:'RALLY',cost:3,cd:32,desc:'For eight seconds you deal 30% more damage and your stamina returns faster.'},
+ {id:'meteor',name:'Meteor Fall',short:'METEOR',cost:3,cd:15,dmg:88,desc:'Call four burning stones down on the foes ahead of you.'},
+ {id:'inferno',name:'Inferno',short:'INFERNO',cost:3,cd:26,dmg:175,desc:'Pour out a torrent of flame for two seconds. You cannot move while it burns.'}];
+const ART_BY=Object.fromEntries(ARTS.map(a=>[a.id,a]));
 // ================= LIFE: critters and reactive grass =================
 function floorSpots(r){if(r.floors)return r.floors;const out=[];for(let y=2;y<r.h;y++)for(let x=1;x<r.w-1;x++){if(r.t[y][x]==='#'&&r.t[y-1][x]==='.'&&r.t[y-2][x]==='.')out.push([(r.ox+x)*TILE,(r.oy+y)*TILE])}r.floors=out;return out}
 function spawnCritters(r){const A=r.area,F=floorSpots(r),C=[];const b=roomBounds(r),rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -4971,6 +5101,7 @@ function touchButtons(){const s=G.save||{},B=[],k=touchScale(),b=(a,dx,dy,r,l)=>
  b('block',215,185,30,'BLOCK');b('skill',42,210,26,'SKILL');b('heal',290,190,28,'HEAL');
  if(s.hasBow)b('bow',200,270,22,'BOW');if(s.hasGrapple)b('grapple',130,290,22,'HOOK');
  const ctxL=G.boss&&G.boss.lowerOK?'LOWER':G.near?(G.near.kind==='shrine'?'REST':G.near.kind==='npc'?'TALK':'READ'):null;if(ctxL)b('interact',50,300,28,ctxL);
+ (s.artSlots||[]).forEach((id,i)=>{if(id&&ART_BY[id])B.push({a:'art',slot:i,art:id,x:TPAD.x+[-58,0,58][i]*k,y:UH-[262,286,262][i]*k,r:22*k,l:ART_BY[id].short})});   /* the three Ember Arts, above the d-pad */
  B.push({a:'map',x:UW-120,y:34,r:22,l:'MAP'},{a:'pause',x:UW-50,y:34,r:22,l:'II'});return B}
 const TPAD={get x(){return 40+100*touchScale()},get r(){return 78*touchScale()},get y(){return UH-150*touchScale()}};
 function touchMenuMode(){return G.state!=='play'||!!G.ui||!!G.cine||!G.player||G.player.dead}
@@ -4984,7 +5115,7 @@ function touchStart(e){e.preventDefault();Snd.init();TOUCH.on=true;const pad=Inp
    if(x<70&&y<70&&G.ui){Input.taps.Escape=true;continue}   // the Back button
    Input.mouse.click=true;continue}
   let hitB=null;for(const b of touchButtons())if(Math.hypot(x-b.x,y-b.y)<b.r*1.2){hitB=b;break}
-  if(hitB){TOUCH.act[t.identifier]={a:hitB.a,x,y};Input.touchTap[hitB.a]=true}
+  if(hitB){TOUCH.act[t.identifier]={a:hitB.a,x,y};Input.touchTap[hitB.a]=true;if(hitB.a==='art')Input.artSlot=hitB.slot}
   else if(x<UW*.42&&y>UH*.3)TOUCH.act[t.identifier]={pad:true,x,y}}
  touchApply()}
 function touchMove(e){e.preventDefault();for(const t of e.changedTouches){const c=TOUCH.act[t.identifier];const[x,y]=toUI(t);if(c){c.x=x;c.y=y}
@@ -5009,13 +5140,14 @@ ctx.save();uiT();
   ctx.beginPath();const cx=px+dx*TPAD.r*.68,cy=py+dy*TPAD.r*.68;ctx.moveTo(cx+dx*10,cy+dy*10);ctx.lineTo(cx-dy*10-dx*4,cy+dx*10-dy*4);ctx.lineTo(cx+dy*10-dx*4,cy-dx*10-dy*4);ctx.fill()}
  if(pc){const dx=pc.x-px,dy=pc.y-py,d=Math.hypot(dx,dy),m=Math.min(1,46/(d||1));ring(px+dx*m,py+dy*m,22,true)}
  const B=touchButtons();for(const b of B)ring(b.x,b.y,b.r,!!Input.touch[b.a]);ctx.restore();
- for(const b of B)txt(b.l,b.x,b.y,{align:'center',base:'middle',size:b.r>36?18:b.r>24?15:12,c:Input.touch[b.a]?'#fff4e0':'#e8dcc8',w:b.r>36?700:400})}
+ for(const b of B){if(b.art){const p=G.player,cd=p&&p.artCD?Math.max(0,p.artCD[b.art]||0):0;if(cd>0){ctx.save();uiT();ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.arc(b.x,b.y,b.r,-Math.PI/2,-Math.PI/2+cd/ART_BY[b.art].cd*Math.PI*2);ctx.fill();ctx.restore()}}
+  txt(b.l,b.x,b.y,{align:'center',base:'middle',size:b.r>36?18:b.r>24?15:b.art?10:12,c:Input.touch[b.a]?'#fff4e0':'#e8dcc8',w:b.r>36?700:400})}}
 // how {action} prompts look with touch: the d-pad, or the button's own label
-function touchGlyphW(a,H){if(['left','right','up','down'].includes(a))return H;const b=touchButtons().find(x=>x.a===a);return Math.max(H,textW(b?b.l:a.toUpperCase(),12)+12)}
+function touchGlyphW(a,H){if(['left','right','up','down'].includes(a))return H;const b=a==='art'?null:touchButtons().find(x=>x.a===a);return Math.max(H,textW(b?b.l:a==='art'?'ART':a.toUpperCase(),12)+12)}
 function touchGlyph(a,x,cy,H){ctx.save();uiT();
  if(['left','right','up','down'].includes(a)){ctx.fillStyle='#1a1418';ctx.fillRect(x+H*.35,cy-H*.45,H*.3,H*.9);ctx.fillRect(x+H*.05,cy-H*.15,H*.9,H*.3);ctx.fillStyle='#e8dcc8';
   if(a==='left')ctx.fillRect(x+H*.05,cy-H*.15,H*.3,H*.3);if(a==='right')ctx.fillRect(x+H*.65,cy-H*.15,H*.3,H*.3);if(a==='up')ctx.fillRect(x+H*.35,cy-H*.45,H*.3,H*.3);if(a==='down')ctx.fillRect(x+H*.35,cy+H*.15,H*.3,H*.3);ctx.restore();return H}
- const b=touchButtons().find(q=>q.a===a),l=b?b.l:({interact:'TALK',grapple:'HOOK',bow:'BOW'}[a]||a.toUpperCase()),w=Math.max(H,textW(l,12)+12);
+ const b=a==='art'?null:touchButtons().find(q=>q.a===a),l=b?b.l:({interact:'TALK',grapple:'HOOK',bow:'BOW',art:'ART'}[a]||a.toUpperCase()),w=Math.max(H,textW(l,12)+12);
  ctx.fillStyle='#0a0608';ctx.beginPath();ctx.roundRect(x,cy-H/2,w,H,H/2);ctx.fill();ctx.fillStyle='#d8ccb8';ctx.beginPath();ctx.roundRect(x+2,cy-H/2+2,w-4,H-4,H/2-2);ctx.fill();ctx.restore();
  txt(l,x+w/2,cy,{align:'center',base:'middle',size:12,c:'#120a0e',sh:false});return w}
 // ================= GAME =================
@@ -5026,7 +5158,7 @@ const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[]
 G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
 G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
 function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,oathEmber:false,hasDJ:false,hasDash:false,hasGrapple:false,hasDive:false,hasClimb:false,hasShield:false,ore:0,wlv:{},flaskPow:0,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
- weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0,ng:0,cleared:0,endings:{}}}
+ weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0,ng:0,cleared:0,endings:{},arts:{},artSlots:[null,null,null]}}
 function readMeta(){try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(e){return{}}}
 function writeMeta(m){try{localStorage.setItem(META_KEY,JSON.stringify(m))}catch(e){}}
 function loadSlot(i){try{const s=localStorage.getItem(SLOT_KEY(i));if(!s)return null;return Object.assign(newSave(),JSON.parse(s))}catch(e){return null}}
@@ -5074,7 +5206,7 @@ function camUpdate(dt,snap){const p=G.player,r=G.room;const rx=r.ox*TILE,ry=r.oy
  if(snap){G.cam.x=tx;G.cam.y=ty;G.cam._x=tx;G.cam._y=ty}else{G.cam.x+=(tx-G.cam.x)*(1-Math.exp(-dt*9));G.cam.y+=(ty-G.cam.y)*(1-Math.exp(-dt*(p.vy>250?12:7)))}}
 
 G.dealHit=(t,dmg,dir,o,sx)=>{o=o||{};if(T('c5')&&t.burn>0)dmg*=1.15;const res=t.hurt(dmg,dir,o);if(T('c5')&&o.heavy&&res!=='kill'&&res!=='block'&&res!=='none'){t.burn=3;t.bt=.5}if(res==='block'){SFX.clang();G.hitstop=.04;return}if(res==='none')return;
- const p=G.player;p.soul=Math.min(100,p.soul+(o.proj?3:(o.brk?11:7))*(T('c1')?1.4:1));SFX.hit();if(o.heavy)SFX.heavy();G.hitstop=Math.max(G.hitstop,o.heavy?.1:o.brk?.08:.05);G.addShake(o.heavy?5:o.brk?4:2);
+ const p=G.player;p.soul=Math.min(100,p.soul+(o.art?2:o.proj?3:(o.brk?11:7))*(T('c1')?1.4:1));SFX.hit();if(o.heavy)SFX.heavy();if(!o.tick){G.hitstop=Math.max(G.hitstop,o.heavy?.1:o.brk?.08:.05);G.addShake(o.heavy?5:o.brk?4:2)}   /* rapid ticks (Inferno) do not stop time */
  if(!o.proj&&T('c2')&&Math.random()<.2&&res!=='kill'){t.burn=3;t.bt=.5}
  G.fx.push({x:t.cx-dir*Math.min(10,t.w*.35),y:t.cy-3,t:0,big:!!(o.heavy||o.brk),dir});if(o.heavy&&t.maxHp>=500&&SET.flash)G.white=Math.max(G.white,.22);
  Parts.burst(t.cx,t.cy,9,{c:['#fff0c0','#ffb060','#7a0e18'],sp0:40,sp1:150,l0:.1,l1:.3,g:200});Parts.burst(t.cx,t.cy-2,5,{c:'#ffffff',sp0:120,sp1:260,l0:.05,l1:.12,s:1.5,keep:1});
@@ -5139,6 +5271,7 @@ function touchObj(o){const s=G.save;
   G.ftxt.push({x:o.x,y:o.y-20,text:'RECLAIMED',t:0,c:'#ffd080'});saveGame()}
  else if(o.kind==='item'){o.gone=true;s.items[o.id]=true;SFX.pickup();
   if(o.type==='fragment'){const more=addFlask(s);openUI(Popup({name:'Ember Fragment',desc:'A sliver of old fire, warm as a heartbeat.',gain:more?'+1 Ember Draught (healing charge)':'Your Ember Draughts heal 8% more'}))}
+  else if(o.type==='sigil3'){s.tp+=3;openUI(Popup({name:'Greater Ember Sigil',desc:'A great rune of old fire, burned deep into the stone where only someone who came back for it would look.',gain:'+3 Talent points'}))}
   else if(o.type==='sigil'){s.tp++;openUI(Popup({name:'Ember Sigil',desc:'A rune of old fire, burned into stone. Touching it, you remember a way of fighting you never learned.',gain:'+1 Talent point'}))}
   else if(o.type==='ore'){s.ore=(s.ore||0)+1;openUI(Popup({name:'Cinder Ore',desc:'A lump of dark ore, still warm, as if it had been near the Prince\'s fire.',gain:'+1 Cinder Ore. Reinforce a weapon with it at a shrine.'}))}
   else if(o.type==='ashes'){G.addShards(o.n||200,o.x,o.y-10);openUI(Popup({name:'Pouch of Ash',desc:o.desc||'A soldier\'s savings, kept for after the war.',gain:`+${o.n||200} Ash Shards`}))}
@@ -5200,7 +5333,7 @@ function afterEnding(kind){const s=G.save;s.shrine={room:'castlegate'};s.killed=
  G.tip={text:'The March is still yours to walk. New Game+ starts from the title screen: keep your level, talents and weapons, and every guardian waits again, stronger.',t:0}}
 // New Game+: keep what you grew into, lose what you found. Guardians and foes are tougher each time (BOSS_NG / ENEMY_NG).
 function newGamePlus(i){const o=loadSlot(i),s=newSave();
- for(const k of['level','vit','end','might','bonusHp','bonusSt','bonusDmg','wlv','ore','tp','talents','weapons','weapon','maxFlasks','flaskPow','bought','hasBow','shards','lore','seen','endings','cleared','time','deaths'])if(o[k]!==undefined)s[k]=JSON.parse(JSON.stringify(o[k]));
+ for(const k of['level','vit','end','might','bonusHp','bonusSt','bonusDmg','wlv','ore','tp','talents','arts','artSlots','weapons','weapon','maxFlasks','flaskPow','bought','hasBow','shards','lore','seen','endings','cleared','time','deaths'])if(o[k]!==undefined)s[k]=JSON.parse(JSON.stringify(o[k]));
  s.ng=(o.ng||0)+1;s.flasks=s.maxFlasks;
  G.slot=i;G.save=s;saveGame();Input.flush();startPlay('crypt',ROOMS.crypt.start.x,ROOMS.crypt.start.y);G.banner={text:'New Game+'+(s.ng>1?s.ng:''),t:0}}
 
@@ -5237,7 +5370,7 @@ function Menu(title,items,o={}){return{sel:0,t:0,update(dt){this.t+=dt;const its
 // Level costs climb steeply (about 2,600 Ash to reach 10, 9,400 to 20, 22,000 to 30), so later levels are earned
 function lvCost(){const L=G.save.level;return Math.round(60+30*L+1.6*L*L)}
 function ShrineMenu(){const s=G.save;return Menu('Ember Shrine',()=>[{label:'Level Up',act:()=>openUI(LevelMenu())},{label:'Reinforce Weapons',right:s.ore?`${s.ore} ore`:'',act:()=>openUI(ForgeMenu())},{label:'Talents',right:s.tp?`${s.tp} point${s.tp>1?'s':''}`:'',act:()=>openUI(TalentUI(()=>openUI(ShrineMenu())))},
- {label:'Reset Talents',right:Object.keys(s.talents).length?'Free':'',dis:!Object.keys(s.talents).length,act:()=>{const n=talentSpent();s.tp+=n;s.talents={};const p=G.player;p.hp=Math.min(p.hp,p.maxHp());saveGame();SFX.shrine();
+ {label:'Reset Talents and Arts',right:Object.keys(s.talents).length||Object.keys(s.arts||{}).length?'Free':'',dis:!Object.keys(s.talents).length&&!Object.keys(s.arts||{}).length,act:()=>{const n=talentSpent()+artSpent();s.tp+=n;s.talents={};s.arts={};s.artSlots=[null,null,null];const p=G.player;p.hp=Math.min(p.hp,p.maxHp());saveGame();SFX.shrine();
   openUI(Popup({name:'Talents Reset',desc:'The shrine-fire takes back what it taught you, and waits to teach it again.',gain:`${n} talent point${n===1?'':'s'} returned`},()=>openUI(ShrineMenu())))}},{label:'Leave',act:()=>closeUI()}],{header:()=>'Health restored. Draughts refilled. The dead stir again.',w:560})}
 // Reinforce a weapon with Cinder Ore: level n costs n ore and 150*n Ash; each level is +6% damage with that weapon.
 function ForgeMenu(){const s=G.save;return Menu('Reinforce',()=>s.weapons.map(w=>{const n=wlv(s,w),max=n>=WLV_MAX,ore=n+1,ash=150*(n+1),no=s.ore<ore||s.shards<ash;
@@ -5288,7 +5421,7 @@ function MapUI(){const s=G.save;return{update(){if(Input.pressed.map||Input.back
   txt('◆ Shrine    ☠ Guardian    ✕ Fallen    ◆ Your lost shards',UW/2,510,{align:'center',c:'#8a7a6a'})}}}
 
 // ---------- Field menu: Map, Talents and Journal in one screen. Q/E or the shoulder buttons switch sections. ----------
-const FIELD_TABS=[['Inventory',()=>InventoryUI()],['Map',()=>MapUI()],['Talents',()=>TalentUI(null,true)],['Journal',()=>JournalUI(null)],['Achievements',()=>AchUI(null)]];
+const FIELD_TABS=[['Inventory',()=>InventoryUI()],['Map',()=>MapUI()],['Talents',()=>TalentUI(null,true)],['Arts',()=>ArtsUI()],['Journal',()=>JournalUI(null)],['Achievements',()=>AchUI(null)]];
 // ---------- Inventory: equip weapons, and see every tool, ember, keepsake and supply you carry ----------
 function invEntries(){const s=G.save,L=[];for(const cat of INV_ORDER)for(const a of ARMS){if(INV_CAT[a.id]!==cat||!a.have(s))continue;const W=WEAPONS[a.id];
   let sub='',body=fmtBinds(a.desc);if(W){const n=wlv(s,a.id);sub=(s.weapon===a.id?'Equipped':'Confirm to equip')+(n?`  ·  Reinforced +${n}`:'');body+=`\n\nDamage x${(1+WLV_DMG*n).toFixed(2)} from reinforcement.`}
@@ -5309,6 +5442,36 @@ function InventoryUI(){const s=G.save;return{sel:0,update(){const L=invEntries()
   const e=L[this.sel];if(!e)return;const bx=x+lw+70,bw=w-lw-110;uiRect(bx-24,104,1,390,'rgba(200,150,100,.25)');
   txt(e.name,bx,136,{size:24,c:'#ffcf8a',w:700});if(e.sub)txt(e.sub,bx,162,{c:e.on?'#e8a860':'#8a7a6a'});let yy=196;for(const l of wrapText(e.body,bw,16)){if(yy>490)break;txt(l,bx,yy,{c:'#e0d4c4'});yy+=22}
   txt(Input.usedPad?'A equip   B back':'Enter equip   Esc back',x+w-40,500,{align:'right',c:'#6a5a4a'})}}}
+// ---------- Ember Arts (a field-menu tab) ----------
+function artSpent(){const s=G.save;return Object.keys(s.arts||{}).reduce((n,id)=>n+(ART_BY[id]?ART_BY[id].cost:0),0)}
+const ART_SLOT_NAMES=['Art button','Up + Art','Down + Art'];
+function ArtsUI(){const s=G.save;s.arts=s.arts||{};s.artSlots=s.artSlots||[null,null,null];
+ const equip=a=>openUI(Menu(a.name,()=>[0,1,2].map(i=>({label:`Slot ${i+1}: ${ART_SLOT_NAMES[i]}`,right:s.artSlots[i]?ART_BY[s.artSlots[i]].name:'empty',
+   act:()=>{const j=s.artSlots.indexOf(a.id);if(j>=0)s.artSlots[j]=null;s.artSlots[i]=a.id;saveGame();SFX.ok();openUI(FieldMenu())}})).concat([
+   {label:'Unequip',dis:!s.artSlots.includes(a.id),act:()=>{const j=s.artSlots.indexOf(a.id);if(j>=0)s.artSlots[j]=null;saveGame();openUI(FieldMenu())}},{label:'Back',act:()=>openUI(FieldMenu())}]),{w:600,onBack:()=>openUI(FieldMenu())}));
+ return{sel:0,
+ update(){const M=Input.menu,n=ARTS.length,h=hover();if(M.left){this.sel=(this.sel+n-1)%n;SFX.menu()}if(M.right){this.sel=(this.sel+1)%n;SFX.menu()}
+  if(M.up){this.sel=(this.sel+n-3)%n;SFX.menu()}if(M.down){this.sel=(this.sel+3)%n;SFX.menu()}
+  if(h&&typeof h==='object'&&h.art!=null&&Input.mouse.moved)this.sel=h.art;
+  if(M.ok||(Input.mouse.click&&h&&h.art===this.sel)){const a=ARTS[this.sel];
+   if(!s.arts[a.id]){if(s.tp>=a.cost){s.tp-=a.cost;s.arts[a.id]=true;const free=s.artSlots.indexOf(null);if(free>=0)s.artSlots[free]=a.id;SFX.ok();saveGame()}else SFX.no()}else equip(a)}
+  else if(Input.back())closeUI()},
+ draw(){const w=Math.min(1000,UW-30),x=UW/2-w/2,cw=Math.min(150,(w*.56-60)/3),ch=80,gx=x+30,gy=104;
+  txt(`Talent points: ${s.tp}`,gx,94,{c:'#9ab4e0'});
+  ARTS.forEach((a,i)=>{const cx=gx+(i%3)*(cw+8),cy=gy+Math.floor(i/3)*(ch+8),own=!!s.arts[a.id],sel=i===this.sel,sl=s.artSlots.indexOf(a.id);hit(cx,cy,cw,ch,{art:i});
+   uiRect(cx,cy,cw,ch,own?'rgba(232,168,96,.18)':sel?'rgba(255,255,255,.07)':'rgba(255,255,255,.03)');if(sel){ctx.save();uiT();ctx.strokeStyle='#ffcf8a';ctx.lineWidth=2;ctx.strokeRect(cx,cy,cw,ch);ctx.restore()}
+   ctx.save();uiT();ctx.translate(cx+cw/2,cy+26);ctx.scale(1.7,1.7);artIcon(a.id,own||s.tp>=a.cost);ctx.restore();
+   txt(a.name,cx+cw/2,cy+58,{align:'center',size:cw<130?13:16,c:own?'#ffe0b0':s.tp>=a.cost?'#eadfcf':'#6a5f58'});
+   if(sl>=0)txt(['A','↑','↓'][sl],cx+cw-12,cy+18,{align:'center',c:'#ffcf8a'});else if(!own)txt('◆'.repeat(a.cost),cx+8,cy+18,{c:s.tp>=a.cost?'#9ab4e0':'#4a4450'})});
+  const a=ARTS[this.sel],own=!!s.arts[a.id],bx=gx+3*(cw+8)+24,bw=x+w-30-bx,sl=s.artSlots.indexOf(a.id);uiRect(bx-14,96,1,390,'rgba(200,150,100,.25)');
+  ctx.save();uiT();ctx.translate(bx+22,140);ctx.scale(2.6,2.6);artIcon(a.id,true);ctx.restore();txt(a.name,bx+54,148,{size:24,c:'#ffcf8a',w:700});
+  txt(`${a.cd}s cooldown`+(a.dmg?`  ·  ${a.dmg} damage`:'')+`  ·  ${a.cost} pt`,bx,184,{c:'#a89880'});
+  let y=214;for(const l of wrapText(a.desc,bw,16)){txt(l,bx,y,{c:'#e0d4c4'});y+=22}y+=12;
+  for(const l of wrapText(own?(sl>=0?`Learned. Equipped: ${ART_SLOT_NAMES[sl]}. Confirm to move it.`:'Learned. Confirm to equip it.'):s.tp>=a.cost?`Confirm to learn (${a.cost} point${a.cost>1?'s':''}).`:`Needs ${a.cost} point${a.cost>1?'s':''}. Ember Sigils hidden in the world grant them.`,bw,16)){if(y>380)break;txt(l,bx,y,{c:own?'#9ad08a':'#8a7a6a'});y+=22}
+  // the three slots and how to cast each
+  for(let i=0;i<3;i++){const id=s.artSlots[i],yy=400+i*30;richTxt(['{art}','{up} + {art}','{down} + {art}'][i],bx,yy,{c:'#a89880'});txt(id?ART_BY[id].name:'empty',bx+150,yy,{c:id?'#eadfcf':'#5a504a'})}
+  txt('Arts reset for free with talents at any shrine.',x+44,500,{c:'#6a5a4a'})}}}
+
 // ---------- Achievements ----------
 // Earned once per player, across save slots: kept in localStorage, listed in the field menu and on the title screen,
 // and passed to Steam by the desktop shell when the game runs on Steam (desktop/main.js). Most are checked from the
@@ -5318,9 +5481,9 @@ const ACH_MERCY=['brann','sallow','ossian','gnasher','captain','morrow','matron'
 const ACH_TEST={STORY_NAME:s=>!!s.flags.revealed,END_ASH:s=>!!s.endings.ash,END_FALL:s=>!!s.endings.fall,END_TYRANT:s=>!!s.endings.tyrant,
  END_ALL:s=>['ash','fall','tyrant'].every(k=>s.endings[k]),MERCY_FIRST:s=>ACH_MERCY.some(b=>s.mercy[b]==='spare'),
  MERCY_ALL:s=>ACH_MERCY.every(b=>s.mercy[b]==='spare'),TAKE_ALL:s=>ACH_MERCY.every(b=>s.mercy[b]==='take'),
- SIGILS_ALL:s=>ROOM_LIST.every(r=>r.itemList.every(it=>it.type!=='sigil'||s.items[it.id])),LORE_ALL:s=>ROOM_LIST.every(r=>r.loreList.every(l=>s.lore[l.id])),
+ SIGILS_ALL:s=>ROOM_LIST.every(r=>r.itemList.every(it=>(it.type!=='sigil'&&it.type!=='sigil3')||s.items[it.id])),LORE_ALL:s=>ROOM_LIST.every(r=>r.loreList.every(l=>s.lore[l.id])),
  WEAPONS_ALL:s=>['sword','greatsword','spear'].every(w=>s.weapons.includes(w)),ORE_MAX:s=>Object.values(s.wlv||{}).some(v=>v>=WLV_MAX),
- FLASK_MAX:s=>s.maxFlasks>=10,LEVEL_20:s=>s.level>=20,TALENT_CAP:s=>['o5','c5','h5'].some(k=>s.talents[k]),
+ FLASK_MAX:s=>s.maxFlasks>=10,ARTS_ALL:s=>ARTS.every(a=>s.arts&&s.arts[a.id]),LEVEL_20:s=>s.level>=20,TALENT_CAP:s=>['o5','c5','h5'].some(k=>s.talents[k]),
  PARRY_50:()=>Ach.stats.parries>=50,DEATHS_50:s=>s.deaths>=50,NGPLUS:s=>s.ng>=1};
 for(const a of ACH)if(a.b)ACH_TEST[a.id]=s=>!!s.bosses[a.b];
 const ACH_COL={boss:'#d8584a',story:'#ffcf8a',mercy:'#8ab8e8',explore:'#9ad08a',combat:'#d8d0c0'};
@@ -5603,7 +5766,7 @@ function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+
  if(G.shake>0)G.shake=Math.max(0,G.shake-rdt*22);
  if(s.tp>0&&!s.flags.tpTip){s.flags.tpTip=1;showTip('talent')}
  for(const k of['banner','card','tip','shardPop'])if(G[k]){G[k].t+=rdt;if(G[k].t>(k==='tip'?7:k==='card'?3.6:k==='shardPop'?2:3.2))G[k]=null}
- if(G.weaponPop>0)G.weaponPop-=rdt;if(G.soulWarn>0)G.soulWarn-=rdt}
+ if(G.weaponPop>0)G.weaponPop-=rdt;if(G.soulWarn>0)G.soulWarn-=rdt;if(G.artWarn&&G.artWarn.t>0)G.artWarn.t-=rdt}
 
 function tutFloor(r,col){r.tf=r.tf||{};if(r.tf[col]==null){let y=r.h-2;for(;y>=1;y--)if(r.t[y][col]==='.'&&r.t[y-1][col]==='.'&&'#-'.includes(r.t[y+1][col]))break;r.tf[col]=(r.oy+y+1)*TILE}return r.tf[col]}
 // ---------- Draw ----------
@@ -5645,7 +5808,7 @@ function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  for(const o of G.objs){if(o.kind==='shrine'){drawShrine(o,t,G.save.shrine.room===r.id);lights.push({x:o.x,y:o.y-26,r:110,c:'rgba(255,150,70,.35)'})}
   else if(o.kind==='npc'){if(o.boss){if(!o.actor)o.boss.face=p.cx<o.x?-1:1;o.boss.anim=t;o.boss.draw(t)}else drawNPC(o,t);if(o.id==='halvard'||o.id.startsWith('agna'))lights.push({x:o.x+6,y:o.y-12,r:50,c:'rgba(255,190,100,.2)'})}
   else if(o.kind==='lore'){drawLore(o,t);lights.push({x:o.x,y:o.y-24,r:30,i:.6})}
-  else if(o.kind==='item'){drawOrb(o.x,o.y,t,o.type==='bow'?'#e8dcb0':o.type==='ashes'?'#d8c8a0':o.type==='sigil'?'#cfe0ff':o.type==='ore'?'#c8a0a0':'#ff9a4a',o.type==='ashes'?'#8a7a60':o.type==='sigil'?'#5a7ad0':o.type==='ore'?'#7a2a2a':'#ff6a1a');lights.push({x:o.x,y:o.y-10,r:50,c:'rgba(255,150,70,.3)'})}
+  else if(o.kind==='item'){const g3=o.type==='sigil3';drawOrb(o.x,o.y,t,o.type==='bow'?'#e8dcb0':o.type==='ashes'?'#d8c8a0':g3?'#fff0c0':o.type==='sigil'?'#cfe0ff':o.type==='ore'?'#c8a0a0':'#ff9a4a',o.type==='ashes'?'#8a7a60':g3?'#d8a040':o.type==='sigil'?'#5a7ad0':o.type==='ore'?'#7a2a2a':'#ff6a1a',g3?6:4);lights.push({x:o.x,y:o.y-10,r:g3?70:50,c:g3?'rgba(255,210,120,.4)':'rgba(255,150,70,.3)'})}
   else if(o.kind==='echo'){drawOrb(o.x,o.y,t,'#ffd080','#c86a2a',3);lights.push({x:o.x,y:o.y-10,r:40,c:'rgba(255,200,120,.25)'})}}
  drawCritters(t,lights);drawTufts(r,t,cx);
  for(const e of G.enemies)drawEnemy(e);
@@ -5687,6 +5850,12 @@ function drawHUD(){const s=G.save,p=G.player,t=G.time;
   if(s.lockedHeal){txt('+1',72,by+44,{c:'#c86a5a'})}
   slot(88,by,'skill',()=>{const W=s.weapon;ctx.save();ctx.scale(2,2);weaponShape(W,-.8,W==='spear'?12:W==='greatsword'?11:9);ctx.restore()},`${cost}`,p.soul<cost);
   if(s.hasBow)slot(156,by,'bow',()=>{ctx.save();ctx.scale(2,2);weaponShape('bow',0,0);ctx.restore()});
+  // the three Ember Art slots: the Art button, Up + Art, Down + Art, each with its cooldown sweeping round
+  {const ax0=s.hasBow?224:156;(s.artSlots||[]).forEach((id,i)=>{if(!id||!ART_BY[id])return;const x=ax0+i*40,y=by+6,cd=Math.max(0,(p.artCD&&p.artCD[id])||0),A=ART_BY[id];
+   uiRect(x-2,y-2,38,38,'#0a0608');uiRect(x,y,34,34,'#4a3a2c');uiRect(x+2,y+2,30,30,'#1e1418');ctx.save();uiT();ctx.translate(x+17,y+17);ctx.scale(1.3,1.3);artIcon(id,cd<=0);ctx.restore();
+   if(cd>0){ctx.save();uiT();ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.moveTo(x+17,y+17);ctx.arc(x+17,y+17,17,-Math.PI/2,-Math.PI/2+cd/A.cd*Math.PI*2);ctx.fill();ctx.restore();txt(String(Math.ceil(cd)),x+17,y+22,{align:'center',size:14,c:'#fff0d8'})}
+   if(G.artWarn&&G.artWarn.slot===i&&G.artWarn.t>0)uiRect(x,y+32,34,2,'#ff6a5a');
+   if(i===0){const gw=glyphW('art',16);drawGlyph('art',x+34-gw,y-8,16)}else txt(i===1?'↑':'↓',x+31,y+11,{align:'right',size:14,c:'#cfc2b0'})})}
   if(G.weaponPop>0){const a=Math.min(1,G.weaponPop*2,(1.6-G.weaponPop)*6),nx=s.hasBow?214:146;txt(WEAPONS[s.weapon].name,nx+(1-a)*-8,by+30,{size:18,c:'#ffcf8a',a})}
   const sy=TOUCH.on?92:UH-38;ctx.save();uiT();ctx.translate(UW-150,sy);ctx.fillStyle='#ffd080';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,0);ctx.lineTo(0,10);ctx.lineTo(-7,0);ctx.fill();ctx.fillStyle='#fff0c0';ctx.fillRect(-2,-5,3,4);ctx.restore();
   txt(`${s.shards}`,UW-132,sy+12,{size:24,c:'#ffe0b0'});if(G.shardPop)txt(`+${G.shardPop.n}`,UW-24,sy-22,{align:'right',c:'#ffb45e',a:Math.max(0,1-G.shardPop.t/2)})}

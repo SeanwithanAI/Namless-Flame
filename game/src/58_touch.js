@@ -12,6 +12,7 @@ function touchButtons(){const s=G.save||{},B=[],k=touchScale(),b=(a,dx,dy,r,l)=>
  b('block',215,185,30,'BLOCK');b('skill',42,210,26,'SKILL');b('heal',290,190,28,'HEAL');
  if(s.hasBow)b('bow',200,270,22,'BOW');if(s.hasGrapple)b('grapple',130,290,22,'HOOK');
  const ctxL=G.boss&&G.boss.lowerOK?'LOWER':G.near?(G.near.kind==='shrine'?'REST':G.near.kind==='npc'?'TALK':'READ'):null;if(ctxL)b('interact',50,300,28,ctxL);
+ (s.artSlots||[]).forEach((id,i)=>{if(id&&ART_BY[id])B.push({a:'art',slot:i,art:id,x:TPAD.x+[-58,0,58][i]*k,y:UH-[262,286,262][i]*k,r:22*k,l:ART_BY[id].short})});   /* the three Ember Arts, above the d-pad */
  B.push({a:'map',x:UW-120,y:34,r:22,l:'MAP'},{a:'pause',x:UW-50,y:34,r:22,l:'II'});return B}
 const TPAD={get x(){return 40+100*touchScale()},get r(){return 78*touchScale()},get y(){return UH-150*touchScale()}};
 function touchMenuMode(){return G.state!=='play'||!!G.ui||!!G.cine||!G.player||G.player.dead}
@@ -25,7 +26,7 @@ function touchStart(e){e.preventDefault();Snd.init();TOUCH.on=true;const pad=Inp
    if(x<70&&y<70&&G.ui){Input.taps.Escape=true;continue}   // the Back button
    Input.mouse.click=true;continue}
   let hitB=null;for(const b of touchButtons())if(Math.hypot(x-b.x,y-b.y)<b.r*1.2){hitB=b;break}
-  if(hitB){TOUCH.act[t.identifier]={a:hitB.a,x,y};Input.touchTap[hitB.a]=true}
+  if(hitB){TOUCH.act[t.identifier]={a:hitB.a,x,y};Input.touchTap[hitB.a]=true;if(hitB.a==='art')Input.artSlot=hitB.slot}
   else if(x<UW*.42&&y>UH*.3)TOUCH.act[t.identifier]={pad:true,x,y}}
  touchApply()}
 function touchMove(e){e.preventDefault();for(const t of e.changedTouches){const c=TOUCH.act[t.identifier];const[x,y]=toUI(t);if(c){c.x=x;c.y=y}
@@ -50,12 +51,13 @@ ctx.save();uiT();
   ctx.beginPath();const cx=px+dx*TPAD.r*.68,cy=py+dy*TPAD.r*.68;ctx.moveTo(cx+dx*10,cy+dy*10);ctx.lineTo(cx-dy*10-dx*4,cy+dx*10-dy*4);ctx.lineTo(cx+dy*10-dx*4,cy-dx*10-dy*4);ctx.fill()}
  if(pc){const dx=pc.x-px,dy=pc.y-py,d=Math.hypot(dx,dy),m=Math.min(1,46/(d||1));ring(px+dx*m,py+dy*m,22,true)}
  const B=touchButtons();for(const b of B)ring(b.x,b.y,b.r,!!Input.touch[b.a]);ctx.restore();
- for(const b of B)txt(b.l,b.x,b.y,{align:'center',base:'middle',size:b.r>36?18:b.r>24?15:12,c:Input.touch[b.a]?'#fff4e0':'#e8dcc8',w:b.r>36?700:400})}
+ for(const b of B){if(b.art){const p=G.player,cd=p&&p.artCD?Math.max(0,p.artCD[b.art]||0):0;if(cd>0){ctx.save();uiT();ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.arc(b.x,b.y,b.r,-Math.PI/2,-Math.PI/2+cd/ART_BY[b.art].cd*Math.PI*2);ctx.fill();ctx.restore()}}
+  txt(b.l,b.x,b.y,{align:'center',base:'middle',size:b.r>36?18:b.r>24?15:b.art?10:12,c:Input.touch[b.a]?'#fff4e0':'#e8dcc8',w:b.r>36?700:400})}}
 // how {action} prompts look with touch: the d-pad, or the button's own label
-function touchGlyphW(a,H){if(['left','right','up','down'].includes(a))return H;const b=touchButtons().find(x=>x.a===a);return Math.max(H,textW(b?b.l:a.toUpperCase(),12)+12)}
+function touchGlyphW(a,H){if(['left','right','up','down'].includes(a))return H;const b=a==='art'?null:touchButtons().find(x=>x.a===a);return Math.max(H,textW(b?b.l:a==='art'?'ART':a.toUpperCase(),12)+12)}
 function touchGlyph(a,x,cy,H){ctx.save();uiT();
  if(['left','right','up','down'].includes(a)){ctx.fillStyle='#1a1418';ctx.fillRect(x+H*.35,cy-H*.45,H*.3,H*.9);ctx.fillRect(x+H*.05,cy-H*.15,H*.9,H*.3);ctx.fillStyle='#e8dcc8';
   if(a==='left')ctx.fillRect(x+H*.05,cy-H*.15,H*.3,H*.3);if(a==='right')ctx.fillRect(x+H*.65,cy-H*.15,H*.3,H*.3);if(a==='up')ctx.fillRect(x+H*.35,cy-H*.45,H*.3,H*.3);if(a==='down')ctx.fillRect(x+H*.35,cy+H*.15,H*.3,H*.3);ctx.restore();return H}
- const b=touchButtons().find(q=>q.a===a),l=b?b.l:({interact:'TALK',grapple:'HOOK',bow:'BOW'}[a]||a.toUpperCase()),w=Math.max(H,textW(l,12)+12);
+ const b=a==='art'?null:touchButtons().find(q=>q.a===a),l=b?b.l:({interact:'TALK',grapple:'HOOK',bow:'BOW',art:'ART'}[a]||a.toUpperCase()),w=Math.max(H,textW(l,12)+12);
  ctx.fillStyle='#0a0608';ctx.beginPath();ctx.roundRect(x,cy-H/2,w,H,H/2);ctx.fill();ctx.fillStyle='#d8ccb8';ctx.beginPath();ctx.roundRect(x+2,cy-H/2+2,w-4,H-4,H/2-2);ctx.fill();ctx.restore();
  txt(l,x+w/2,cy,{align:'center',base:'middle',size:12,c:'#120a0e',sh:false});return w}

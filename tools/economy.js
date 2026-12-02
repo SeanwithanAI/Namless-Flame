@@ -39,7 +39,7 @@ function spend() {
 const rows = [], expect = {};
 for (const id of ROUTE) {
   const r = ROOMS[id]; for (const sp of r.spawns) st.ash += Math.round(EDEF[sp.type].shards * 1.5);
-  for (const it of r.itemList) { if (it.type === 'sigil') st.tp++; if (it.type === 'fragment') addF(); if (it.type === 'ore') st.ore++; if (it.type === 'ashes') st.ash += it.n || 200 }
+  for (const it of r.itemList) { if (it.type === 'sigil') st.tp++; if (it.type === 'sigil3') st.tp += 3; if (it.type === 'fragment') addF(); if (it.type === 'ore') st.ore++; if (it.type === 'ashes') st.ash += it.n || 200 }
   spend();   // rest at the shrine before the boss
   if (r.boss && BOSSDEF[r.boss]) {
     const b = r.boss, hp = 100 + soft(st.vit, 12, 8, 4) + st.bonusHp, dmg = (1 + soft(st.might, .08, .05, .02) + st.bonusDmg) * (st.bought.whet ? 1.12 : 1) * (st.bought.whet2 ? 1.08 : 1) * (1 + WLV * st.wl);

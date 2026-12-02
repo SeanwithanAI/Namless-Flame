@@ -40,7 +40,7 @@ const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'steam', 'achi
       END_FALL: [many(lore('tomb'), ember(10, -14)), 34], END_TYRANT: [boss('shadow', o => { o.phase = 2; o.state = 'guard' }), 44], END_ALL: [sun(), 40],
       MERCY_FIRST: [npc('kneel_b'), 34], MERCY_ALL: [many(npc('kneel_a', -18), npc('kneel_b', 0), npc('kneel_c', 18)), 56], TAKE_ALL: [many(ember(22, -14), player(p => { p.state = 'heal' })), 46],
       SIGILS_ALL: [rune(), 34], LORE_ALL: [lore('cata_ledger'), 22], WEAPONS_ALL: [weapons(), 40], ORE_MAX: [many(ember(12, -12), () => { const c = ctx(); c.save(); c.translate(-4, -4); X.weaponShape('sword', -.8, 16); c.restore() }, label('+6', 0)), 40],
-      FLASK_MAX: [many(flask(true), label('10', 1)), 30], LEVEL_20: [many(ember(16, -14), label('20', -6)), 40], TALENT_CAP: [many(rune(), label('V', -7, 11)), 34],
+      FLASK_MAX: [many(flask(true), label('10', 1)), 30], LEVEL_20: [many(ember(16, -14), label('20', -6)), 40], TALENT_CAP: [many(rune(), label('V', -7, 11)), 34], ARTS_ALL: [many(ember(20, -14), rune(), label('XII', -6, 9)), 40],
       PARRY_50: [player(p => { p.state = 'block'; p.parryFx = .18; p.face = 1 }), 36], FLAWLESS: [player(p => { p.state = 'attack'; p.atk = { w: .06, a: .1, r: .2, arc: 'big1', heavy: true }; p.t = .14; p.face = 1 }), 40],
       NO_DRAUGHT: [flask(false), 30], DEATHS_50: [many(lore('tomb'), label('50', -11)), 34], NGPLUS: [many(lore('tomb'), ember(9, -16), label('NG+', -24, 9)), 40]
     };

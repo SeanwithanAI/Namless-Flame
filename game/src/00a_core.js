@@ -19,16 +19,17 @@ const DESKTOP=typeof window.desktop==='object'&&window.desktop;
 const SET_KEY='namelessflame_settings_v1';
 // Keyboard and mouse (v0.6): everything sits under the left hand around WASD, the right hand stays on the mouse.
 // The second key of each action is a keyboard-only alternative for the right hand (J K L U H I O).
-const DEF_KEYS={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],jump:['Space','KeyZ'],attack:['Mouse0','KeyJ'],heavy:['Mouse2','KeyH'],
+const DEF_KEYS={art:['KeyX','Semicolon'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],jump:['Space','KeyZ'],attack:['Mouse0','KeyJ'],heavy:['Mouse2','KeyH'],
  block:['KeyQ','KeyU'],dodge:['ShiftLeft','KeyK'],skill:['KeyE','KeyL'],bow:['KeyC','KeyI'],heal:['KeyR','KeyO'],grapple:['KeyG','Mouse1'],interact:['KeyF','KeyN'],map:['Tab','KeyM'],pause:['Escape','KeyP']};
 // The defaults before v0.6. A saved binding that still equals its old default moves to the new layout; changed ones are kept.
 const OLD_KEYS={attack:['KeyJ','Mouse0'],heavy:['KeyH','KeyC'],block:['KeyU','Mouse2'],dodge:['KeyK','ShiftLeft'],skill:['KeyL','KeyV'],bow:['KeyI','KeyB'],heal:['KeyF','KeyR'],swap:['KeyQ','Tab'],grapple:['KeyG','KeyO'],interact:['KeyE',''],map:['KeyM','']};
-const DEF_PAD={jump:0,dodge:1,attack:2,heavy:3,heal:4,bow:5,block:6,skill:7,map:8,pause:9,interact:12,grapple:10};
+const DEF_PAD={jump:0,dodge:1,attack:2,heavy:3,heal:4,art:5,block:6,skill:7,map:8,pause:9,interact:12,grapple:10,bow:11};
 function defSettings(){return{mode:'windowed',win:'1600x900',aspect:'auto',zoom:'close',dmgNums:true,scaling:'smooth',rscale:'auto',fps:'vsync',bright:0,light:'full',parts:'high',shake:'full',flash:true,showFps:false,
  vol:{master:8,music:6,sfx:8},bgMute:true,textSpeed:'normal',tips:true,dmgTaken:100,foeSpeed:100,parryWide:false,keepAsh:false,keyLayout:2,keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)}}
 let SET=defSettings();
 try{const o=JSON.parse(localStorage.getItem(SET_KEY)||localStorage.getItem('cinderwake_settings_v1')||'null');if(o){const D=defSettings();SET=Object.assign(defSettings(),o);SET.vol=Object.assign(D.vol,o.vol||{});SET.keys=Object.assign(D.keys,o.keys||{});SET.pad=Object.assign(D.pad,o.pad||{}); // fresh defaults, so actions added later get their bindings
  if(!o.keyLayout){for(const a in OLD_KEYS)if(JSON.stringify((o.keys||{})[a])===JSON.stringify(OLD_KEYS[a]))SET.keys[a]=DEF_KEYS[a].slice()}SET.keyLayout=2;
+ if(o.pad&&o.pad.art===undefined&&SET.pad.bow===5)SET.pad.bow=11;   /* v0.9 put Ember Arts on RB; the bow moved to R3 */
  if(o.pad&&o.pad.heavy===undefined){if(SET.pad.swap===3)SET.pad.swap=11;if(Object.entries(SET.pad).some(([a,i])=>a!=='heavy'&&i===3))SET.pad.heavy=-1}}}catch(e){} // v0.5 added Heavy attack on Y; swap moved to R3
 function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(SET))}catch(e){}}
 
@@ -58,11 +59,11 @@ function toggleFullscreen(){SET.mode=SET.mode==='fullscreen'?'windowed':'fullscr
 document.addEventListener('fullscreenchange',()=>{if(!DESKTOP){SET.mode=document.fullscreenElement?'fullscreen':'windowed'}setTimeout(resize,60)});
 
 // ---------- Input ----------
-const ACTIONS=['left','right','up','down','jump','attack','heavy','block','dodge','skill','bow','heal','grapple','interact','map','pause'];  // weapons are equipped from the Inventory
-const ACTION_NAMES={left:'Move left',right:'Move right',up:'Up / Interact',down:'Down / Drop',jump:'Jump',attack:'Light attack',heavy:'Heavy attack',block:'Block / Parry',dodge:'Roll / Air dash',skill:'Weapon skill',bow:'Bow',heal:'Heal',swap:'Swap weapon',grapple:'Grapple',interact:'Interact',map:'Map & journal',pause:'Pause'};
+const ACTIONS=['left','right','up','down','jump','attack','heavy','block','dodge','skill','art','bow','heal','grapple','interact','map','pause'];  // weapons are equipped from the Inventory
+const ACTION_NAMES={left:'Move left',right:'Move right',up:'Up / Interact',down:'Down / Drop',jump:'Jump',attack:'Light attack',heavy:'Heavy attack',block:'Block / Parry',dodge:'Roll / Air dash',skill:'Weapon skill',art:'Ember Art (hold Up or Down for slots 2 and 3)',bow:'Bow',heal:'Heal',swap:'Swap weapon',grapple:'Grapple',interact:'Interact',map:'Map & journal',pause:'Pause'};
 const MENU_KEYS={up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],ok:['Enter','NumpadEnter','Space','KeyE','KeyJ'],back:['Escape','Backspace','KeyK']};
 const BUF_T=0.2; // how long a press is remembered (s)
-const Input={down:{},taps:{},pad:{},padRaw:[],padPrevRaw:[],touch:{},touchTap:{},held:{},prev:{},pressed:{},buf:{},usedPad:false,menu:{},mHeld:{},mT:{},
+const Input={artSlot:null,down:{},taps:{},pad:{},padRaw:[],padPrevRaw:[],touch:{},touchTap:{},held:{},prev:{},pressed:{},buf:{},usedPad:false,menu:{},mHeld:{},mT:{},
  mouse:{x:0,y:0,moved:false,click:false,rclick:false,wheel:0},capture:null,
  // frozen: true during hit-stop, so a press made on impact is still buffered when play resumes
  update(dt,frozen){this.poll();const K=SET.keys;

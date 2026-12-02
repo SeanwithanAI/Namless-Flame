@@ -386,6 +386,7 @@ function playerPose(p){const st=p.state==='spiked'?'hurt':p.state,t=p.anim,P={k:
  if(st==='attack'&&p.atk.heavy&&p.t<p.atk.w){P.lean-=.18;P.bob+=1.2}  // heavy wind-up: rear back further
  if(st==='plunge'||st==='plungeR'){P.armF=[.25,.05];P.wa=1.45;P.legF=st==='plunge'?[.9,1.6]:[.7,1.2];P.legB=st==='plunge'?[-.2,1.1]:[-.5,.6];P.lean=.1;P.bob=st==='plungeR'?2:0}
  if(st==='skill'){P.armF=[1.4,.3];P.wa=p.skillA??0;P.lean=.3}
+ if(st==='art')artPose(P,p);
  if(st==='kneel'){P.legF=[1.5,2.6];P.legB=[-.3,.1];P.bob=4.5;P.armB=[.7,1.3];P.armF=[.35,.5];P.wa=1.57;P.headTilt=.5;P.lean=.3}   // the sword planted point-down
  if(st==='heal'){P.legF=[1.3,2.2];P.legB=[-.3,.1];P.bob=4;P.armB=[2.6,1.2];P.armF=[1.9,1.7];P.wa=1.3;P.headTilt=.3;P.lean=.2}
  if(st==='hurt'){P.lean=-.35;P.armF=[-.6,.4];P.armB=[-1,.3];P.headTilt=-.3;P.legF=[.4,.3];P.legB=[-.2,.2]}
@@ -472,7 +473,7 @@ function drawPlayer(p){if(p.inv>0&&!p.dead&&p.state!=='roll'&&p.state!=='dash'&&
  if(p.state==='plunge'){ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(0,-40,0,0);g.addColorStop(0,'rgba(255,200,140,0)');g.addColorStop(1,'rgba(255,240,220,.7)');ctx.fillStyle=g;ctx.fillRect(4,-40,3,40);ctx.globalCompositeOperation='source-over'}
  if(p.state==='skill'&&p.skillFx)slashFx(p.skillFx,p.skillK||0,true);
  if(p.parryFx>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=p.parryFx/0.3;ctx.strokeStyle='#fff0c0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(6,-14,8+(0.3-p.parryFx)*60,-1.2,1.2);ctx.stroke();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
- ctx.restore()}
+ ctx.restore();if(!p.dead)drawArtFx(p)}
 
 // ---------- Enemies ----------
 // Quadruped (Cinder Hounds and Gnasher): deep chest, jointed hind legs, a snapping jaw and a mane of

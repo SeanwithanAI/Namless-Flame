@@ -18,7 +18,7 @@ Steam starts the game (Steam sets `SteamAppId`), or, for testing outside Steam, 
 App ID next to the executable or in `desktop/` (never ship that file). Achievements earned before Steam was available
 are sent the next time the game starts on Steam.
 
-## The list (38)
+## The list (39)
 | API name | Name | Description | Hidden | Icons |
 |---|---|---|---|---|
 | `BOSS_BRANN` | Shepherd No More | Defeat Brann, the Burned Shepherd. |  | `BOSS_BRANN.png` / `BOSS_BRANN_locked.png` |
@@ -54,6 +54,7 @@ are sent the next time the game starts on Steam.
 | `FLASK_MAX` | Ten Draughts | Carry ten Ember Draughts. |  | `FLASK_MAX.png` / `FLASK_MAX_locked.png` |
 | `LEVEL_20` | Kindled | Reach level 20. |  | `LEVEL_20.png` / `LEVEL_20_locked.png` |
 | `TALENT_CAP` | Mastery | Learn a capstone talent. |  | `TALENT_CAP.png` / `TALENT_CAP_locked.png` |
+| `ARTS_ALL` | Every Ember Art | Learn all twelve Ember Arts. |  | `ARTS_ALL.png` / `ARTS_ALL_locked.png` |
 | `PARRY_50` | Steady Hand | Parry 50 attacks. |  | `PARRY_50.png` / `PARRY_50_locked.png` |
 | `FLAWLESS` | Untouched | Defeat a guardian without being hit. |  | `FLAWLESS.png` / `FLAWLESS_locked.png` |
 | `NO_DRAUGHT` | Ember Enough | Finish the last fight without drinking an Ember Draught. |  | `NO_DRAUGHT.png` / `NO_DRAUGHT_locked.png` |
