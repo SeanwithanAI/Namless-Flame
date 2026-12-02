@@ -254,6 +254,8 @@ function playerPose(p){const st=p.state,t=p.anim,P={k:1,bob:0,lean:.06,legF:[.12
   else if(arc==='h2'||arc==='big2'){P.armF=[lerp(.4,3.1,e),.25];P.wa=lerp(1.5,-1.9,e);P.lean=lerp(.3,-.05,e)}
   else if(arc==='air'){P.armF=[1.6,.2];P.wa=-2.3+e*6.28;P.legF=[1,1.4];P.legB=[.2,1]}
   else{P.armF=[lerp(3.5,.9,e),lerp(.4,.2,e)];P.wa=lerp(-2.5,1.15,e);P.lean=lerp(-.12,.32,e);if(q===0){P.armF=[lerp(.9,3.5,pre),.4];P.wa=lerp(.8,-2.5,pre)}}}
+ if(st==='attack'&&p.atk.heavy&&p.t<p.atk.w){P.lean-=.18;P.bob+=1.2}  // heavy wind-up: rear back further
+ if(st==='plunge'||st==='plungeR'){P.armF=[.25,.05];P.wa=1.45;P.legF=st==='plunge'?[.9,1.6]:[.7,1.2];P.legB=st==='plunge'?[-.2,1.1]:[-.5,.6];P.lean=.1;P.bob=st==='plungeR'?2:0}
  if(st==='skill'){P.armF=[1.4,.3];P.wa=p.skillA??0;P.lean=.3}
  if(st==='heal'){P.legF=[1.3,2.2];P.legB=[-.3,.1];P.bob=4;P.armB=[2.6,1.2];P.armF=[1.9,1.7];P.wa=1.3;P.headTilt=.3;P.lean=.2}
  if(st==='hurt'){P.lean=-.35;P.armF=[-.6,.4];P.armB=[-1,.3];P.headTilt=-.3;P.legF=[.4,.3];P.legB=[-.2,.2]}
@@ -309,7 +311,9 @@ function drawPlayerBody(p){const C=PC;const P=playerPose(p);const W=G.save.weapo
  humanoid(Object.assign(P,{
   head:playerHead,
   backItem:hb=>{ctx.save();ctx.translate(hb[0]+(P.shieldFront?1.5:0),hb[1]-1);shieldShape(P.shieldFront,1);ctx.restore()},
-  frontItem:hf=>{ctx.save();ctx.translate(hf[0],hf[1]);if(p.state==='bow')weaponShape('bow',0,0);else weaponShape(W,P.wa,len);if(p.state==='heal'){ctx.globalCompositeOperation='lighter';circ(0,-2,2.5+Math.sin(G.time*20)*.5,'#ffb45e');circ(0,-2,1.2,'#fff0c0')}ctx.restore()}}),
+  frontItem:hf=>{ctx.save();ctx.translate(hf[0],hf[1]);if(p.state==='bow')weaponShape('bow',0,0);else weaponShape(W,P.wa,len);
+   if(p.state==='attack'&&p.atk.heavy&&p.t>p.atk.w-.12&&p.t<p.atk.w){const tx=Math.cos(P.wa)*len,ty=Math.sin(P.wa)*len,g=1-(p.atk.w-p.t)/.12;ctx.globalCompositeOperation='lighter';circ(tx,ty,2.6*g,'rgba(255,220,160,.5)');R(tx-4*g,ty-.3,8*g,.6,'#fff6e0');R(tx-.3,ty-4*g,.6,8*g,'#fff6e0');ctx.globalCompositeOperation='source-over'}
+   if(p.state==='heal'){ctx.globalCompositeOperation='lighter';circ(0,-2,2.5+Math.sin(G.time*20)*.5,'#ffb45e');circ(0,-2,1.2,'#fff0c0')}ctx.restore()}}),
   {limb:C.pants,limbDk:C.pantsDk,shin:C.boot,shinDk:shade(C.boot,-.2),body:C.tunic,bodyDk:C.tunicDk,bodyHi:C.tunicHi,belt:C.belt,buckle:C.ember,boot:'#1e1612',
    fore:C.wrap,foreDk:C.wrapDk,hand:C.skin,armUp:C.tunic,armUpDk:C.tunicDk,scarf:C.cape,scarfDk:C.capeDk});
  ctx.restore()}
@@ -318,7 +322,8 @@ function drawPlayer(p){if(p.inv>0&&!p.dead&&p.state!=='roll'&&p.state!=='dash'&&
  if(p.state!=='roll'&&!p.dead)sprite(p.cx,p.by,60,56,()=>{drawCapeWorld(p);drawHairWorld(p)},{ol:'#07050a'});
  sprite(p.cx,p.by,60,56,()=>drawPlayerBody(p),{flash:p.flash>0});
  ctx.save();ctx.translate(p.cx,p.by);ctx.scale(p.face,1);
- if(p.state==='attack'){const d=p.atk,k=(p.t-d.w)/(d.a+0.07);if(k>=0&&k<=1)slashFx(d.arc,k,G.save.weapon!=='sword')}
+ if(p.state==='attack'){const d=p.atk,k=(p.t-d.w)/(d.a+0.07);if(k>=0&&k<=1)slashFx(d.arc,k,G.save.weapon!=='sword'||d.heavy)}
+ if(p.state==='plunge'){ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(0,-40,0,0);g.addColorStop(0,'rgba(255,200,140,0)');g.addColorStop(1,'rgba(255,240,220,.7)');ctx.fillStyle=g;ctx.fillRect(4,-40,3,40);ctx.globalCompositeOperation='source-over'}
  if(p.state==='skill'&&p.skillFx)slashFx(p.skillFx,p.skillK||0,true);
  if(p.parryFx>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=p.parryFx/0.3;ctx.strokeStyle='#fff0c0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(6,-14,8+(0.3-p.parryFx)*60,-1.2,1.2);ctx.stroke();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
  ctx.restore()}

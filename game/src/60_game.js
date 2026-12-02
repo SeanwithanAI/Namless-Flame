@@ -47,7 +47,7 @@ function camUpdate(dt,snap){const p=G.player,r=G.room;const rx=r.ox*TILE,ry=r.oy
  if(snap){G.cam.x=tx;G.cam.y=ty;G.cam._x=tx;G.cam._y=ty}else{G.cam.x+=(tx-G.cam.x)*(1-Math.exp(-dt*9));G.cam.y+=(ty-G.cam.y)*(1-Math.exp(-dt*(p.vy>250?12:7)))}}
 
 G.dealHit=(t,dmg,dir,o,sx)=>{o=o||{};const res=t.hurt(dmg,dir,o);if(res==='block'){SFX.clang();G.hitstop=.04;return}if(res==='none')return;
- const p=G.player;p.soul=Math.min(100,p.soul+(o.proj?3:(o.brk?11:7))*(T('c1')?1.4:1));SFX.hit();G.hitstop=Math.max(G.hitstop,o.brk?.08:.05);G.addShake(o.brk?4:2);
+ const p=G.player;p.soul=Math.min(100,p.soul+(o.proj?3:(o.brk?11:7))*(T('c1')?1.4:1));SFX.hit();if(o.heavy)SFX.heavy();G.hitstop=Math.max(G.hitstop,o.heavy?.1:o.brk?.08:.05);G.addShake(o.heavy?5:o.brk?4:2);
  if(!o.proj&&T('c2')&&Math.random()<.2&&res!=='kill'){t.burn=3;t.bt=.5}
  Parts.burst(t.cx,t.cy,9,{c:['#fff0c0','#ffb060','#7a0e18'],sp0:40,sp1:150,l0:.1,l1:.3,g:200});Parts.burst(t.cx,t.cy-2,5,{c:'#ffffff',sp0:120,sp1:260,l0:.05,l1:.12,s:1.5,keep:1});
  if(SET.dmgNums)G.ftxt.push({x:t.cx+rand(-5,5),y:t.y-2,text:String(Math.round(dmg)),t:0,c:o.brk?'#ffd080':'#ffffff',dmg:1});

@@ -9,13 +9,16 @@ const ROLL_T=0.30,ROLL_V=250,ROLL_IF=0.23,ROLL_IF_H1=0.28, // roll length, speed
 const WEAPONS={
  sword:{name:'Rusted Longsword',skill:'Ember Rise',snd:'swing',
   combo:[{w:.05,a:.08,r:.17,d:16,st:11,hb:[0,-27,32,26],lg:95,arc:'h'},{w:.05,a:.08,r:.17,d:16,st:11,hb:[0,-27,32,26],lg:95,arc:'h2'},{w:.09,a:.1,r:.26,d:27,st:15,hb:[2,-21,36,14],lg:200,arc:'t'}],
-  air:{w:.04,a:.12,r:.12,d:16,st:9,hb:[-14,-35,42,40],lg:0,arc:'air'}},
+  air:{w:.04,a:.12,r:.12,d:16,st:9,hb:[-14,-35,42,40],lg:0,arc:'air'},
+  heavy:{w:.3,a:.1,r:.3,d:38,st:22,hb:[-2,-36,42,38],lg:150,arc:'big',brk:1,heavy:1},plunge:{d:30,st:16}},
  greatsword:{name:'Tollbreaker',skill:'Cinder Quake',snd:'heavy',
   combo:[{w:.22,a:.12,r:.32,d:46,st:23,hb:[-2,-40,46,42],lg:70,arc:'big',brk:1},{w:.2,a:.12,r:.38,d:56,st:25,hb:[-2,-40,48,42],lg:80,arc:'big2',brk:1}],
-  air:{w:.13,a:.15,r:.22,d:42,st:19,hb:[-14,-38,50,44],lg:0,arc:'air',brk:1}},
+  air:{w:.13,a:.15,r:.22,d:42,st:19,hb:[-14,-38,50,44],lg:0,arc:'air',brk:1},
+  heavy:{w:.48,a:.12,r:.42,d:88,st:34,hb:[-4,-44,56,46],lg:110,arc:'big',brk:1,heavy:1,quake:1},plunge:{d:52,st:22}},
  spear:{name:'Houndfang',skill:"Hound's Lunge",snd:'thrust',
   combo:[{w:.07,a:.08,r:.15,d:18,st:10,hb:[4,-20,50,10],lg:60,arc:'t'},{w:.07,a:.08,r:.15,d:19,st:10,hb:[4,-20,50,10],lg:60,arc:'t'},{w:.1,a:.12,r:.26,d:31,st:14,hb:[4,-22,58,14],lg:220,arc:'t'}],
-  air:{w:.05,a:.11,r:.13,d:20,st:9,hb:[2,-21,48,14],lg:0,arc:'t'}}
+  air:{w:.05,a:.11,r:.13,d:20,st:9,hb:[2,-21,48,14],lg:0,arc:'t'},
+  heavy:{w:.34,a:.12,r:.3,d:42,st:20,hb:[4,-23,68,16],lg:290,arc:'t',brk:1,heavy:1},plunge:{d:32,st:16}}
 };
 const T=id=>!!(G.save&&G.save.talents[id]);
 class Player{
@@ -46,7 +49,7 @@ class Player{
   else if(st==='block')this.blockUpd(dt,mx);
   else if(st==='attack')this.attackUpd(dt,mx);
   else if(st==='roll'){const k=this.t/ROLL_T;this.vx=this.face*ROLL_V*(1-k*k*.6);if(Math.random()<.5)Parts.add(this.cx-this.face*4,this.by,{c:'#6a5a4a',life:.3,vy:-12,vx:-this.face*30});
-   if(this.t>=ROLL_T){this.state='normal';this.vx=this.face*RUN*.7}else if(this.t>ROLL_ATK&&Input.buf.attack>0&&this.canAct()){I.take('attack');this.startAttack(false)}
+   if(this.t>=ROLL_T){this.state='normal';this.vx=this.face*RUN*.7}else if(this.t>ROLL_ATK&&Input.buf.attack>0&&this.canAct()){I.take('attack');this.startAttack(false)}else if(this.t>ROLL_ATK&&Input.buf.heavy>0&&this.canAct()){I.take('heavy');this.startHeavy()}
    else if(this.t>ROLL_ACT&&this.onGround){if(Input.buf.dodge>0&&this.canAct()){I.take('dodge');this.startRoll()}else if(Input.buf.block>0){I.take('block');this.toBlock()}else if(Input.buf.jump>0)this.state='normal'}}
   else if(st==='dash'){this.vx=this.face*430;this.vy=0;Parts.add(this.cx,this.cy+rand(-8,8),{c:pick(['#6a2a8a','#2a0e3a','#b070ff']),life:.3,s:2,vx:-this.face*30});
    if(this.t>=0.17){this.state='normal';this.vx=this.face*RUN}}
@@ -55,6 +58,10 @@ class Player{
    if(this.t>=0.7)this.state='normal';else if(this.healed&&this.t>=0.5)this.cancelInto()}
   else if(st==='hurt'){this.vx=approach(this.vx,0,320*dt);if(this.t>=this.hurtDur)this.state='normal';else if(this.hurtDur<0.5&&this.t>=HURT_ESC)this.cancelInto(true)}
   else if(st==='skill')this.skillUpd(dt);
+  else if(st==='plunge'){this.vx=approach(this.vx,0,900*dt);this.vy=Math.max(this.vy,420);const P=WEAPONS[s.weapon].plunge;this.doHits({},{x:this.cx-9,y:this.by-10,w:18,h:16},P.d*this.dmgMul());
+   if(this.onGround){this.state='plungeR';this.t=0;SFX.boom();G.addShake(5);this.doHits({brk:1,heavy:1},{x:this.cx-28,y:this.by-16,w:56,h:18},P.d*.9*this.dmgMul()); // the landing burst only hits foes the blade missed
+    Parts.burst(this.cx,this.by,22,{c:['#ffd080','#ff8a2a','#8a7a6a'],sp0:40,sp1:150,a0:Math.PI,a1:Math.PI*2,g:300,l0:.2,l1:.5,s:1.5})}else if(this.t>1.4)this.state='normal'}
+  else if(st==='plungeR'){this.vx=approach(this.vx,0,1200*dt);if(this.t>=0.3)this.state='normal';else if(this.t>=0.14)this.cancelInto()}
   else if(st==='bow'){this.vx=approach(this.vx,0,(this.onGround?1200:250)*dt);if(!this.fired&&this.t>=0.13){this.fired=true;SFX.bow();
     G.proj.push({x:this.cx+this.face*8,y:this.y+8,w:8,h:2,vx:this.face*360,vy:-12,g:110,dmg:13*this.dmgMul()*(T('h2')?1.3:1),life:1.2,friendly:true,kind:'arrow',hits:new Set()})}
    if(this.t>=0.28)this.state='normal';else if(this.fired&&this.t>=0.18)this.cancelInto()}
@@ -76,6 +83,7 @@ class Player{
   const canJ=this.onGround||this.coyote>0,canDJ=s.hasDJ&&this.jumps<1&&!canJ;
   if((canJ||canDJ)&&I.take('jump')){if(canJ)this.jump();else{this.jumps=1;this.vy=-DJV;this.jumping=true;this.squash=-.12;SFX.dj();Parts.burst(this.cx,this.by,14,{c:['#ffb45e','#ff7a2a','#fff0c0'],sp0:30,sp1:70,a0:0,a1:Math.PI,l0:.2,l1:.4})}}
   if(I.take('attack')&&this.canAct())return this.startAttack(false);
+  if(I.take('heavy')&&this.canAct())return this.startHeavy();
   if(Input.buf.dodge>0){if(this.onGround&&this.canAct()){I.take('dodge');return this.startRoll()}
    if(!this.onGround&&s.hasDash&&this.airDash&&this.canAct()){I.take('dodge');return this.startDash()}}
   if(I.held.block&&this.onGround){this.toBlock();return}
@@ -88,6 +96,7 @@ class Player{
   if(!I.held.block||!this.onGround){this.state='normal';return}
   if(Input.buf.dodge>0&&this.canAct()){I.take('dodge');return this.startRoll()}
   if(I.take('attack')&&this.canAct())return this.startAttack(false);
+  if(I.take('heavy')&&this.canAct())return this.startHeavy();
   if(I.take('jump')){this.state='normal';this.jump()}}
  onOneWay(){const ty=Math.floor((this.by+1)/TILE);const a=tileAt(Math.floor(this.x/TILE),ty),b=tileAt(Math.floor((this.x+this.w-1)/TILE),ty);return(a==='-'||a==='.')&&(b==='-'||b==='.')&&(a==='-'||b==='-')}
  toBlock(){this.state='block';this.t=0;this.blockT=0}
@@ -103,24 +112,32 @@ class Player{
   if(air){if(this.airAtk)return;d=W.air;this.airAtk=true}else{this.step=chain?this.step+1:0;d=W.combo[this.step]}
   const mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;
   this.atkBonus=1;if(this.ripT>0){this.atkBonus*=1.6;this.ripT=0}if(this.pdT>0){this.atkBonus*=1.5;this.pdT=0}
-  this.useSt(d.st);this.state='attack';this.t=0;this.atk=d;this.atkAir=air;this.hitSet=new Set();this.queued=false;this.swung=false;this.lunged=false}
+  this.useSt(d.st);this.state='attack';this.t=0;this.atk=d;this.atkAir=air;this.hitSet=new Set();this.queued=false;this.queuedH=false;this.swung=false;this.lunged=false;this.quaked=false}
+ // Heavy attack: a slower, committed swing that hits harder and breaks guards. In the air it becomes a plunge.
+ startHeavy(){const W=WEAPONS[G.save.weapon],mx=(Input.held.right?1:0)-(Input.held.left?1:0);if(mx)this.face=mx;
+  this.atkBonus=1;if(this.ripT>0){this.atkBonus*=1.6;this.ripT=0}if(this.pdT>0){this.atkBonus*=1.5;this.pdT=0}
+  if(!this.onGround){if(this.airAtk)return;this.airAtk=true;this.useSt(W.plunge.st);this.state='plunge';this.t=0;this.vy=-60;this.hitSet=new Set();SFX.swing();return}
+  const d=W.heavy;this.step=W.combo.length-1;this.useSt(d.st);this.state='attack';this.t=0;this.atk=d;this.atkAir=false;this.hitSet=new Set();this.queued=false;this.queuedH=false;this.swung=false;this.lunged=false;this.quaked=false}
  attackUpd(dt,mx){const d=this.atk,t=this.t,W=WEAPONS[G.save.weapon];
   if(!this.atkAir){this.vx=approach(this.vx,0,1300*dt);if(t>=d.w&&!this.lunged){this.lunged=true;this.vx=this.face*d.lg}}
   else this.vx=approach(this.vx,mx*RUN,700*dt);
   if(t>=d.w&&!this.swung){this.swung=true;SFX[W.snd]()}
   if(t>=d.w&&t<d.w+d.a)this.doHits(d,this.hitbox(d));
   if(t>d.w*0.3&&Input.take('attack'))this.queued=true;
+  if(t>d.w*0.3&&!this.atkAir&&Input.take('heavy'))this.queuedH=true;
+  if(d.quake&&t>=d.w+.04&&!this.quaked){this.quaked=true;SFX.boom();G.addShake(6);for(const dir of[-1,1])G.proj.push({x:this.cx-6+dir*14,y:this.by-14,w:12,h:14,vx:dir*240,vy:0,g:0,dmg:30*this.dmgMul(),life:.45,friendly:true,kind:'quake',hits:new Set(),pierce:true,ground:true})}
   if(t>=d.w+d.a){
    if(Input.buf.dodge>0&&this.canAct()){if(this.onGround){Input.take('dodge');return this.startRoll()}
     if(this.atkAir&&G.save.hasDash&&this.airDash){Input.take('dodge');return this.startDash()}}
    if(this.onGround&&!this.queued&&Input.held.block&&t>=d.w+d.a+d.r*ATK_BLOCK)return this.toBlock();
    if(Input.buf.jump>0&&this.onGround&&t>=d.w+d.a+d.r*ATK_JUMP){this.state='normal';return}
+   if(this.queuedH&&!this.atkAir&&this.canAct()&&t>=d.w+d.a+d.r*0.3)return this.startHeavy();
    if(this.queued&&!this.atkAir&&this.step<W.combo.length-1&&this.canAct()&&t>=d.w+d.a+d.r*0.25)return this.startAttack(true)}
   if(t>=d.w+d.a+d.r||(this.atkAir&&this.onGround&&t>=d.w+d.a)){this.state='normal';if(this.queued&&this.canAct()&&!this.atkAir)this.startAttack(false)}}
  hitbox(d){const[ox,oy,w,h]=d.hb;return{x:this.face>0?this.cx+ox:this.cx-ox-w,y:this.by+oy,w,h}}
  doHits(d,hb,dmgOverride){const dmg=(dmgOverride||d.d*this.dmgMul())*this.atkBonus;
-  for(const e of G.enemies)if(!e.dead&&!this.hitSet.has(e)&&ov(hb,e)){this.hitSet.add(e);G.dealHit(e,dmg,this.face,{brk:d.brk},this.cx)}
-  const b=G.boss;if(b&&b.active&&!b.dead&&!b.kneel&&!this.hitSet.has(b)){const hb2=b.hurtbox();if(hb2&&ov(hb,hb2)){this.hitSet.add(b);G.dealHit(b,dmg,this.face,{brk:d.brk},this.cx)}}}
+  for(const e of G.enemies)if(!e.dead&&!this.hitSet.has(e)&&ov(hb,e)){this.hitSet.add(e);G.dealHit(e,dmg,this.face,{brk:d.brk,heavy:d.heavy},this.cx)}
+  const b=G.boss;if(b&&b.active&&!b.dead&&!b.kneel&&!this.hitSet.has(b)){const hb2=b.hurtbox();if(hb2&&ov(hb,hb2)){this.hitSet.add(b);G.dealHit(b,dmg,this.face,{brk:d.brk,heavy:d.heavy},this.cx)}}}
  startSkill(){const W=G.save.weapon;this.soul-=T('c4')?30:40;this.state='skill';this.t=0;this.hitSet=new Set();this.skillDone=false;this.skillInv=true;this.noGrav=false;this.skillMul=T('c4')?1.25:1;
   if(W==='sword'){this.vy=-340;this.vx=this.face*70;this.onGround=false;SFX.dash();this.skillFx='air'}
   else if(W==='greatsword'){this.skillFx=null;SFX.heavy();if(!this.onGround)this.vy=540}
