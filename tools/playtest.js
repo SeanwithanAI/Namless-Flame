@@ -11,7 +11,7 @@ const ROOMS = null; // every room (read from the game)
   const errs = []; pg.on('pageerror', e => errs.push(String(e))); pg.on('console', m => { if (m.type()==='error') errs.push('console: '+m.text()); });
   await pg.goto(URL); await pg.waitForTimeout(800);
   await pg.screenshot({ path: path.join(SHOTS, 'title.png') });
-  await pg.evaluate(()=>{__G.slot=1;__G.save=__api.newSave();__G.save.hasDJ=true;__G.save.hasDash=true;__G.save.hasDive=true;__G.save.hasGrapple=true;__api.SET.tips=false});
+  await pg.evaluate(()=>{__G.slot=1;__G.save=__api.newSave();__G.save.hasDJ=true;__G.save.hasDash=true;__G.save.hasDive=true;__G.save.hasGrapple=true;__G.save.hasClimb=true;__G.save.hasShield=true;__api.SET.tips=false});
   for (const r of await pg.evaluate(()=>__api.ROOM_LIST.map(r=>r.id))) {
     await pg.evaluate((id)=>{const r=__api.ROOMS[id];let x,y;
       if(r.shrine){x=r.shrine.x+30;y=r.shrine.y}else if(r.bossPos){x=r.bossPos.x-(id==='belfry'?40:110);y=r.bossPos.y}else{x=(r.ox+4)*16;y=(r.oy+r.h-1)*16}
@@ -20,8 +20,8 @@ const ROOMS = null; // every room (read from the game)
     await pg.evaluate(()=>{if(__G.ui)__api.closeUI()});
     await pg.screenshot({ path: path.join(SHOTS, `room_${r}.png`) });
   }
-  for (const [bid, choice] of [['brann','take'],['sallow','spare'],['ossian','spare'],['gnasher','take'],['captain','take'],['captain','spare'],['morrow','take'],['matron','spare'],['elda','spare'],['elda','take'],['twins','take'],['gullet','spare']]) {
-    const res = await pg.evaluate(([bid,choice])=>{const A=__api,G=__G;G.ui=null;G.slot=1;G.save=A.newSave();Object.assign(G.save,{hasDJ:true,hasDash:true,hasGrapple:true,hasDive:true});A.SET.tips=false;
+  for (const [bid, choice] of [['brann','take'],['sallow','spare'],['ossian','spare'],['gnasher','take'],['captain','take'],['captain','spare'],['morrow','take'],['matron','spare'],['elda','spare'],['elda','take'],['twins','take'],['gullet','spare'],['kerrin','take'],['stag','spare'],['isolde','spare'],['isolde','take'],['hroth','take'],['sentinel','spare']]) {
+    const res = await pg.evaluate(([bid,choice])=>{const A=__api,G=__G;G.ui=null;G.slot=1;G.save=A.newSave();Object.assign(G.save,{hasDJ:true,hasDash:true,hasGrapple:true,hasDive:true,hasClimb:true,hasShield:true});A.SET.tips=false;
       const r=A.ROOM_LIST.find(r=>r.boss===bid);A.startPlay(r.id,r.bossPos.x-40,r.bossPos.y);const keys=['KeyA','KeyD','Space','KeyJ','KeyK','KeyL','KeyU'];
       for(let i=0;i<60*40;i++){if(G.ui)A.Input.taps.Enter=true;const p=G.player;p.hp=Math.max(p.hp,5000);p.soul=100;
         if(i%15===0&&G.boss&&G.boss.active){A.Input.down={};for(const k of keys)if(Math.random()<.3){A.Input.down[k]=true;A.Input.taps[k]=true}}

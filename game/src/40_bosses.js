@@ -6,10 +6,10 @@ const BOSSDEF={
  gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:2900,shards:520,dm:2.7},
  captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:2700,shards:560,dm:2.0,phases:3},
  // Chapter II
- morrow:{name:'ADMIRAL MORROW',title:'The Drowned Admiral',w:24,h:52,hp:3550,shards:900,dm:2.6},
+ morrow:{name:'ADMIRAL MORROW',title:'The Drowned Admiral',w:24,h:52,hp:3900,shards:900,dm:2.6},
  matron:{name:'THE CHOIR MATRON',title:'Who Kept Them Singing',w:22,h:64,hp:1650,shards:1000,fly:true,dm:1.5},
  elda:{name:'SAINT ELDA',title:'Keeper of the Light',w:20,h:44,hp:4200,shards:1300,dm:3.0,phases:3},
- twins:{name:'NESS AND ODO',title:'The Brine Twins',w:14,h:36,hp:3600,shards:1000,dm:2.5},
+ twins:{name:'NESS AND ODO',title:'The Brine Twins',w:14,h:36,hp:4100,shards:1000,dm:2.5},
  gullet:{name:'OLD GULLET',title:'The Harbour\'s Mouth',w:60,h:24,hp:2500,shards:1100,fly:true,dm:1.65},
  // Chapter III
  kerrin:{name:'ABBOT KERRIN',title:'The Frozen Penitent',w:22,h:52,hp:2600,shards:1500,dm:2},

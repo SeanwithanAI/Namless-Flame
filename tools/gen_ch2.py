@@ -19,6 +19,16 @@ class Room:
         head = "{id:'%s',name:%s,area:'%s',ox:%d,oy:%d%s,map:[" % (s.id, repr(s.name).replace('"', "'") if "'" not in s.name else '"%s"' % s.name, s.area, s.ox, s.oy, s.extra)
         return head + '\n' + ',\n'.join('"%s"' % r for r in rows) + ']},'
 
+
+def remove_rooms(src, ids):
+    """Take out the given rooms' blocks, wherever they are in ROOM_DEFS."""
+    for rid in ids:
+        key = "{id:'%s'" % rid
+        if key not in src: continue
+        i = src.index(key); j = src.index(']}', i) + 2
+        if src[j:j+1] == ',': j += 1
+        src = src[:i] + src[j:].lstrip('\n')
+    return src.replace(',\n];', '\n];').replace(']}\n];', ']}\n];')
 R = []
 def edges(r, west=None, east=None):
     """Walls on the side columns except the given open row ranges."""
@@ -161,14 +171,12 @@ R.append(r)
 
 # ---- The Lantern: Saint Elda
 r = Room('lantern', 'The Lantern', 'light', 684, -27, 34, 17, extra=",boss:'elda',lore:['lamp_log'],npcs:['tobin_l']")
-r.rect(0, 0, 33, 1, '#'); r.rect(0, 15, 33, 16, '#'); r.rect(13, 15, 15, 15, 'G'); r.rect(13, 16, 15, 16, '.'); edges(r)
+r.rect(0, 0, 33, 1, '#'); r.rect(0, 15, 33, 16, '#'); r.rect(13, 15, 15, 15, 'G'); r.rect(13, 16, 15, 16, '.'); edges(r, None, (11, 14))
 r.put(24, 14, 'B'); r.put(5, 14, 'L'); r.put(8, 14, 'n')
 R.append(r)
 
 src = open(W).read()
-start = src.index("{id:'strand'") if "{id:'strand'" in src else None
-if start is not None:
-    end = src.index('\n];', start); src = src[:start] + src[end + 1:]
+src = remove_rooms(src, [r.id for r in R])
 # open the Drowned Road's east end
 rs = src.index("{id:'roadsend'"); re_ = src.index(']}', rs)
 block = src[rs:re_]; rows = block.split('\n')
@@ -177,7 +185,6 @@ for i in range(1, len(rows)):
     if row.startswith('"') and 11 <= i - 1 <= 14: rows[i] = row[:-3] + '.",' if row.endswith('#",') else row
 block = '\n'.join(rows); src = src[:rs] + block + src[re_:]
 ins = src.index('\n];', rs)
-src = src[:ins] + ',\n' * 0 + '\n' + '\n'.join(r.text() for r in R)[:-1] + src[ins:]
-src = src.replace("]}\n{id:'strand'", "]},\n{id:'strand'")
+src = src[:ins].rstrip(',') + ',\n' + '\n'.join(r.text() for r in R)[:-1] + src[ins:]
 open(W, 'w').write(src)
 print('rooms', len(R))

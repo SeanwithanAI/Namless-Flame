@@ -85,7 +85,8 @@ G.onBossDefeated=(b,choice)=>{const s=G.save,Rw=REWARDS[b.id];s.bosses[b.id]=tru
  const pop=Object.assign({},Rw,{gain:fmtBinds(Rw.gain)+(choice==='take'?'\n'+Rw.take:'')+'\n+1 Cinder Ore'});
  openUI(Dialog(BOSSLINES[b.id][choice],()=>openUI(Popup(pop,()=>{Music.set(AREAS[G.room.area].music);G.card={big:choice==='take'?'FLAME RECLAIMED':'MERCY SHOWN',t:0};
   if(b.id==='sallow')openUI(Cutscene(VISION,()=>openUI(Cutscene(chapterEnd(),()=>Music.set(AREAS[G.room.area].music))),{music:'vision',white:true}));
-  if(b.id==='elda')openUI(Cutscene(VISION2,()=>openUI(Cutscene(chapterEnd2(),()=>Music.set(AREAS[G.room.area].music))),{music:'vision',white:true}))}))))};
+  if(b.id==='elda')openUI(Cutscene(VISION2,()=>openUI(Cutscene(chapterEnd2(),()=>Music.set(AREAS[G.room.area].music))),{music:'vision',white:true}));
+  if(b.id==='isolde')openUI(Cutscene(VISION3,()=>openUI(Cutscene(chapterEnd3(),()=>Music.set(AREAS[G.room.area].music))),{music:'vision',white:true}))}))))};
 function respawn(){const s=G.save,p=G.player;s.deaths++;let ex=p.cx,ey=p.by;if(p.safe&&p.safe.room===G.room.id){ex=p.safe.x+5;ey=p.safe.y+p.h}else ey=floorBelow(p.cx,p.cy);
  if(!SET.keepAsh){s.echo={room:G.room.id,x:ex,y:ey,n:s.shards};s.shards=0;s.lockedHeal=true}s.killed={};s.flasks=effMaxFlasks();
  const r=ROOMS[s.shrine.room]||ROOMS.crypt,sh=r.shrine||r.start;saveGame();unsealArenas();G.boss=null;G.player=new Player(sh.x+16,sh.y);G.room=null;enterRoom(r,true);camUpdate(1,true);G.fade=1;
@@ -93,14 +94,14 @@ function respawn(){const s=G.save,p=G.player;s.deaths++;let ex=p.cx,ey=p.by;if(p
 function rest(){Music.sting('rest');const s=G.save,p=G.player;s.flags.unbroken=0;p.hp=p.maxHp();p.hpGhost=p.hp;p.st=p.maxSt();s.flasks=effMaxFlasks();s.killed={};s.shrine={room:G.room.id};SFX.shrine();if(SET.flash)G.white=.45;
  enterRoom(G.room,true);saveGame();Parts.burst(G.room.shrine.x,G.room.shrine.y-24,30,{c:['#ffd080','#ff8a2a','#fff0c0'],sp0:20,sp1:80,g:-40,l0:.5,l1:1.2,keep:1});openUI(ShrineMenu())}
 // Story stage: Chapter I's two great bosses, then Chapter II's three. Chapter II NPCs start counting at 2 (NPCOFF).
-function stage(){const s=G.save;return(s.bosses.brann?1:0)+(s.bosses.sallow?1:0)+(s.bosses.morrow?1:0)+(s.bosses.matron?1:0)+(s.bosses.elda?1:0)}
-const NPCOFF={tobin_c:2,agna_c:2};
+function stage(){const s=G.save;return['brann','sallow','morrow','matron','elda','kerrin','stag','isolde'].filter(b=>s.bosses[b]).length}
+const NPCOFF={tobin_c:2,agna_c:2,agna_d:5};
 // Bosses that stay where you spared them (standing, or kneeling), and those that leave no one behind
-const STANDING=['ossian','captain','morrow','matron','elda','twins'],NO_NPC=['sallow','gullet'];
+const STANDING=['ossian','captain','morrow','matron','elda','twins','kerrin','isolde'],NO_NPC=['sallow','gullet'];
 // Who is where, and when. Tobin and Agna follow you to the coast; spared bosses turn up later as witnesses.
-const NPC_WHEN={tobin:s=>!s.visited.saltgate,agna:s=>!s.visited.nave,tobin_c:s=>!s.bosses.elda,tobin_l:s=>!!s.bosses.elda,
+const NPC_WHEN={tobin:s=>!s.visited.saltgate,agna:s=>!s.visited.nave,agna_c:s=>!s.visited.cloister,morrow_c:s=>s.mercy.morrow==='spare',matron_c:s=>s.mercy.matron==='spare',tobin_c:s=>!s.bosses.elda,tobin_l:s=>!!s.bosses.elda,
  captain_c:s=>s.mercy.captain==='spare',ossian_c:s=>s.mercy.ossian==='spare',gnasher_c:s=>s.mercy.gnasher==='spare'};
-const NPC_BOSS={captain_c:'captain',ossian_c:'ossian',gnasher_c:'gnasher'};
+const NPC_BOSS={captain_c:'captain',ossian_c:'ossian',gnasher_c:'gnasher',morrow_c:'morrow',matron_c:'matron'};
 function talk(id){const s=G.save;
  if(id==='wynn'&&s.flags.wynn)return openUI(Dialog([N('Corporal Wynn is gone. His hand still grips a dented shield painted with a rising sun.')]));
  const sets=id==='tobin_l'?TOBIN_AFTER[s.mercy.elda||'spare']:NPCTALK[id],st=sets[Math.min(Math.max(0,stage()-(NPCOFF[id]||0)),sets.length-1)],key=id+stage(),n=s.talk[key]||0,lines=n===0||st.length===1?st[0]:st[1+(n-1)%(st.length-1)];s.talk[key]=n+1;s.met[id]=1;
@@ -119,7 +120,11 @@ function touchObj(o){const s=G.save;
 function chapterEnd2(){const s=G.save,sp=Object.values(s.mercy).filter(v=>v==='spare').length,left=['twins','gullet'].filter(b=>!s.bosses[b]).length;
  return['CHAPTER II: THE DROWNED COAST\nComplete',s.mercy.elda==='spare'?'The lamp still burns at the end of the coast. Its beam follows you down the cliff path, the way a mother watches a child to the end of the street.':'The lighthouse is dark. Ships will wreck on this coast now. You carry its light inside you, and it does not feel stolen.',
   `You have shown mercy ${sp} time${sp===1?'':'s'}. The Drowned Coast will remember.`,'North, above the clouds, lies Hallowmere and the Frost Peaks. Somewhere ahead, the golden knight is climbing too.',
-  left?`Chapter III is not yet written.\n${left===2?'Two hidden guardians still wait':'One hidden guardian still waits'} beneath Saltmere.`:'Chapter III is not yet written.\nEvery guardian of the coast has fallen.']}
+  left?`The road climbs from the lighthouse into the snow.\n${left===2?'Two hidden guardians still wait':'One hidden guardian still waits'} beneath Saltmere.`:'The road climbs from the lighthouse into the snow.\nEvery guardian of the coast has fallen.']}
+function chapterEnd3(){const s=G.save,sp=Object.values(s.mercy).filter(v=>v==='spare').length,left=['hroth','sentinel'].filter(b=>!s.bosses[b]).length;
+ return['CHAPTER III: THE FROST PEAKS\nComplete',s.mercy.isolde==='spare'?'The bell rang once, softly, as you went down the tower. She did not come to the window. She did not need to.':'The bell rang once as you went down. The bell-tower is empty now, and very quiet.',
+  `You have shown mercy ${sp} time${sp===1?'':'s'}. The mountain will remember.`,'Below the peaks, on its cliff above the sea, the castle waits. The golden knight is already inside. So is everything you have been carrying back.',
+  left?`Chapter IV: Castle Varek is not yet written.\n${left===2?'Two hidden guardians still wait':'One hidden guardian still waits'} in the peaks.`:'Chapter IV: Castle Varek is not yet written.\nEvery guardian of the peaks has fallen.']}
 function chapterEnd(){const s=G.save,left=['ossian','gnasher','captain'].filter(b=>!s.bosses[b]).length,sp=Object.values(s.mercy).filter(v=>v==='spare').length;
  return['CHAPTER I: THE CINDER MARCH\nComplete','The Shepherd and the Witch are fallen. Their flames burn in you now, and you are more yourself than you have been since Corran.',
   `You have shown mercy ${sp} time${sp===1?'':'s'}. The March will remember.`,'East lies the Drowned Coast. Beyond it, the Prince\'s castle. And somewhere on that road, a stranger in golden armour wears your colours.\n\nYou follow.',
@@ -324,7 +329,7 @@ function OptionsUI(back){const tabs=['Display','Audio','Controls','Gameplay'];
 // ---------- Journal ----------
 function journalEntries(tab){const s=G.save,st=stage();
  if(tab===0){const out=[];for(const r of ROOM_LIST)for(const l of r.loreList)out.push({title:s.lore[l.id]?LORE_META[l.id][0]:'???',sub:s.visited[r.id]?r.name:'Unexplored',body:s.lore[l.id]?LORE[l.id].join('\n\n'):'Not yet found.',has:!!s.lore[l.id]});return out}
- if(tab===1){const ids=['aldren','varek','halvard','maren','tobin','dace','pell','wynn','agna','brann','ossian','captain','morrow','matron','elda','twins'];return ids.filter(id=>id==='aldren'||id==='varek'||s.met[id]||(s.mercy[id]==='spare')).map(id=>{const P=PEOPLE[id];let b=P.bio.join('\n\n');if(id==='aldren'&&st>=2)b+='\n\n'+P.bio2.join(' ');if(id==='wynn'&&s.flags.wynn)b+='\n\nHe died on the mill road, holding the line.';return{title:P.name,sub:'',body:b,has:true}})}
+ if(tab===1){const ids=['aldren','varek','halvard','maren','tobin','dace','pell','wynn','agna','brann','ossian','captain','morrow','matron','elda','twins','kerrin','isolde','hroth'];return ids.filter(id=>id==='aldren'||id==='varek'||s.met[id]||(s.mercy[id]==='spare')).map(id=>{const P=PEOPLE[id];let b=P.bio.join('\n\n');if(id==='aldren'&&st>=2)b+='\n\n'+P.bio2.join(' ');if(id==='wynn'&&s.flags.wynn)b+='\n\nHe died on the mill road, holding the line.';return{title:P.name,sub:'',body:b,has:true}})}
  if(tab===2){const ids=['husk','hound','archer','crow','knight','dawnguard','warden','wisp','deckhand','acolyte','lamprey','sentry','penitent','wolf','wraith','pathfinder','brann','sallow','ossian','gnasher','captain','morrow','matron','elda','twins','gullet','kerrin','stag','isolde','hroth','sentinel'].filter(id=>FOES[id]);return ids.map(id=>{const F=FOES[id],k=!!s.seen[id];let b=F.desc;if(k&&s.mercy[id])b+='\n\n'+(s.mercy[id]==='take'?'Flame taken. ':'Spared. ')+F[s.mercy[id]];return{title:k?F.name:'???',sub:BOSSDEF[id]?'Guardian':'',body:k?b:'Defeat this foe to learn more.',has:k}})}
  return ARMS.filter(a=>a.have(s)).map(a=>({title:a.name,sub:'',body:a.desc,has:true}))}
 function JournalUI(back){const tabs=['Lore','People','Foes'];return{tab:0,sel:0,scroll:0,

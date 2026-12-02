@@ -57,6 +57,7 @@ const EXTRA_LORE={loft:[['loft_roll',6]],crypt:[['crypt_offering',9],['crypt_epi
 const EXTRA_ITEMS={well:[['sigil_well',14,2],['ore_well',6,5,'ore']],tower:[['sigil_tower',4,12],['ore_tower',10,3,'ore']],fields2:[['sigil_rise',14,25]],millroad:[['sigil_road',37,8]],
  chapel:[['sigil_chapel',30,8]],undercroft:[['sigil_under',27,7]],bridge:[['sigil_bridge',10,19]],
  fleet:[['sigil_fleet',11,2],['ore_fleet',29,5,'ore']],drowned:[['sigil_drowned',44,11]],stair:[['sigil_stair',2,16]],
+ highpass:[['sigil_pass',20,1]],whitewood:[['sigil_wood',25,4],['ore_wood',47,12,'ore']],cellars:[['sigil_cellar',3,14]],belltower:[['sigil_bell',6,15]],frozenstair:[['ore_frozen',44,10,'ore']],cloister:[['ore_cloister',31,6,'ore']],
  // Cinder Ore: three hidden in each chapter (and one from every boss), enough to fully reinforce about one weapon
  catacombs:[['ore_cata',39,6,'ore']],belfry:[],docks:[['ore_docks',12,4,'ore']],harbour:[['ore_harbour',9,8,'ore']]};
 const NPCNAME={agna:'Sister Agna',captain:'Captain Garran',halvard:'Brother Halvard',maren:'Maren',tobin:'Tobin',dace:'Sergeant Dace',pell:'Pell the Peddler',wynn:'Corporal Wynn',brann:'Brann',ossian:'Ser Ossian',gnasher:''};
@@ -369,3 +370,76 @@ Object.assign(REWARDS,{
 // The second memory, after the lighthouse. It must not say whose head the crown is on.
 const VISION2=['Another memory surfaces, out of the light.','A bell, counting. Seventeen strokes, slow as a heartbeat.','A boy in a crown, standing very still. You are close enough to touch him.','Across the hall, an old woman with a lamp is crying, and you do not know why.','The memory slips away before you can see the boy\'s face.'];
 Object.assign(TIPS,{coast:'East of the March, the road runs into the sea. Saltmere waits ahead.'});
+
+// =============== CHAPTER III: THE FROST PEAKS ===============
+// Twist hints are strong here, but nothing says it outright: the Abbot, Isolde and the reliquary all remember a boy.
+Object.assign(LORE,{
+ tobin_letter:['A letter in a child\'s hand, carried up the mountain by a Dawnguard deserter who would not give his name:','"To the Dawnblade. Miss Elda says I spell good now. The light is still on. A soldier said you are not who everyone thinks. I hit him. Come back and say your name. — Tobin."'],
+ pass_orders:['Orders, frozen to a post:','"To every pathfinder above the coast. The white-haired knight is to be stopped on sight. Do not speak to him. Do not look at his face too long. He will seem familiar. — A."'],
+ pass_cairn:['A cairn on the high pass, one stone for each traveller the mountain kept.','At the top, a Dawnguard helm, and a name scratched inside it: "Rennick. He looked at me like he knew me. I could not do it."'],
+ hroth_mark:['A boundary stone, taller than a man, carved with King Edmar\'s bell and the words: "HERE THE GIANT KEEPS THE PASS FOR THE KING."','Something huge has polished it with its hands, over and over, for years.'],
+ abbey_rule:['The Rule of Hallowmere, cut over the gate:','"What is spoken in confession is spoken to the fire, and the fire does not repeat it. Not to kings. Not to heroes. Not to the one who spoke."'],
+ confession_grille:['A confessional, its grille furred with frost. On the priest\'s side, a prayer book left open at the rite of absolution.','In the margin, in a careful old hand: "I absolved him. God forgive me, he asked so quietly, and he was so afraid of what he was going to do."'],
+ aldren_note:['A note pushed under the Abbot\'s door, never collected:','"Father. I need to know what he told you, the night before Corran. I have to know if he meant to stop. I cannot sleep for it. — A."'],
+ cellar_ledger:['The cellarer\'s ledger for the night before Corran:','"One rider, alone, near midnight. Black horse, no banner. The Abbot sent us all to bed. In the morning the rider was gone and the Abbot would not eat."'],
+ frozen_monks:['Monks, kneeling in the ice, frozen mid-prayer. Their faces are calm.','They followed the Abbot into the glacier. He did not ask them to.'],
+ hunt_tapestry:['A tapestry of a royal hunt, faded white with frost. Hounds, horns, the old king on a grey horse.','In the corner a small boy has lowered his bow. Before him stands a white stag, and the weavers gave it a crown of fire.'],
+ relic_portrait:['A small portrait of a boy of perhaps twelve, in hunting green. Someone has scraped the face away with a knife.','They did not scrape the hair. It is dark, almost black.'],
+ relic_crown:['A crown cut from paper and painted gold, kept under glass like a holy thing.','The label reads: "Made by the Prince for Lady Isolde, the summer they were betrothed. He was fourteen. She was thirteen. She said yes."'],
+ tower_vows:['Wedding vows, written out in a fine hand and never read aloud:','"I will keep your fire when you cannot. I will light the way when you are lost. I will know you, whatever you become."'],
+ widow_letter:['A letter on the widow\'s writing desk, folded small, addressed to no one:','"They say he is coming up the mountain with the hero\'s face and an ash-white head. I will know. I knew him in the dark once, I will know him in the light."']});
+Object.assign(LORE_META,{tobin_letter:["Tobin's Letter",'note'],pass_orders:['Frozen Orders','note'],pass_cairn:["Travellers' Cairn",'tablet'],hroth_mark:["The King's Stone",'tablet'],abbey_rule:['The Rule of Hallowmere','sign'],
+ confession_grille:['The Confessional','book'],aldren_note:['An Unread Note','note'],cellar_ledger:["Cellarer's Ledger",'book'],frozen_monks:['Kneeling Monks','tablet'],hunt_tapestry:['The Hunt Tapestry','sign'],
+ relic_portrait:['A Scraped Portrait','note'],relic_crown:['The Paper Crown','tablet'],tower_vows:['Unspoken Vows','note'],widow_letter:["The Widow's Letter",'note']});
+Object.assign(NPCNAME,{agna_d:'Sister Agna',morrow_c:'Admiral Morrow',matron_c:'The Choir Matron',kerrin:'Abbot Kerrin',stag:'',isolde:'Lady Isolde',hroth:'Hroth',sentinel:''});
+
+Object.assign(NPCTALK,{
+ agna_d:[[["This is where the old king's son was confessed. I can feel it in the stones. Something was given up here.","Your spark is louder than ever. Louder than his was, that night I sat down on the chapel steps.","Have you given one back yet? You promised me. Well. I asked, and you did not say no."],["The monks here pray for one soul only. They will not tell me whose."]],
+  [["The Abbot's spark has gone into you too. I felt it from here.","Child, I have to ask, and I am frightened of the answer. When you look in the ice, whose face do you see?"],["Never mind. I am an old woman. Go up to the bell. She has waited long enough."]],
+  [["You have the stag's fire now. It burns gold, like a crown.","Lady Isolde is in the tower. She has not come down since Corran. If anyone in the world can tell you who you are, it is her.","...And if she can, child, remember: you can still give it back."]]],
+ morrow_c:[[["Didn't expect to see me up a mountain, eh? A ship needs a watch, and so does the boy. Somebody's got to keep an eye on you.","The Dawnguard up here won't stop for anyone. Mind your feet. Wide. Low."],["Cold as the bottom of the harbour. Colder."]]],
+ matron_c:[[["The children wanted to see the mountain choir. We have been humming with the monks. They know the hymn. All seventeen verses.","They do not sing the last one either. Nobody does, any more."],["Hush. Listen. The bell up there has not rung since the coronation."]]],
+ kerrin:[[["You spared me. I absolved you once and I could not forgive myself. Perhaps you are better at it than I am.","Go up, child. She is in the tower. And whatever she tells you, the fire does not repeat it."],["The ice was warm, you know. Your ember. It kept me warm the whole time."]]],
+ stag:[[["The white stag lowers its antlers to you, the way it did once for a boy who would not shoot. The gold has gone out of them. It does not seem to mind."]]],
+ isolde:[[["You came back up. Sit with me a while. The bell is quiet now.","I said I would know you, whatever you became. I meant it. I do."],["Go down, love. Whatever is at the castle, go and meet it. I will keep the light on, like Elda."],["You wore it dark, once."]]],
+ hroth:[[["THE PASS IS KEPT. THE KING IS... the king is dead? Hroth did not know. Nobody comes up to tell Hroth.","Hroth will keep it anyway. It is something to do."]]],
+ sentinel:[[["The empty armour kneels by the reliquary case with its helm bowed. The ember inside it flickers when you come close, like a dog that knows its master's step."]]]});
+Object.assign(PEOPLE,{
+ kerrin:{name:'Abbot Kerrin, the Frozen Penitent',bio:['Abbot of Hallowmere. He heard the Prince\'s last confession the night before Corran and absolved him. Then he walked into the glacier and let it close over him.']},
+ isolde:{name:'Lady Isolde, the White Widow',bio:['She was betrothed to the Prince when they were children. Since Corran she has kept vigil in Hallowmere\'s bell-tower, in her wedding mourning.']},
+ hroth:{name:'Hroth the Frost-Giant',bio:['An old giant who held the high pass for King Edmar, and still holds it. Nobody told him the king was dead.']}});
+Object.assign(FOES,{
+ kerrin:{name:'Abbot Kerrin',desc:'Abbot of Hallowmere, who absolved the Prince the night before Corran and then walked into the glacier in penance. The Prince\'s ember keeps him alive inside the ice.\n\nHe swings a censer on a long chain, calls ice from the floor and the vault, and when pressed, closes himself in ice. Wait for it to burst before you strike.',take:'His ice melted. He smiled, at the end.',spare:'He sits by the glacier, warmer than he has been in years.'},
+ stag:{name:'The Rimehart Stag',desc:'The sacred stag of the peaks. As a boy on a royal hunt the Prince lowered his bow and would not shoot it, and it followed the hunt home. Its antlers carry his ember and burn.\n\nIt charges the length of its hollow and leaps on you from afar. A charge that hits the wall leaves it stunned.',take:'The gold went out of its antlers and into you.',spare:'It bowed to you, the way it bowed once to a boy.'},
+ isolde:{name:'Lady Isolde',desc:'The Prince\'s betrothed, who has kept vigil in Hallowmere\'s bell-tower since Corran. She duels with a slender blade and a widow\'s veil, and she knows you.\n\nShe parries what she sees coming. Strike her guard and she answers. Her last dance is three strikes from behind.',take:'She closed her eyes and let you take it. "There," she said. "Now you have all of it."',spare:'She stayed in the tower, with the bell, and the light on.'},
+ hroth:{name:'Hroth',desc:'A frost-giant who held the high pass for the old king and does not know the king is dead.\n\nSlow and enormous. Watch his fist, his breath along the ground and the boulders he throws high.',take:'The pass is open. Nobody keeps it now.',spare:'He keeps the pass still. It is something to do.'},
+ sentinel:{name:'The Hollow Sentinel',desc:'An empty suit of the royal guard, filled with nothing but an ember. It guards the Prince\'s boyhood things in the reliquary.\n\nA halberd that sweeps wide, a whirling advance, and a ring of fire from the empty helm.',take:'The armour fell apart, empty.',spare:'It knelt by the reliquary case, and stayed.'}});
+Object.assign(BOSSLINES,{
+ kerrin:{intro:[['Abbot Kerrin','So. You came up the mountain after all.'],['Abbot Kerrin','I heard a confession here once. I gave absolution. I should not have.'],['Abbot Kerrin','I absolved you once, child. I will not do it twice.']],
+  kneel:[['Abbot Kerrin','The ice is breaking... how warm it was.'],['Abbot Kerrin','Do what you came to do. The fire does not repeat it.']],
+  take:[['Abbot Kerrin','Then I am forgiven. Or you are. I never could tell which.'],['','The glacier sighs. You find your hands know how to hold to bare rock, as if they had climbed this mountain before.']],
+  spare:[['Abbot Kerrin','Mercy? From... ah. Yes. You always did ask so quietly.'],['','He sits back against the ice and closes his eyes. A cold thread of strength passes into your hands all the same.']]},
+ stag:{intro:[['','Snow drifts down through the hollow. Something huge and white lifts its head, and its antlers burn like candles.'],['','It knows you. It lowers its head, and charges.']],
+  kneel:[['','The stag folds its legs beneath it and kneels, the way a stag never does. It watches you.']],
+  take:[['','You reach into the fire in its antlers. It does not burn you. It never did.']],
+  spare:[['','You leave it be. It bows its burning head, and the gold drifts off its antlers and settles around you like a cloak.']]},
+ isolde:{intro:[['Lady Isolde','You climbed all this way. In that hair. With that face.'],['Lady Isolde','I said I would know you, whatever you became. Shall I tell you what you are?'],['Lady Isolde','No. Not yet. Dance with me first. You always hated dancing.']],
+  kneel:[['Lady Isolde','You still drop your shoulder on the left. You did it at fourteen.'],['Lady Isolde','Go on. Take it, or don\'t. I know you either way.']],
+  take:[['Lady Isolde','There. Now you have all of it.'],['','The bell above you rings once, by itself.']],
+  spare:[['Lady Isolde','You would leave me something of you? Then I will keep it. I always did.'],['','The bell above you rings once, by itself, very softly.']]},
+ hroth:{intro:[['Hroth','WHO COMES UP THE KING\'S PASS?'],['Hroth','Hroth keeps it. For the king. Go back down, little fire.']],
+  kneel:[['Hroth','Hroth... is tired. Is the king coming? Hroth has kept it so long.']],
+  take:[['Hroth','Tell the king... Hroth kept it.'],['','The giant settles into the snow like a hill.']],
+  spare:[['Hroth','Hroth will keep it a little longer, then.'],['','He sits down across the pass, and the snow begins to cover him.']]},
+ sentinel:{intro:[['','The empty armour turns its helm toward you. Something inside it, an ember, brightens.'],['','It raises its halberd across the reliquary door.']],
+  kneel:[['','The armour sinks to one knee. The ember in the helm gutters.']],
+  take:[['','The ember leaves the armour, and the armour falls apart, empty.']],
+  spare:[['','You leave the ember where it is. The armour stays kneeling by the case of boyhood things, on guard.']]}});
+Object.assign(REWARDS,{
+ kerrin:{name:"Penitent's Grip",desc:'The Abbot\'s penance, given up to you. Your hands find holds in bare stone.',gain:'WALL CLIMB: hold toward a wall in mid-air to cling to it, and press {jump} to leap off it.',take:'+25 max HP',takeApply(s){s.bonusHp+=25},apply(s){s.hasClimb=true}},
+ stag:{name:'Rimehart Ember',desc:'The gold fire from the white stag\'s antlers. It sits around you like a cloak.',gain:'EMBER SHIELD: ice walls melt before you, and the freezing wind cannot touch you.',take:'+20 stamina, +8% damage',takeApply(s){s.bonusSt+=20;s.bonusDmg=(s.bonusDmg||0)+.08},apply(s){s.hasShield=true}},
+ isolde:{name:'The Paper Crown',desc:'She gives you the crown from the reliquary: paper, painted gold, very old, very carefully kept.',gain:'+1 Ember Draught and +1 Talent point.',take:'+30 max HP',takeApply(s){s.bonusHp+=30},apply(s){s.maxFlasks++;s.flasks=s.maxFlasks;s.tp++}},
+ hroth:{name:"Giant's Heart",desc:'A stone, warm as a hearth, that beats slowly if you hold it long enough.',gain:'+1 Ember Draught.',take:'+30 max HP',takeApply(s){s.bonusHp+=30},apply(s){s.maxFlasks++;s.flasks=s.maxFlasks}},
+ sentinel:{name:"Sentinel's Oath",desc:'The ember from the empty helm. It still remembers who it swore to guard.',gain:'+1 Talent point.',take:'+10% damage',takeApply(s){s.bonusDmg=(s.bonusDmg||0)+.1},apply(s){s.tp++}}});
+// The third memory, after the bell-tower. Strong, but it still never names him.
+const VISION3=['A third memory, out of the snow.','A chapel at midnight. A rider\'s cloak, black, dripping on the stones.','Your own hands on the altar rail. In the candlelight they are a young man\'s hands, and the hair that falls across them is dark.','An old priest is saying something gentle. You are saying, over and over, "I have to. I have to. Forgive me."','The memory does not tell you what you had to do.'];

@@ -23,7 +23,7 @@ function run(a){
  // from a point in the air (or on the ground), where can you land or swim to?
  const jumpsFrom=(x,y)=>{for(let dy=-H;dy<=0;dy++)for(let dx=-RX;dx<=RX;dx++){const x2=x+dx,y2=y+dy;if(!stand(x2,y2)&&!swimOK(x2,y2))continue;
     if(!colClear(x,y,y2))continue;let ok=true;for(let xx=Math.min(x,x2);xx<=Math.max(x,x2);xx++)if(solid(xx,y2)||solid(xx,y2-1)){ok=false;break}if(ok)push(x2,y2)}};
- const fallFrom=(x,y,d)=>{for(const drift of [0,d,2*d,3*d]){const xx=x+drift;if(!empty(xx,y)||!empty(xx,y-1))continue;let yy=y;while(yy<y+80&&!ground(xx,yy+1)&&empty(xx,yy+1)&&!swimOK(xx,yy))yy++;push(xx,yy)}};
+ const fallFrom=(x,y,d)=>{for(const drift of [0,d,2*d,3*d]){const xx=x+drift;if(!empty(xx,y)||!empty(xx,y-1))continue;let ok=true;for(let k=Math.min(x,xx);k<=Math.max(x,xx);k++)if(!empty(k,y)||!empty(k,y-1))ok=false;if(!ok)continue;let yy=y;while(yy<y+80&&!ground(xx,yy+1)&&empty(xx,yy+1)&&!swimOK(xx,yy))yy++;push(xx,yy)}};
  while(q.length){const [x,y]=q.shift();
   if(swimOK(x,y)){for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){push(x+dx,y+dy);if(!wat(x+dx,y+dy)&&!solid(x+dx,y+dy))fallFrom(x+dx,y+dy,dx)}
    if(!wat(x,y-1))jumpsFrom(x,y-1)}                       // from the surface you can jump out
@@ -34,8 +34,11 @@ function run(a){
   if(swimOK(x,y+1))push(x,y+1);                           // dive in
   jumpsFrom(x,y);
   // wall climb: cling to a wall and wall-jump up it, as high as the wall goes
-  if(climb)for(const d of[-1,1]){if(!(solid(x+d,y)||solid(x+d,y-1)))continue;for(let k=1;k<40;k++){const yy=y-k;if(!empty(x,yy)||!empty(x,yy-1))break;if(!solid(x+d,yy)&&!solid(x+d,yy-1))break;
-    const kk=x+','+yy+'g';if(seen.has(kk))continue;seen.add(kk);jumpsFrom(x,yy);fallFrom(x-d,yy,-d)}}
+  // a climb can start anywhere a jump reaches beside a wall, then goes up the wall as far as it runs
+  if(climb)for(let jy=0;jy<=H;jy++)for(let jx=-RX;jx<=RX;jx++){const x0=x+jx,y0=y-jy;if(!empty(x0,y0)||!empty(x0,y0-1))continue;
+   if(!colClear(x,y,y0)){continue}{let ok=true;for(let xx=Math.min(x,x0);xx<=Math.max(x,x0);xx++)if(solid(xx,y0)||solid(xx,y0-1)){ok=false;break}if(!ok)continue}   // the jump to the wall must be clear
+   for(const d of[-1,1]){if(!(solid(x0+d,y0)||solid(x0+d,y0-1)))continue;for(let k=0;k<40;k++){const yy=y0-k;if(!empty(x0,yy)||!empty(x0,yy-1))break;if(!solid(x0+d,yy)&&!solid(x0+d,yy-1))break;
+    const kk=x0+','+yy+'g';if(seen.has(kk))continue;seen.add(kk);jumpsFrom(x0,yy);fallFrom(x0-d,yy,-d)}}}
   // grapple: haul to any anchor in reach with a clear line, then jump or fall from there
   if(grapple)for(const [ax,ay] of anchors){const dx=ax-x,dy=ay-y;if(dx*dx+dy*dy>9.4*9.4||dy>3)continue;if(!clear(x,y-1,ax,ay))continue;
    const k=ax+','+(ay+1)+'g';if(seen.has(k))continue;seen.add(k);
