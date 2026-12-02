@@ -1,22 +1,26 @@
-name: Build desktop apps
+name: Build Windows app
+
+# Builds the Windows game (a portable .exe and a .zip) on every push, and publishes it as the
+# "latest" GitHub Release, so the newest build can be downloaded from the repository's Releases page.
+# Pull requests are built too (download from the run's artifacts), but do not publish a release.
 
 on:
   workflow_dispatch:
   pull_request:
   push:
+    branches: [main, 'claude/**']
     tags: ['v*']
 
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            cmd: npm run dist:linux
-          - os: windows-latest
-            cmd: npm run dist:win
-    runs-on: ${{ matrix.os }}
+  windows:
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,14 +32,23 @@ jobs:
       - name: Install Electron
         working-directory: desktop
         run: npm install
-      - name: Package
+      - name: Package (portable .exe and .zip)
         working-directory: desktop
-        run: ${{ matrix.cmd }}
+        run: npm run dist:win
       - uses: actions/upload-artifact@v4
         with:
-          name: nameless-flame-${{ matrix.os }}
+          name: nameless-flame-windows
           path: |
             desktop/release/*.exe
             desktop/release/*.zip
-            desktop/release/*.AppImage
-            desktop/release/*.tar.gz
+      - name: Publish the "latest" release
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest desktop/release/*.zip desktop/release/*.exe \
+            --title "The Nameless Flame: latest build" \
+            --notes "Built from ${GITHUB_REF_NAME} at ${GITHUB_SHA::7}. Download the .zip, extract it and run The Nameless Flame.exe, or run the single portable .exe. Windows may warn that the app is unrecognised (it is not code-signed): choose More info, then Run anyway." \
+            --prerelease --target "$GITHUB_SHA"

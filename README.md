@@ -6,20 +6,26 @@ believing you are the fallen hero returning to finish the war. The March remembe
 **Status:** Chapter I, *The Cinder March* (about a quarter of the planned 10–15 hour game).
 Five bosses (three optional), mercy choices, a talent tree, 41 pieces of lore, three save slots, 20 rooms.
 
-## Play
+## Download and play (Windows)
 
-- **Browser:** open `desktop/app/index.html` in any modern browser (after `./build.sh`).
-- **Desktop app:** see *Build the desktop apps* below.
+Open this repository's **Releases** page and download the **latest build**:
+
+- `NamelessFlame-<version>-win-x64.zip`: extract it and run `The Nameless Flame.exe`, or
+- `NamelessFlame-<version>-portable.exe`: a single file you can run directly.
+
+Windows may warn that the app is unrecognised because it is not code-signed: choose **More info**, then **Run anyway**.
+A new build is published automatically on every push.
+
+**Browser:** open `desktop/app/index.html` in any modern browser.
 
 Keyboard, mouse and controller (Xbox, PlayStation, Nintendo layouts detected automatically)
 are fully remappable in Options → Controls. F11 or Alt+Enter toggles fullscreen.
 
-## Build the desktop apps (Windows .exe and Linux)
+## Build the desktop apps yourself
 
-**On GitHub (both platforms):** the *Build desktop apps* workflow runs on every pull request,
-on `v*` tags, and from Actions → Build desktop apps → Run workflow. Download the
-`nameless-flame-windows-latest` (portable `.exe` and `.zip`) and `nameless-flame-ubuntu-latest`
-(`.AppImage` and `.tar.gz`) artifacts from the run.
+**On GitHub:** the *Build Windows app* workflow builds the portable `.exe` and `.zip` on every push and
+pull request, and publishes pushes as the *latest* Release. It can also be started from Actions →
+Build Windows app → Run workflow.
 
 **On Linux (e.g. Arch):** needs Node.js 20+ (`sudo pacman -S nodejs npm`).
 
