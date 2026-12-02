@@ -417,7 +417,7 @@ function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+
  p.update(rdt);if(!s.flags.dropTip&&p.onGround&&p.onOneWay()&&G.room.id==='village'){s.flags.dropTip=1;showTip('drop')}
  for(const e of G.enemies)e.update(edt);G.enemies=G.enemies.filter(e=>!e.gone);
  if(G.boss){G.boss.update(edt);const b=G.boss;
-  if(b&&!b.active&&!b.kneel&&!p.dead&&p.onGround&&G.room.gates.every(g=>Math.abs(g.x*TILE+8-p.cx)>40||Math.abs(g.y*TILE+8-p.cy)>40))startBoss()}
+  if(b&&!b.active&&!b.kneel&&!p.dead&&(p.onGround||p.swim)&&G.room.gates.every(g=>Math.abs(g.x*TILE+8-p.cx)>40||Math.abs(g.y*TILE+8-p.cy)>40))startBoss()}
  if(G.ui)return;
  updateProj(edt);updateHaz(edt);Parts.update(dt);ambient(dt);updateCritters(dt);
  if(!p.dead&&p.hp<p.maxHp()*.25){G.hbT=(G.hbT||0)-rdt;if(G.hbT<=0&&Snd.ac){G.hbT=.9;G.hbPulse=1;const t=Snd.ac.currentTime;INST.heart(0,t,.3,.22,{}).connect(Snd.sfx);INST.heart(0,t+.22,.3,.15,{}).connect(Snd.sfx)}}if(G.hbPulse>0)G.hbPulse-=rdt*1.6;

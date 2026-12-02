@@ -39,6 +39,8 @@ function run(a){
    for(let yy=ay+1;yy>=ay-1;yy--)if(empty(ax,yy)&&empty(ax,yy-1)){jumpsFrom(ax,yy);for(const d of[-1,1])fallFrom(ax+d,yy,d);if(dash)for(const d of[-1,1])for(let kk=1;kk<=7;kk++){const xx=ax+d*kk;if(solid(xx,yy)||solid(xx,yy-1))break;fallFrom(xx,yy,d)}break}}
  }
  const pts=[...seen].filter(k=>!k.endsWith('g'));
+ // REACH_ROOM=id prints that room's map with reachable tiles marked '*' (for the last stage run)
+ if(process.env.REACH_ROOM&&a.dive){const r=ROOMS[process.env.REACH_ROOM];for(let y=0;y<r.h;y++){let row='';for(let x=0;x<r.w;x++){const k=(r.ox+x)+','+(r.oy+y);row+=seen.has(k)?'*':seen.has(k+'g')?'@':r.t[y][x]}console.log(String(y).padStart(2),row)}}
  const rooms={};for(const k of pts){const [x,y]=k.split(',').map(Number);const r=roomAt(x,y);if(r)rooms[r.id]=(rooms[r.id]||0)+1}
  const reachPt=(px,py)=>{const tx=Math.floor(px/16),ty=Math.floor(py/16)-1;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if(seen.has((tx+dx)+','+(ty+dy)))return true;return false};
  const items=[];for(const r of RL)for(const it of r.itemList){let ok=false;for(let dy=0;dy<4;dy++)if(reachPt(it.x,it.y+dy*16))ok=true;items.push(it.id+':'+ok)}

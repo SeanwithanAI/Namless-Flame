@@ -19,6 +19,7 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
     node tools/gallery.js [out.png] [scale] [rows]  # every character in key poses, enlarged, for art review
     node tools/agent.js run [report.md]          # a combat bot plays Chapter I in order and writes a balance/bug report
     node tools/agent.js serve [port]             # headless game you drive over HTTP (/state, /act, /eval), for AI agents
+    python3 tools/gen_ch2.py                     # regenerate the Chapter II room maps (REACH_ROOM=id node tools/reach.js shows what is reachable)
 
 `window.__api` and `window.__G` expose internals for the playtest; keep them.
 
@@ -45,7 +46,7 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
 
 - World units: tiles are 16 px; the camera shows `VH` (200/234/270) virtual pixels of height.
   UI is drawn in UI units, 540 tall (`UH`), width `UW` follows the aspect ratio. Use `uiT()`.
-- Map legend is at the top of `10_world.js` (enemies: h husk, d hound, a archer, c crow, k Loyalist, g Fallen Dawnguard, w Toll-Warden, e Ember Wisp). Gated ledges are 5+ tiles (double jump); normal steps are at most 3.
+- Map legend is at the top of `10_world.js` (enemies: h husk, d hound, a archer, c crow, k Loyalist, g Fallen Dawnguard, w Toll-Warden, e Ember Wisp, s Drowned Deckhand, q Choir Acolyte, l Lamprey, u Dawnguard Sentry; ~ deep water, O grapple ring). Gated ledges are 5+ tiles (double jump); normal steps are at most 3.
   Single jump peaks at about 55 px and double jump at about 100 px. Re-run `tools/reach.js` after changing jump physics or maps.
 - Combat timings (roll length, cancel windows, stamina delay) are the named constants at the top of `30_entities.js`; the input buffer is `BUF_T` in `00a_core.js`.
   Assist settings live in `SET` (`dmgTaken`, `foeSpeed`, `parryWide`, `keepAsh`); enemies, bosses, projectiles and hazards run on `edt`, the player on real time.
