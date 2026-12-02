@@ -135,6 +135,13 @@ Every attack has a readable tell (pose, glowing eyes or visor) and ends in a rec
 
 ## Regions and bosses (★ = optional)
 
+### Boss design rules (v0.5)
+Taken from what makes Death's Gambit bosses read well, applied to our own designs: bosses tower over the player (2–3× height), have one strong silhouette idea and one glowing accent colour, layered detail (plates, fleece, tatters, gold trim), an oversized signature weapon, and at least one signature move tied to their story.
+- **Brann** (orange): ram skull with two great curled horns, fleece mantle, an ember heart glowing behind charred ribs; burns from behind in phase 2. Moves: sweep and back-swing (catches jumps), slam, leap (doubled in phase 2), hook-and-reel grab (roll out before the slam), ember rain, and *The Flock Answers*: he shakes the clapperless bell and his burned flock stampedes across the fold (jump them).
+- **Mother Sallow** (violet): tall and gaunt, hair to the floor, twig crown, claw hands, a gown that dissolves into smoke; in phase 2 shadow arms unfold and her hair rises as if underwater. Moves: thorn volley, grasping shadow hands, crows, teleport, scythe sweep, and *Lullaby*: rings of song roll outward and the dead get up.
+- **Ser Ossian** (gold): a towering knight in steel plate with gold trim, bronze bell-helm, royal-blue cloak and a bell-bronze greatsword. Moves: combo, lunge, parry stance and riposte, tolls at 75/50/25%, *Knell* (leaping slam that rings out a shockwave) and, in phase 2, *Toll of Ages* (spinning advance).
+- **Gnasher** (ember): the Prince's war hound in iron barding with the horned crown, a spiked muzzle and a broken chain dragging from its collar. Moves: double bite, charge into the wall, pounce, howl (hounds and falling rocks), *Ember Breath* along the ground, and in phase 2 a frenzy of three chained pounces.
+
 ### 1. The Cinder March (~3 h) — BUILT (Chapter I), expansion planned for v0.5
 - Brann, the Burned Shepherd → double jump
 - Mother Sallow, Witch of the Mill → air dash

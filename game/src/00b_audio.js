@@ -25,6 +25,10 @@ const SFX={
  swing(){Snd.noise(.13,{ft:'bandpass',f:2400,fs:700,q:1.2,v:.18})},
  // "Can't block this": a low hit, a scrape and a high warning bell, unlike any other sound in the game
  peril(){Snd.tone(70,.22,{type:'square',v:.12,slide:-25});Snd.noise(.22,{ft:'highpass',f:5200,fs:2600,v:.12,at:.03});Snd.tone(2960,.5,{type:'sine',v:.1,verb:.6,at:.04});Snd.tone(1480,.4,{type:'triangle',v:.05,verb:.4,at:.04})},
+ // boss signatures
+ bellshake(){for(let i=0;i<5;i++)Snd.noise(.07,{ft:'highpass',f:3800,v:.09,at:i*.09});Snd.tone(330,.5,{type:'triangle',v:.05,verb:.6})},
+ lullaby(){[1318,1174,1046,988,880,988].forEach((f,i)=>Snd.tone(f,.6,{type:'sine',v:.05,at:i*.16,verb:.8}));Snd.tone(440,1.2,{type:'triangle',v:.03,verb:.8,slide:-30})},
+ breath(){Snd.noise(1.1,{f:1400,fs:280,v:.22,a:.08});Snd.tone(58,1,{type:'sawtooth',v:.08,slide:-12})},
  // enemy wind-up cues
  groan(){Snd.tone(105,.5,{type:'sawtooth',v:.06,slide:-30,a:.08,verb:.3});Snd.noise(.4,{f:420,fs:240,v:.06,a:.08})},
  hiss(){Snd.noise(.42,{ft:'bandpass',f:1900,fs:3200,q:1.6,v:.1,a:.12})},

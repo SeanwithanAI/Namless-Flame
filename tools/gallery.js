@@ -25,21 +25,22 @@ const SCALE = +(process.argv[3] || 4), ONLY = process.argv[4] ? process.argv[4].
       ['Archer', [E('archer', e => {}), E('archer', e => { e.state = 'windup'; e.t = .5 }), E('archer', e => { e.state = 'volleyW'; e.t = .8 }), E('archer', e => { e.state = 'hop' })]],
       ['Crow', [E('crow', e => {}), E('crow', e => { e.anim = .1 }), E('crow', e => { e.state = 'swoop' })]],
       ['Loyalist', [E('knight', e => {}), E('knight', e => { e.state = 'chase'; e.anim = .4 }), E('knight', e => { e.state = 'windup' }), E('knight', e => { e.state = 'attack' }), E('knight', e => { e.state = 'stagger' }), E('knight', e => { e.state = 'bashW' }), E('knight', e => { e.state = 'bash' }), E('knight', e => { e.state = 'sweepW' }), E('knight', e => { e.state = 'sweep'; e.t = .07 }), E('knight', e => { e.state = 'chargeW' }), E('knight', e => { e.state = 'charge'; e.anim = .3 })]],
-      ['Brann', [B('brann', b => {}, 3), B('brann', b => { b.state = 'sweep'; b.t = .5 }, 3), B('brann', b => { b.state = 'slam'; b.t = .8 }, 3)]],
-      ['Sallow', [B('sallow', b => {}, 2), B('sallow', b => { b.state = 'volley'; b.t = .3 }, 2), B('sallow', b => { b.state = 'roots'; b.t = .3 }, 2)]],
-      ['Ossian', [B('ossian', b => {}, 2), B('ossian', b => { b.state = 'combo'; b.t = .3 }, 2), B('ossian', b => { b.state = 'heavy'; b.t = .5 }, 2), B('ossian', b => { b.state = 'stance'; b.t = .2 }, 2)]],
-      ['Gnasher', [B('gnasher', b => {}, 2), B('gnasher', b => { b.state = 'prowl'; b.t = .3 }, 2), B('gnasher', b => { b.state = 'pounce'; b.t = .2 }, 2), B('gnasher', b => { b.state = 'howl'; b.t = .4 }, 2)]],
+      ['Brann', [B('brann', b => {}, 3), B('brann', b => { b.state = 'sweep'; b.t = .5 }, 3), B('brann', b => { b.state = 'slam'; b.t = .8 }, 3), B('brann', b => { b.state = 'flock'; b.t = .3 }, 3), B('brann', b => { b.phase = 2 }, 3)]],
+      ['Sallow', [B('sallow', b => {}, 2), B('sallow', b => { b.state = 'volley'; b.t = .3 }, 2), B('sallow', b => { b.state = 'roots'; b.t = .3 }, 2), B('sallow', b => { b.state = 'lullaby'; b.t = .5 }, 2), B('sallow', b => { b.phase = 2; b.state = 'volley' }, 2)]],
+      ['Ossian', [B('ossian', b => {}, 2), B('ossian', b => { b.state = 'combo'; b.t = .3 }, 2), B('ossian', b => { b.state = 'heavy'; b.t = .5 }, 2), B('ossian', b => { b.state = 'stance'; b.t = .2 }, 2), B('ossian', b => { b.state = 'knell'; b.jumped = 1 }, 2), B('ossian', b => { b.state = 'spin'; b.t = .9; b.phase = 2 }, 2)]],
+      ['Gnasher', [B('gnasher', b => {}, 2), B('gnasher', b => { b.state = 'prowl'; b.t = .3 }, 2), B('gnasher', b => { b.state = 'pounce'; b.t = .2 }, 2), B('gnasher', b => { b.state = 'howl'; b.t = .4 }, 2), B('gnasher', b => { b.state = 'breath'; b.t = .7 }, 3), B('gnasher', b => { b.phase = 2; b.state = 'prowl'; b.vx = 60 }, 3)]],
       ['NPCs', ['halvard', 'maren', 'tobin', 'dace', 'pell', 'wynn'].map(N)]].filter(r => !ONLY || ONLY.includes(r[0]));
+    const big = ['Brann', 'Sallow', 'Ossian', 'Gnasher', 'Captain'], RH = r => big.includes(r[0]) ? 120 : CH, Y0 = rows.map((r, i) => rows.slice(0, i).reduce((n, q) => n + RH(q), 0));
     const LW = 70, cols = Math.max(...rows.map(r => r[1].reduce((n, c) => n + (c.w || 1), 0)));
-    const c = document.createElement('canvas'); c.width = (LW + cols * CW) * S; c.height = rows.length * CH * S; const x = c.getContext('2d');
+    const c = document.createElement('canvas'); c.width = (LW + cols * CW) * S; c.height = rows.reduce((n, r) => n + RH(r), 0) * S; const x = c.getContext('2d');
     x.fillStyle = '#5a5866'; x.fillRect(0, 0, c.width, c.height);
     const prev = X.setCtx(x);
     rows.forEach(([label, cells], ri) => {
-      x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = ri % 2 ? '#625f6e' : '#57545f'; x.fillRect(0, ri * CH * S, c.width, CH * S);
-      x.fillStyle = '#f0e6d8'; x.font = `${6 * S}px monospace`; x.fillText(label, 4 * S, (ri * CH + 12) * S);
+      x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = ri % 2 ? '#625f6e' : '#57545f'; x.fillRect(0, Y0[ri] * S, c.width, RH(rows[ri]) * S);
+      x.fillStyle = '#f0e6d8'; x.font = `${6 * S}px monospace`; x.fillText(label, 4 * S, (Y0[ri] + 12) * S);
       let col = 0;
       for (const cell of cells) {
-        const w = cell.w || 1, wx = LW + (col + w / 2) * CW, wy = ri * CH + CH - 8; col += w;
+        const w = cell.w || 1, wx = LW + (col + w / 2) * CW, wy = Y0[ri] + RH(rows[ri]) - 8; col += w;
         x.setTransform(S, 0, 0, S, 0, 0); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(wx - CW * w / 2 + 2, wy, CW * w - 4, 1);
         x.imageSmoothingEnabled = false;
         if (cell.kind === 'player') { const p = new A.Player(wx, wy); G.player = p; p.onGround = true; p.anim = .4; cell.setup(p); for (let i = 0; i < 40; i++) { G.time += 1 / 60; X.updateCape(p, 1 / 60) } X.drawPlayer(p) }
