@@ -16,9 +16,10 @@ function touchMenuMode(){return G.state!=='play'||!!G.ui||!!G.cine||!G.player||G
 // rebuild Input.touch from every finger still down
 function touchApply(){const T={};for(const id in TOUCH.act){const c=TOUCH.act[id];if(c.a)T[c.a]=true;else if(c.pad){const dx=c.x-TPAD.x,dy=c.y-TPAD.y;
   if(dx<-20)T.left=true;if(dx>20)T.right=true;if(dy<-34)T.up=true;if(dy>34)T.down=true}}Input.touch=T}
-function touchStart(e){e.preventDefault();Snd.init();TOUCH.on=true;Input.usedTouch=true;Input.usedPad=false;
+function touchStart(e){e.preventDefault();Snd.init();TOUCH.on=true;const pad=Input.padConnected;if(!pad){Input.usedTouch=true;Input.usedPad=false}
  for(const t of e.changedTouches){const[x,y]=toUI(t);
-  if(touchMenuMode()){Input.mouse.x=x;Input.mouse.y=y;Input.mouseActive=true;Input.mouse.moved=true;
+  if(touchMenuMode()||pad){if(!touchMenuMode())continue;   // with a controller, the screen only works as a pointer in menus
+   Input.mouse.x=x;Input.mouse.y=y;Input.mouseActive=true;Input.mouse.moved=true;
    if(x<120&&y<70&&G.ui){Input.taps.Escape=true;continue}   // the Back button
    Input.mouse.click=true;continue}
   let hitB=null;for(const b of touchButtons())if(Math.hypot(x-b.x,y-b.y)<b.r*1.2){hitB=b;break}
@@ -30,10 +31,15 @@ function touchMove(e){e.preventDefault();for(const t of e.changedTouches){const 
 function touchEnd(e){e.preventDefault();for(const t of e.changedTouches)delete TOUCH.act[t.identifier];touchApply()}
 for(const [ev,f] of [['touchstart',touchStart],['touchmove',touchMove],['touchend',touchEnd],['touchcancel',touchEnd]])cv.addEventListener(ev,f,{passive:false});
 // the Android shell calls these (android/app/src/main/java/.../MainActivity.java)
+// A controller read natively by the app (a WebView does not reliably expose gamepads): a standard-layout pad that
+// Input.poll merges with any the browser reports. While one is connected the touch controls stay hidden.
+window.__androidPad=(b,a,name)=>{Input.vpad={id:name||'Android controller',index:90,connected:true,mapping:'standard',buttons:b.map(v=>({pressed:!!v,value:v?1:0})),axes:a}};
+window.__androidPadConnected=(on,name)=>{Input.nativePad=!!on;if(on){Input.usedPad=true;Input.usedTouch=false;TOUCH.act={};touchApply()}else{Input.vpad=null;Input.usedPad=false}};
 window.__androidBack=()=>{Input.taps.Escape=true};
 window.__androidPause=()=>{try{if(Snd.ac)Snd.ac.suspend()}catch(e){}TOUCH.act={};touchApply();if(G.state==='play'&&!G.ui&&!G.cine&&G.player&&!G.player.dead)openUI(PauseMenu())};
 window.__androidResume=()=>{try{if(Snd.ac)Snd.ac.resume()}catch(e){}};
-function drawTouch(){if(!TOUCH.on)return;ctx.save();uiT();
+function drawTouch(){if(!TOUCH.on||Input.padConnected)return;   // hidden while a controller is connected
+ctx.save();uiT();
  const ring=(x,y,r,on)=>{ctx.fillStyle=on?'rgba(255,190,110,.32)':'rgba(10,6,8,.34)';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=on?'rgba(255,224,170,.8)':'rgba(232,200,150,.45)';ctx.stroke()};
  if(touchMenuMode()){if(G.ui){ring(52,36,24,false);ctx.restore();txt('BACK',52,36,{align:'center',base:'middle',size:14,c:'#e8dcc8'});return}ctx.restore();return}
  // d-pad

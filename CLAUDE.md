@@ -48,7 +48,7 @@ new APK installs over the last one (saves kept); a Play Store release needs its 
 | `40_bosses.js` | Boss base class (kneel → mercy flow, parry stagger, two or three phases) and all eighteen bosses (Aldren adds a last stand at 10%). New Game+ scaling: `BOSS_NG`, `ENEMY_NG`, `NG_DMG`. |
 | `50_story.js` | All text: lore, NPC dialogue by story stage, journal data, boss lines, rewards, talents, intro, tutorial prompts, the memories (`VISION`…`VISION4`), the three endings (`ENDINGS`) and the credits (`CREDITS`). |
 | `55_life.js` | Critters (fireflies, rats, birds, moths, bats) and reactive grass. |
-| `58_touch.js` | Touch controls (phones, tablets, the Android app): d-pad, action buttons, taps as clicks in menus, touch button prompts, the Android back/pause hooks. |
+| `58_touch.js` | Touch controls (phones, tablets, the Android app): d-pad, action buttons, taps as clicks in menus, touch button prompts, the Android back/pause hooks, and the Android app's native controller (`__androidPad`); touch controls hide while a controller is connected. |
 | `60_game.js` | Game state `G`, save slots, rooms/camera, boss flow, every UI screen (dialog, menus, options, talents, journal, map, slots, title), update/draw loop. The finale: `startReveal`, `G.lowerSword`, `finale`, `CreditsUI`, `afterEnding`, `newGamePlus`; per-boss fight music in `BOSS_MUSIC`. |
 | `shell_bot.html` | Closes the IIFE. |
 

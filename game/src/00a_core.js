@@ -77,7 +77,8 @@ const Input={down:{},taps:{},pad:{},padRaw:[],padPrevRaw:[],touch:{},touchTap:{}
  back(){return this.menu.back||this.mouse.rclick},
  // Every connected pad is read and merged, so it does not matter which one the system lists first. Steam (Steam Controller,
  // Steam Deck, and any pad under Steam Input) shows up as a virtual Xbox-layout pad, sometimes beside the physical device.
- poll(){const pads=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(p=>p&&p.connected&&p.mapping!=='xr-standard');
+ poll(){const pads=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(p=>p&&p.connected&&p.mapping!=='xr-standard');if(this.vpad)pads.push(this.vpad);   // vpad: the Android app's controller (58_touch.js)
+  this.padConnected=pads.length>0||!!this.nativePad;
   this.pad={};this.padMenu={};this.padPrevRaw=this.padRaw;this.padRaw=[];if(!pads.length)return;
   const live=p=>p.buttons.some(q=>q&&(q.pressed||q.value>0.5))||p.axes.slice(0,4).some(v=>Math.abs(v)>.5);
   const gp=pads.find(live)||this.lastPad&&pads.find(p=>p.index===this.lastPad)||pads[0];if(live(gp))this.lastPad=gp.index;

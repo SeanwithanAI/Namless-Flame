@@ -14,7 +14,8 @@ Open this repository's **Releases** page and download the **latest build**:
 - `NamelessFlame-<version>-win-x64.zip`: extract it and run `The Nameless Flame.exe`, or
 - `NamelessFlame-<version>-portable.exe`: a single file you can run directly.
 - `NamelessFlame-android.apk`: open it on an Android phone or tablet (allow installs from your browser or files app
-  when asked). It has on-screen touch controls; a Bluetooth controller works too.
+  when asked). It has on-screen touch controls, which hide themselves whenever a controller is connected (a handheld's
+  built-in one, such as the AYN Thor's, or a Bluetooth pad).
 
 **Saves:** installing a newer build over an older one keeps your saves (Windows keeps them in
 `%APPDATA%\The Nameless Flame`, whichever folder you run the game from). Saves stay on the device they were made on.

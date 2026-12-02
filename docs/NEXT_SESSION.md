@@ -118,7 +118,11 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
 - **Android app** (`android/`): a full-screen landscape WebView around the same `index.html`; no permissions; back =
   the game's Back/Pause; leaving the app pauses. The workflow builds `NamelessFlame-android.apk` on every push and
   publishes it with the Windows build. Signed with the committed sideload key (fine for sharing; not for the Play Store).
-  **Not yet tested on a real phone** (only an emulated touch screen): check performance, audio and the button layout.
+  Controllers (a handheld's built-in pad, e.g. the owner's AYN Thor, or Bluetooth) are read natively in MainActivity and
+  passed to the game as a standard pad (`window.__androidPad`, merged in `Input.poll`), because a WebView does not reliably
+  expose gamepads; while one is connected the touch controls are hidden and prompts show pad glyphs.
+  **Not yet tested on a real device** (only an emulated touch screen): check performance, audio, the button layout, and
+  the AYN Thor's button mapping (A/B positions).
 
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
