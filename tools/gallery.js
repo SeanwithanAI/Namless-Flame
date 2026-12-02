@@ -41,13 +41,18 @@ const SCALE = +(process.argv[3] || 4), ONLY = process.argv[4] ? process.argv[4].
       ['Elda', [B('elda', b => {}, 3), B('elda', b => { b.state = 'swing'; b.t = .1 }, 3), B('elda', b => { b.state = 'beam'; b.t = .7 }, 3), B('elda', b => { b.state = 'call' }, 3), B('elda', b => { b.phase = 2 }, 3)]],
       ['Twins', [B('twins', b => {}, 4), B('twins', b => { b.state = 'throw'; b.t = .3; b.o.state = 'hookW' }, 4), B('twins', b => { b.phase = 2; b.o.fallen = true }, 4)]],
       ['Gullet', [B('gullet', b => {}, 4), B('gullet', b => { b.state = 'bite'; b.t = .5 }, 4), B('gullet', b => { b.state = 'lure'; b.t = 1 }, 4)]],
+      ['Kerrin', [B('kerrin', b => {}, 3), B('kerrin', b => { b.state = 'censer'; b.t = .1 }, 3), B('kerrin', b => { b.state = 'encase' }, 3), B('kerrin', b => { b.phase = 2 }, 3)]],
+      ['Stag', [B('stag', b => {}, 4), B('stag', b => { b.state = 'charge'; b.t = .2 }, 4), B('stag', b => { b.phase = 2 }, 4)]],
+      ['Isolde', [B('isolde', b => {}, 3), B('isolde', b => { b.state = 'lunge'; b.t = .6 }, 3), B('isolde', b => { b.state = 'stance' }, 3), B('isolde', b => { b.state = 'knell'; b.t = .3 }, 3)]],
+      ['Hroth', [B('hroth', b => {}, 4), B('hroth', b => { b.state = 'fist'; b.t = .3 }, 4), B('hroth', b => { b.state = 'breath'; b.t = .6 }, 4)]],
+      ['Sentinel', [B('sentinel', b => {}, 3), B('sentinel', b => { b.state = 'halberd'; b.t = .1 }, 3), B('sentinel', b => { b.state = 'burst'; b.t = .6 }, 3)]],
       ['Captain', [B('captain', b => {}, 3), B('captain', b => { b.state = 'thrust'; b.t = .6 }, 3), B('captain', b => { b.state = 'wall' }, 3), B('captain', b => { b.state = 'horn' }, 3), B('captain', b => { b.state = 'sweep'; b.t = .2 }, 3), B('captain', b => { b.phase = 2; b.state = 'brand'; b.t = .3 }, 3)]],
       ['Brann', [B('brann', b => {}, 3), B('brann', b => { b.state = 'sweep'; b.t = .5 }, 3), B('brann', b => { b.state = 'slam'; b.t = .8 }, 3), B('brann', b => { b.state = 'flock'; b.t = .3 }, 3), B('brann', b => { b.phase = 2 }, 3)]],
       ['Sallow', [B('sallow', b => {}, 2), B('sallow', b => { b.state = 'volley'; b.t = .3 }, 2), B('sallow', b => { b.state = 'roots'; b.t = .3 }, 2), B('sallow', b => { b.state = 'lullaby'; b.t = .5 }, 2), B('sallow', b => { b.phase = 2; b.state = 'volley' }, 2)]],
       ['Ossian', [B('ossian', b => {}, 2), B('ossian', b => { b.state = 'combo'; b.t = .3 }, 2), B('ossian', b => { b.state = 'heavy'; b.t = .5 }, 2), B('ossian', b => { b.state = 'stance'; b.t = .2 }, 2), B('ossian', b => { b.state = 'knell'; b.jumped = 1 }, 2), B('ossian', b => { b.state = 'spin'; b.t = .9; b.phase = 2 }, 2)]],
       ['Gnasher', [B('gnasher', b => {}, 2), B('gnasher', b => { b.state = 'prowl'; b.t = .3 }, 2), B('gnasher', b => { b.state = 'pounce'; b.t = .2 }, 2), B('gnasher', b => { b.state = 'howl'; b.t = .4 }, 2), B('gnasher', b => { b.state = 'breath'; b.t = .7 }, 3), B('gnasher', b => { b.phase = 2; b.state = 'prowl'; b.vx = 60 }, 3)]],
       ['NPCs', ['halvard', 'maren', 'tobin', 'dace', 'pell', 'wynn', 'agna'].map(N)]].filter(r => !ONLY || ONLY.includes(r[0]));
-    const big = ['Brann', 'Sallow', 'Ossian', 'Gnasher', 'Captain', 'Morrow', 'Matron', 'Elda', 'Twins', 'Gullet'], RH = r => big.includes(r[0]) ? 120 : CH, Y0 = rows.map((r, i) => rows.slice(0, i).reduce((n, q) => n + RH(q), 0));
+    const big = ['Brann', 'Sallow', 'Ossian', 'Gnasher', 'Captain', 'Morrow', 'Matron', 'Elda', 'Twins', 'Gullet', 'Kerrin', 'Stag', 'Isolde', 'Hroth', 'Sentinel'], RH = r => big.includes(r[0]) ? 120 : CH, Y0 = rows.map((r, i) => rows.slice(0, i).reduce((n, q) => n + RH(q), 0));
     const LW = 70, cols = Math.max(...rows.map(r => r[1].reduce((n, c) => n + (c.w || 1), 0)));
     const c = document.createElement('canvas'); c.width = (LW + cols * CW) * S; c.height = rows.reduce((n, r) => n + RH(r), 0) * S; const x = c.getContext('2d');
     x.fillStyle = '#5a5866'; x.fillRect(0, 0, c.width, c.height);

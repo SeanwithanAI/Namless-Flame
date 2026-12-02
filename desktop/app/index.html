@@ -2633,6 +2633,7 @@ function drawProj(t){for(const q of G.proj){const x=Math.round(q.x),y=Math.round
  else if(q.kind==='tide'){ctx.save();ctx.globalAlpha=.85;for(let i=0;i<4;i++){const hh=q.h*(.55+.45*Math.sin(t*20+i*1.7));R(x+i*4,y+q.h-hh,4,hh,i%2?'#7aa6b8':'#cfe6ee')}R(x,y+q.h-2,q.w,2,'#ffffff');ctx.restore()}
  else if(q.kind==='harpoon'){ctx.save();ctx.translate(x+q.w/2,y+1);ctx.rotate(Math.atan2(q.vy,q.vx));R(-9,-.7,16,1.4,q.friendly?'#e8dcc0':'#6a5440');poly([7,-2.4,12,0,7,2.4],'#c8c8d0');poly([7,-2.4,5,-3.6,6,-1],'#c8c8d0');ctx.restore()}
  else if(q.kind==='spark'){ctx.save();ctx.translate(x+4,y+4);ctx.globalCompositeOperation='lighter';circ(0,0,5,'rgba(255,200,120,.25)');circ(0,0,2.6,'#ffd080');circ(0,0,1.2,'#ffffff');ctx.restore();ctx.strokeStyle='rgba(210,235,240,.6)';ctx.lineWidth=.6;ctx.beginPath();ctx.arc(x+4,y+4,4.5,0,7);ctx.stroke()}
+ else if(q.kind==='boulder'){ctx.save();ctx.translate(x+9,y+9);ctx.rotate((q.t||0)*6);blob([-9,-3,-5,-9,4,-8,9,-2,7,6,-2,9,-8,5],'#5a6a78');blob([-9,-3,-5,-9,4,-8,2,-3,-6,0],'#8a9aa8');R(-3,-6,5,2,'#e8f0f8');ctx.restore()}
  else if(q.kind==='shard'){ctx.save();ctx.translate(x+3,y+1);ctx.rotate(Math.atan2(q.vy,q.vx));poly([-5,0,0,-2,6,0,0,2],'#cfe6f6');R(-3,-.4,7,.8,'#ffffff');ctx.restore()}
  else if(q.kind==='note'){const k=Math.sin((q.t||0)*9)*.8;ctx.save();ctx.translate(x+3.5,y+3.5);ctx.globalCompositeOperation='lighter';circ(0,0,5+k,'rgba(120,190,240,.25)');circ(0,0,3,'#a8dcff');circ(0,0,1.6,'#ffffff');ctx.restore();R(x+5,y-3,1,6,'#d8f0ff');R(x+5,y-3,3,1,'#d8f0ff')}
  else if(q.kind==='sheep'){const b=Math.abs(Math.sin((q.t||0)*18+q.ph))*2,d=q.vx>0?1:-1;ctx.save();ctx.translate(x+7,y+13);ctx.scale(d,1);ctx.globalCompositeOperation='lighter';
@@ -2654,7 +2655,8 @@ function updateHaz(dt){const p=G.player;
   if(active&&h.kind==='ember'&&!h.boomed){h.boomed=true;SFX.fire();Parts.burst(h.x+h.w/2,h.y+h.h,14,{c:['#ff8a2a','#ffd080','#ff4a1a'],sp0:30,sp1:120,a0:Math.PI,a1:Math.PI*2,g:300})}
   if(active&&h.kind==='bolt'&&!h.boomed){h.boomed=true;SFX.thrust()}
   if(active&&h.kind==='ball'&&!h.boomed){h.boomed=true;SFX.boom();G.shake=Math.max(G.shake,4);Parts.burst(h.x+h.w/2,h.y+h.h,16,{c:['#2a2a2a','#ff8a2a','#cfe6ee'],sp0:30,sp1:130,a0:Math.PI,a1:Math.PI*2,g:400})}
-  if(active&&h.kind==='pillar'&&!h.boomed){h.boomed=true;SFX.note(true)}
+  if(active&&h.kind==='pillar'&&!h.boomed){h.boomed=true;if(h.cold)SFX.whine();else SFX.note(true)}
+  if(active&&h.kind==='icicle'&&!h.boomed){h.boomed=true;SFX.clank();Parts.burst(h.x+h.w/2,h.y+h.h,10,{c:['#e8f8ff','#9ac8e0'],sp0:30,sp1:90,a0:Math.PI,a1:Math.PI*2,g:300})}
   if(active&&h.kind==='rock'&&!h.boomed){h.boomed=true;SFX.boom();G.shake=Math.max(G.shake,3);Parts.burst(h.x+h.w/2,h.y+h.h,12,{c:['#4a4038','#6a5a4a'],sp0:30,sp1:100,a0:Math.PI,a1:Math.PI*2,g:400})}
   if(h.kind==='root'&&active&&!h.boomed){h.boomed=true;SFX.magic()}
   if(h.t>h.warn+h.act)h.done=true}
@@ -2664,15 +2666,17 @@ function drawHaz(t){for(const h of G.haz){const x=Math.round(h.x),y=Math.round(h
   ctx.strokeStyle=vio?'rgba(140,70,220,.5)':blu?'rgba(80,150,230,.5)':'rgba(255,140,60,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(h.x,h.y,h.r-5,0,7);ctx.stroke();ctx.restore();continue}
  if(h.kind==='lamp'){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(x,0,x+h.w,0);g.addColorStop(0,'rgba(255,220,140,0)');g.addColorStop(.5,'rgba(255,235,180,.85)');g.addColorStop(1,'rgba(255,220,140,0)');ctx.fillStyle=g;ctx.fillRect(x-6,y-40,h.w+12,h.h+40);R(x+h.w/2-1,y-40,2,h.h+40,'#fffaf0');ctx.restore();continue}
  if(h.kind==='scythe'){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='#b070ff';ctx.globalAlpha=.85;ctx.beginPath();ctx.ellipse(x+h.w/2,y+h.h/2,h.w/2,h.h/2,0,0,7);ctx.fill();ctx.fillStyle='#f0d8ff';ctx.fillRect(x+4,y+h.h/2-1,h.w-8,2);ctx.restore();continue}
- if(warn){ctx.globalAlpha=.25+.5*k*(Math.sin(t*30)*.5+.5);const c=h.kind==='root'?'#b070ff':h.kind==='rock'?'#c8b8a0':h.kind==='pillar'?'#8ac8ff':h.kind==='ball'?'#e8e0d0':'#ff6a2a';R(x,y+h.h-2,h.w,2,c);if(h.kind!=='root')R(x+h.w/2-1,y-120,2,h.h+118,c);ctx.globalAlpha=1;continue}
+ if(warn){ctx.globalAlpha=.25+.5*k*(Math.sin(t*30)*.5+.5);const c=h.kind==='root'?'#b070ff':h.kind==='rock'?'#c8b8a0':h.kind==='pillar'||h.kind==='icicle'||h.ice?'#8ac8ff':h.kind==='ball'?'#e8e0d0':'#ff6a2a';if(h.kind==='icicle'){ctx.globalAlpha=.25+.5*k*(Math.sin(t*30)*.5+.5);R(x,y+h.h-2,h.w,2,c);ctx.globalAlpha=1;continue}R(x,y+h.h-2,h.w,2,c);if(h.kind!=='root')R(x+h.w/2-1,y-120,2,h.h+118,c);ctx.globalAlpha=1;continue}
  if(h.kind==='root'){const rise=Math.min(1,k*4),cx=x+h.w/2,by=y+h.h;ctx.save();ctx.translate(cx,by);   // a grasping shadow hand
   const hh=h.h*rise;tseg(-3,0,Math.PI,hh*.55,9,7,'#2a1236',0);ctx.translate(0,-hh*.55);blob([-6,0,-6.5,-7,-2,-10,3,-9.5,6.5,-6,6,0],'#3a1a4a');
   for(let i=0;i<4;i++)strand(-4.5+i*3,-8.5,Math.PI+(i-1.5)*.22,hh*.4,3,i%2?'#3a1a4a':'#4a2260',(i-1.5)*-.5,4);strand(6,-4,Math.PI*.62,hh*.22,2.6,'#3a1a4a',-.6,3);
   ctx.globalCompositeOperation='lighter';circ(0,-5,5,'rgba(176,112,255,.25)');ctx.globalCompositeOperation='source-over';ctx.restore()}
+ else if(h.kind==='icicle'){const rise=Math.min(1,k*5),hh=h.h*rise;poly([x,y+h.h,x+h.w/2,y+h.h-hh,x+h.w,y+h.h],'#cfe6f6');poly([x+h.w*.35,y+h.h,x+h.w/2,y+h.h-hh*.9,x+h.w*.55,y+h.h],'#ffffff')}
+ else if(h.kind==='ember'&&h.ice){const fy=y-120+Math.min(1,k*5)*120;poly([x+h.w/2-4,fy,x+h.w/2+4,fy,x+h.w/2,fy+h.h],'#cfe6f6');R(x+h.w/2-1,fy,1,h.h*.7,'#ffffff')}
  else if(h.kind==='ember'){ctx.globalCompositeOperation='lighter';const fy=y-120+Math.min(1,k*5)*120;R(x+h.w/2-3,fy,6,h.h,'#ff6a1a');R(x+h.w/2-1,fy,2,h.h,'#fff0c0');ctx.globalCompositeOperation='source-over'}
  else if(h.kind==='bolt'){const fy=y-130+Math.min(1,k*6)*130;R(x+3,fy,1.4,h.h,'#5a5048');poly([x+1.4,fy+h.h-3,x+3.7,fy+h.h+2,x+6,fy+h.h-3],'#c8c8d0');R(x+1.6,fy,4,2,'#7a1b24')}
  else if(h.kind==='ball'){const fy=y-130+Math.min(1,k*6)*130;circ(x+h.w/2,fy+h.h/2,6,'#1e1e20');circ(x+h.w/2-2,fy+h.h/2-2,2,'#4a4a4e');R(x+h.w/2,fy-2,1,3,'#ffb040')}
- else if(h.kind==='pillar'){ctx.save();ctx.globalCompositeOperation='lighter';const a=1-k;ctx.fillStyle=`rgba(150,210,255,${.5*a+.2})`;ctx.fillRect(x,y,h.w,h.h);ctx.fillStyle=`rgba(240,250,255,${.8*a})`;ctx.fillRect(x+h.w/2-2,y,4,h.h);ctx.restore()}
+ else if(h.kind==='pillar'){ctx.save();ctx.globalCompositeOperation='lighter';const a=1-k;ctx.fillStyle=h.cold?`rgba(220,240,255,${.45*a+.15})`:`rgba(150,210,255,${.5*a+.2})`;ctx.fillRect(x,y,h.w,h.h);ctx.fillStyle=`rgba(240,250,255,${.8*a})`;ctx.fillRect(x+h.w/2-2,y,4,h.h);ctx.restore()}
  else if(h.kind==='rock'){const fy=y-110+Math.min(1,k*5)*110;R(x,fy,h.w,h.h,'#4a4038');R(x,fy,h.w,3,'#6a5a4a')}
  else if(h.kind==='fire'){ctx.globalCompositeOperation='lighter';for(let i=0;i<h.w;i+=3){const fh=4+Math.sin(t*14+i)*3+3;R(x+i,y+h.h-fh,3,fh,i%6?'#ff6a1a':'#ffb040')}ctx.globalCompositeOperation='source-over'}}}
 // ================= BOSSES =================
@@ -2687,7 +2691,13 @@ const BOSSDEF={
  matron:{name:'THE CHOIR MATRON',title:'Who Kept Them Singing',w:22,h:64,hp:900,shards:1000,fly:true,dm:1.2},
  elda:{name:'SAINT ELDA',title:'Keeper of the Light',w:20,h:44,hp:2450,shards:1300,dm:1.9},
  twins:{name:'NESS AND ODO',title:'The Brine Twins',w:14,h:36,hp:2400,shards:1000,dm:2.0},
- gullet:{name:'OLD GULLET',title:'The Harbour\'s Mouth',w:60,h:24,hp:1250,shards:1100,fly:true,dm:1.2}
+ gullet:{name:'OLD GULLET',title:'The Harbour\'s Mouth',w:60,h:24,hp:1250,shards:1100,fly:true,dm:1.2},
+ // Chapter III
+ kerrin:{name:'ABBOT KERRIN',title:'The Frozen Penitent',w:22,h:52,hp:2600,shards:1500,dm:2},
+ stag:{name:'THE RIMEHART STAG',title:'Who Followed the Hunt Home',w:60,h:46,hp:2600,shards:1600,dm:2.1},
+ isolde:{name:'LADY ISOLDE',title:'The White Widow',w:18,h:46,hp:2800,shards:2000,dm:2.2},
+ hroth:{name:'HROTH',title:'The Frost-Giant',w:44,h:84,hp:3000,shards:1700,dm:2},
+ sentinel:{name:'THE HOLLOW SENTINEL',title:'Keeper of the Reliquary',w:22,h:54,hp:2700,shards:1700,dm:2.1}
 };
 class Boss{
  constructor(id,x,y){const D=BOSSDEF[id];Object.assign(this,{id,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,active:false,dead:false,deathT:0,
@@ -3251,7 +3261,199 @@ class Gullet extends Boss{
  light(){const lx=this.cx+this.face*24,ly=this.cy-28;return{x:lx,y:ly,r:this.state==='lure'?150:90,c:'rgba(255,220,140,.35)'}}
 }
 
-function makeBoss(id,x,y){return new({brann:Brann,sallow:Sallow,ossian:Ossian,gnasher:Gnasher,captain:Captain,morrow:Morrow,matron:Matron,elda:Elda,twins:Twins,gullet:Gullet}[id])(id,x,y)}
+// ================= CHAPTER III BOSSES =================
+// ---------- Abbot Kerrin, the Frozen Penitent (ice-blue) ----------
+// He heard the Prince's last confession and absolved him. In penance he walked into the glacier and let it close over him.
+class Kerrin extends Boss{
+ perilous(s){return s==='spikes'||s==='shatter'}
+ hurt(dmg,dir,o={}){if(this.state==='encase'&&this.t<1.3&&this.active&&!this.kneel){SFX.clang();this.flash=.05;Parts.burst(this.cx,this.cy,6,{c:['#e8f8ff','#9ac8e0'],sp0:30,sp1:90,l0:.1,l1:.2});return 'block'}return super.hurt(dmg,dir,o)}
+ ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room),fy=floorY();
+  switch(this.state){
+  case 'idle':case 'walk':this.face2();this.vx=adx>60?this.face*(this.phase>1?64:48):0;this.cool-=dt;
+   if(this.cool<=0){const o=adx<90?['censer','censer','encase','spikes']:['spikes','hail','censer'];if(this.phase>1)o.push('spikes','hail');this.ci=0;this.go(pick(o));this.vx=0}break;
+  case 'censer':{const n=this.phase>1?3:2,wd=(this.ci?.32:.52)*k;this.vx=approach(this.vx,0,700*dt);
+   if(this.t<wd){if(this.t<dt*1.5)this.face2()}else if(this.t<wd+.18){if(!this.sw){this.sw=1;this.hitDone=false;SFX.swing();SFX.chain();this.vx=this.face*120}this.strike(this.fhb(-10,-46,74,40),24)}
+   else if(this.t>wd+.3){this.sw=0;this.ci++;if(this.ci>=n){this.go('recover');this.rt=.6}else this.t=0}break}
+  // ice grows from the floor where you stand, then in a line toward you
+  case 'spikes':this.vx=0;if(this.t>.45&&!this.cast){this.cast=1;SFX.magic();const n=this.phase>1?6:4;for(let i=0;i<n;i++){const x=clamp(this.phase>1?this.cx+this.face*(40+i*30):p.cx+(i-(n-1)/2)*34,b.x+30,b.x+b.w-46);
+     G.haz.push({kind:'icicle',x:x-8,y:fy-34,w:16,h:34,warn:.6+i*.12,act:.35,t:0,dmg:22})}}if(this.t>1.8){this.cast=0;this.go('recover');this.rt=.3}break;
+  // icicles drop from the vault
+  case 'hail':this.vx=0;if(this.t<dt*1.5)SFX.rise();if(this.t>.7&&!this.cast){this.cast=1;for(let i=0;i<(this.phase>1?8:6);i++){const x=clamp(p.cx+rand(-150,150),b.x+40,b.x+b.w-52);G.haz.push({kind:'ember',ice:1,x:x-7,y:fy-22,w:14,h:22,warn:.8+i*.12,act:.15,t:0,dmg:18})}}
+   if(this.t>2.2){this.cast=0;this.go('recover');this.rt=.2}break;
+  // he closes himself in ice (blocks everything), then it bursts outward
+  case 'encase':this.vx=0;if(this.t<dt*1.5)SFX.clank();if(this.t>1.3&&!this.burst){this.burst=1;this.go('shatter')}break;
+  case 'shatter':if(this.t<dt*1.5){SFX.boom();G.addShake(7);Parts.burst(this.cx,this.cy,40,{c:['#e8f8ff','#9ac8e0','#ffffff'],sp0:60,sp1:220,l0:.3,l1:.7})}if(this.t>.35&&this.t<.55)this.strike({x:this.cx-72,y:this.by-64,w:144,h:64},26,{unblock:true});
+   if(this.t>1.1){this.burst=0;this.go('recover');this.rt=.3}break;
+  case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.1,.4):rand(.4,.8)}
+ onPhase2(){SFX.boom();G.addShake(8);Parts.burst(this.cx,this.cy,40,{c:['#e8f8ff','#9ac8e0'],sp0:60,sp1:200,l0:.3,l1:.8});G.ftxt.push({x:this.cx,y:this.y-10,text:'I absolved you once.',t:0,c:'#cfe6ff'})}
+ draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel,ph2=b.phase>1&&!kn,enc=s==='encase';sprite(this.cx,this.by,190,140,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
+  const walk=Math.abs(b.vx)>10&&s==='walk',p=b.anim*5;let a=.5;
+  if(s==='censer'){const wd=(b.ci?.32:.52)*k;a=b.t<wd?-2.4:1.3}else if(s==='spikes'||s==='hail')a=-2.8;else if(enc)a=.2;
+  const P={k:1.8,hs:1.3,bob:kn?6:walk?-Math.abs(Math.sin(p))*1:Math.sin(t*1.1)*.4,lean:kn?.6:s==='spikes'?-.1:.12,legF:kn?[1.5,2.6]:walk?[Math.sin(p)*.5,.3+Math.max(0,-Math.cos(p))*.6]:[.3,.3],legB:kn?[-.2,.2]:walk?[Math.sin(p+3.1)*.5,.3]:[-.35,.3],
+   armF:[a+Math.PI/2,.2],armB:s==='hail'||s==='spikes'?[2.9,.3]:enc?[2,.4]:[.4,1.1],headTilt:kn?.5:.2,
+   cape:(n)=>{const sw=Math.sin(t*2)*2-(walk?4:0);blob([n[0]-5,n[1]-2,n[0]+3,n[1],n[0]+2,n[1]+34,n[0]-14+sw,n[1]+50,n[0]-20+sw,n[1]+16],'#5a6a82');blob([n[0]-5,n[1]-2,n[0]-1,n[1],n[0]-3,n[1]+34,n[0]-14+sw,n[1]+50,n[0]-20+sw,n[1]+16],'#3e4a5e');
+    for(let i=0;i<5;i++)poly([n[0]-18+i*4+sw,n[1]+44+i,n[0]-16+i*4+sw,n[1]+52+i,n[0]-14+i*4+sw,n[1]+44+i],'#cfe6f6')},
+   head:()=>{npcFace('#9ab0c4','#6a8094',{old:1,closed:true});blob([-3.8,-1,-4.2,-6.6,-.4,-8.8,3.6,-7.8,4.4,-6,0,-6.8,-1.6,-2],'#3e4a5e');for(let i=0;i<5;i++)strand(-1+i*1,-.4,.05+i*.04,4+i*.4,1.2,'#e8f0f8',-.2,4);
+    for(let i=0;i<4;i++)poly([-3+i*2.2,-8.4,-2.2+i*2.2,-11+Math.sin(i)*.6,-1.4+i*2.2,-8.4],'#cfe6f6');if(ph2||enc||s==='spikes')glow(2.4,-4.4,1.6,.9,'170,220,255')},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);ctx.rotate(a);for(let i=0;i<7;i++)circ(i*3.2+2,Math.sin(i*.7+t*4)*.6,.9,'#8a96a6');ctx.translate(26,0);   // the censer on its chain
+    blob([-5,-3,0,-6,5,-3,5,4,0,7,-5,4],'#6a7486');R(-4,-1,8,1.2,'#a8b4c6');ctx.globalCompositeOperation='lighter';circ(0,1,3+Math.sin(t*9)*.6,'rgba(170,220,255,.8)');ctx.globalCompositeOperation='source-over';
+    if(Math.random()<.4)Parts.add(b.cx+b.face*(h[0]+26),b.by+h[1],{c:'rgba(200,230,255,.6)',vy:-25,vx:rand(-8,8),life:.8,s:1.5});ctx.restore()}};
+  const H=humanoid(P,{limb:'#46546a',limbDk:'#2e3a4c',body:'#4e5c74',bodyDk:'#36425a',bodyHi:'#8a9ab2',tabard:'#2a3448',belt:'#2a2620',buckle:'#cfe6f6',hand:'#9ab0c4',fore:'#4e5c74',shin:'#3a3a44',boot:'#1e1c22'});
+  for(let i=0;i<4;i++)strand(H.hip[0]-2+i*1.6*P.k,H.hip[1]+.4,-.08+i*.06+Math.sin(t*2+i)*.1-(walk?.2:0),18-i,4,i%2?'#3e4a5e':'#5a6a82',.12,4);
+  if(enc){ctx.globalAlpha=.7;ctx.fillStyle='#bfe2f6';ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(-22,-40);ctx.lineTo(-12,-80);ctx.lineTo(6,-92);ctx.lineTo(22,-70);ctx.lineTo(20,-20);ctx.lineTo(16,0);ctx.fill();ctx.globalAlpha=1}
+  ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:8})}
+}
+
+// ---------- The Rimehart Stag (white and gold) ----------
+// The sacred stag of the peaks. As a boy the Prince would not shoot it, and it followed the hunt home. Its antlers burn with his ember.
+class Stag extends Boss{
+ perilous(s){return s==='charge'||s==='leap'}
+ ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room),fy=floorY();
+  switch(this.state){
+  case 'idle':case 'walk':this.face2();this.vx=adx>90?this.face*(this.phase>1?80:60):adx<50?-this.face*40:0;this.cool-=dt;
+   if(this.cool<=0){const o=adx<100?['sweep','sweep','stamp','leap']:['charge','charge','leap','stamp'];if(this.phase>1)o.push('charge');this.go(pick(o));this.vx=0}break;
+  case 'sweep':this.vx=0;if(this.t<.5*k){if(this.t<dt*1.5){this.face2();SFX.snarl()}}else if(this.t<.5*k+.2){if(!this.sw){this.sw=1;SFX.heavy();this.vx=this.face*90}this.strike(this.fhb(0,-46,70,46),26)}else if(this.t>.5*k+.7){this.sw=0;this.go('recover');this.rt=.4}break;
+  // lowers its burning antlers and charges the length of the arena
+  case 'charge':if(this.t<.7*k){this.vx=0;if(this.t<dt*1.5){this.face2();SFX.stamp()}}else{if(!this.sw){this.sw=1;SFX.roar()}this.vx=this.face*(this.phase>1?330:290);this.strike(this.fhb(-6,-40,56,40),28,{unblock:true});
+    if(this.phase>1&&Math.random()<dt*14)G.haz.push({kind:'fire',x:this.cx-12,y:fy-12,w:24,h:12,warn:0,act:1.2,t:0,dmg:10,multi:1});
+    if(this.hitWall||this.t>.7*k+1.4){this.sw=0;if(this.hitWall){SFX.boom();G.addShake(8);this.stunT=.6}this.vx=0;this.go('recover');this.rt=.7}}break;
+  // a stamp that shakes icicles from the crags above
+  case 'stamp':this.vx=0;if(this.t>.55&&!this.cast){this.cast=1;SFX.boom();G.addShake(6);for(let i=0;i<(this.phase>1?7:5);i++){const x=clamp(p.cx+rand(-140,140),b.x+40,b.x+b.w-52);G.haz.push({kind:'ember',ice:1,x:x-7,y:fy-22,w:14,h:22,warn:.6+i*.14,act:.15,t:0,dmg:18})}}
+   if(this.t>1.8){this.cast=0;this.go('recover');this.rt=.2}break;
+  case 'leap':if(this.t<.55*k){this.vx=0;if(this.t<dt*1.5)this.face2()}else if(!this.jumped){this.jumped=1;this.vx=clamp(dx*1.4,-300,300);this.vy=-430;this.onGround=false;SFX.jump()}
+   else if(this.onGround&&this.t>.65*k){this.jumped=0;SFX.boom();G.addShake(8);this.strike({x:this.cx-50,y:this.by-30,w:100,h:30},26,{unblock:true});for(const d of[-1,1])G.proj.push({x:this.cx-8,y:fy-14,w:16,h:14,vx:d*210,vy:0,g:0,dmg:14,life:.6,friendly:false,kind:'wave',ground:true});this.vx=0;this.go('recover');this.rt=.6}break;
+  case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.1,.35):rand(.35,.75)}
+ onPhase2(){SFX.roar();G.addShake(8);Parts.burst(this.cx+this.face*20,this.y,40,{c:['#ffd080','#ff8a2a','#fff0c0'],sp0:40,sp1:160,l0:.3,l1:.8})}
+ draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel,ph2=b.phase>1&&!kn,run=Math.abs(b.vx)>40,low=s==='charge'||s==='sweep'&&b.t<.5*k,ph=b.anim*(run?12:5);
+  sprite(this.cx,this.by,240,150,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);const K=1.6;ctx.scale(K,K);
+   const legs=[[-12,0],[-8,3.1],[10,1.6],[14,4.7]];for(const [lx,o] of legs){const sw=run?Math.sin(ph+o)*.6:kn?1.3:0;tseg(lx,-20,sw,11,3,2.2,o%2?'#b8bcc6':'#e8ecf2');tseg(lx+Math.sin(sw)*11,-20+Math.cos(sw)*11,sw*.3-.1,10,2.2,1.6,o%2?'#9aa0aa':'#d8dce4');R(lx+Math.sin(sw)*11+Math.sin(sw*.3)*10-1.5,-1.2,3,1.5,'#3a3430')}
+   blob([-18,-22,-14,-30,0,-32,14,-30,20,-24,16,-16,0,-15,-14,-16],'#eef0f4');blob([-18,-22,-14,-30,0,-32,6,-30,-2,-24,-16,-18],'#c8ccd6');
+   for(let i=0;i<5;i++)strand(-17,-24+i,-1.6+i*.1+Math.sin(t*3+i)*.1,4,1.6,'#d8dce4',.3,3);
+   const hd=low?.75:kn?1:0,hx=24+hd*6,hy=-44+hd*22;   // head position: lowered for a charge
+   blob([10,-30,16,-32,hx+1,hy-3,hx+4,hy+3,18,-20,12,-18],'#e8ecf2');blob([10,-30,14,-31,hx,hy-2,hx+1,hy+2,14,-24],'#c8ccd6');
+   for(let i=0;i<4;i++)strand(14+i*2,-24+i*.5+hd*4,.4,4,1.6,'#d8dce4',.3,3);
+   ctx.save();ctx.translate(hx,hy);ctx.rotate(hd*.5);blob([-3,-3,5,-3,11,0,10,3,2,4,-3,2],'#eef0f4');R(10,0,2,1.6,'#3a3430');circ(3.5,-.8,1,'#1a1a20');glow(3.5,-.8,1,ph2?1:.5,'255,200,120');
+   blob([-2,-3,-4,-7,-1,-5],'#d8dce4');
+   // the antlers: two great curving beams with tines, burning gold at the tips
+   for(const sd of[0,1]){const c1=sd?'#e8e2d2':'#c8c0ae',base=-.35-sd*.25;ctx.save();ctx.translate(-1+sd*2,-3);
+    strand(0,0,Math.PI+base,22,2.4,c1,-.9,8);const pts=[[.25,-.4],[.45,-.2],[.65,0],[.85,.15]];
+    for(const [f,o] of pts){const a=Math.PI+base,bx=Math.sin(a)*22*f-f*f*7*(sd?1:1.1),by=Math.cos(a)*22*f;strand(bx,by,Math.PI+base+.9+o,6+f*4,1.4,c1,.4,4);
+     const tx=bx+Math.sin(Math.PI+base+.9+o)*(6+f*4),ty=by+Math.cos(Math.PI+base+.9+o)*(6+f*4);ctx.globalCompositeOperation='lighter';circ(tx,ty,.8+(ph2?1:.3)+Math.sin(t*9+f*7)*.3,ph2?'rgba(255,170,70,.9)':'rgba(255,220,140,.7)');ctx.globalCompositeOperation='source-over'}
+    ctx.restore()}
+   ctx.restore();
+   ctx.restore();R(-20,-24,3,2,'#e8ecf2');ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:6})}
+ light(){return{x:this.cx+this.face*28,y:this.y,r:this.phase>1?120:80,c:'rgba(255,200,120,.3)'}}
+}
+
+// ---------- Lady Isolde, the White Widow (silver and black) ----------
+// She was to marry the Prince. Since Corran she has kept vigil in Hallowmere's bell-tower in her wedding mourning. She knows you.
+class Isolde extends Boss{
+ perilous(s){return s==='knell'||s==='veil'}
+ hurt(dmg,dir,o={}){if(this.state==='stance'&&this.active&&!this.kneel&&!o.proj){this.go('riposte');SFX.parry();G.ftxt.push({x:this.cx,y:this.y-8,text:'PARRIED',t:0,c:'#e8e8f0'});return 'block'}return super.hurt(dmg,dir,o)}
+ ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room),fy=floorY();
+  switch(this.state){
+  case 'idle':case 'walk':this.face2();this.vx=adx>50?this.face*(this.phase>1?82:66):0;this.cool-=dt;
+   if(this.cool<=0){const o=adx<80?['flurry','flurry','stance','veil']:['lunge','lunge','veil','knell'];if(this.phase>1)o.push('knell','veil');this.ci=0;this.go(pick(o));this.vx=0}break;
+  case 'flurry':{const n=this.phase>1?5:4,wd=(this.ci?.16:.38)*k;this.vx=approach(this.vx,0,800*dt);
+   if(this.t<wd){if(this.t<dt*1.5)this.face2()}else if(this.t<wd+.1){if(!this.sw){this.sw=1;this.hitDone=false;SFX.thrust();this.vx=this.face*110}this.strike(this.fhb(0,-32,56,10),17)}
+   else if(this.t>wd+.16){this.sw=0;this.ci++;if(this.ci>=n){this.go('recover');this.rt=.6}else this.t=0}break}
+  case 'lunge':if(this.t<.5*k){this.vx=0;if(this.t<dt*1.5){this.face2();SFX.rise()}}else if(this.t<.5*k+.36){if(!this.sw){this.sw=1;SFX.dash()}this.vx=this.face*380;this.strike(this.fhb(0,-34,40,14),24)}else{this.sw=0;this.vx=approach(this.vx,0,1200*dt);if(this.t>.5*k+.9){this.go('recover');this.rt=.3}}break;
+  // she stands with the blade low: strike her and she answers
+  case 'stance':this.vx=0;if(this.t>1.4){this.go('recover');this.rt=.2}break;
+  case 'riposte':this.vx=0;if(this.t>.18&&this.t<.34){if(!this.sw){this.sw=1;SFX.swing();this.vx=this.face*160}this.strike(this.fhb(-6,-40,60,40),28,{unblock:true})}if(this.t>.8){this.sw=0;this.go('recover');this.rt=.4}break;
+  // she is gone in a swirl of veil, and comes back behind you
+  case 'veil':if(this.t<.4){this.vx=0;this.alpha=1-this.t/.4}else if(!this.moved){this.moved=1;const side=p.face>0?-1:1;this.x=clamp(p.cx+side*40-this.w/2,b.x+40,b.x+b.w-40-this.w);this.face2();SFX.magic()}
+   else if(this.t<.7){this.alpha=(this.t-.4)/.3}else if(this.t<.86){this.alpha=1;if(!this.sw){this.sw=1;SFX.swing()}this.strike(this.fhb(-8,-40,56,40),24)}else{this.sw=0;this.moved=0;this.alpha=1;this.go('recover');this.rt=.5}break;
+  // the funeral bell: silver rings roll out from her
+  case 'knell':this.vx=0;if(this.t>.6&&!this.rung){this.rung=1;SFX.bell();G.haz.push({kind:'ring',col:'b',x:this.cx,y:this.cy,r:6,spd:160,max:300,dmg:20,t:0});if(this.phase>1)G.haz.push({kind:'ring',col:'b',x:this.cx,y:this.cy,r:6,spd:120,max:300,dmg:20,t:-.35})}
+   if(this.t>1.4){this.rung=0;this.go('recover');this.rt=.2}break;
+  case 'recover':this.vx=approach(this.vx,0,900*dt);if(this.t>this.rt)this.end();break}}
+ end(){this.go('walk');this.alpha=1;this.cool=this.phase>1?rand(.08,.3):rand(.3,.65)}
+ onPhase2(){SFX.bell();G.addShake(6);G.ftxt.push({x:this.cx,y:this.y-10,text:'You wore it dark, once.',t:0,c:'#e8e8f0'})}
+ draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel,ph2=b.phase>1&&!kn;sprite(this.cx,this.by,170,130,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
+  const walk=Math.abs(b.vx)>10&&s==='walk',p=b.anim*6;let a=.9;
+  if(s==='flurry'){const wd=(b.ci?.16:.38)*k;a=b.t<wd?-.1:0}else if(s==='lunge')a=b.t<.5*k?-.3:0;else if(s==='stance')a=1.9;else if(s==='riposte')a=b.t<.18?-2.4:1;else if(s==='veil')a=1.3;else if(s==='knell')a=-2.6;
+  const P={k:1.65,hs:1.25,bob:kn?6:walk?-Math.abs(Math.sin(p))*.8:Math.sin(t*1.3)*.3,lean:kn?.6:s==='lunge'&&b.t>.5*k?.5:s==='stance'?-.08:.06,legF:kn?[1.5,2.6]:walk?[Math.sin(p)*.5,.3+Math.max(0,-Math.cos(p))*.5]:[.3,.3],legB:kn?[-.2,.2]:walk?[Math.sin(p+3.1)*.5,.3]:[-.3,.3],
+   armF:s==='flurry'||s==='lunge'?[1.57,0]:[a+Math.PI/2,.15],armB:s==='knell'?[2.8,.4]:[-.4,.8],headTilt:kn?.6:-.05,
+   cape:(n)=>{for(let i=0;i<6;i++)strand(n[0]-2+i*.5,n[1]-6,-.25-i*.05+Math.sin(t*1.6+i)*.08-(walk?.25:0),26+i*2,3.4,i%2?'#1a1a22':'#2a2a36',.15,6)},
+   head:()=>{npcFace('#e0d0c8','#b8a49c');R(2.2,-4.6,1.1,1,'#4a4c5a');for(let i=0;i<6;i++)strand(-3+i*.4,-7,.2+i*.05+Math.sin(t*1.2+i)*.06,10+i,1.6,i%2?'#e8eaf0':'#c8ccd6',-.2,5);
+    ctx.globalAlpha=.55;blob([-4.4,-8.4,3,-9.6,5.6,-6,5,4,0,8,-5,4],'#14141c');ctx.globalAlpha=1;R(-3.6,-9.4,8,1,'#c8ccd6');if(ph2)glow(3,-4.4,1.4,.8,'220,230,255')},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);ctx.rotate(s==='flurry'||s==='lunge'?0:a);R(-3,-1.4,4,2.8,'#c8ccd6');ctx.strokeStyle='#e8eaf0';ctx.lineWidth=.6;ctx.beginPath();ctx.arc(-1,0,3,-1.4,1.4);ctx.stroke();R(1,-.45,30,.9,'#eef0f6');R(1,-.45,30,.3,'#ffffff');ctx.restore()}};
+  humanoid(P,{limb:'#1e1e28',limbDk:'#121218',body:'#22222c',bodyDk:'#16161e',bodyHi:'#8a8a9a',tabard:'#2a2a36',belt:'#c8ccd6',buckle:'#e8eaf0',hand:'#e0d0c8',fore:'#22222c',shin:'#1e1e28',boot:'#101014'});
+  // the mourning gown, falling to the floor
+  blob([-8,0,-6,-16,0,-20,6,-16,9,0],'#1a1a24');for(let i=0;i<6;i++)strand(-8+i*3.2,-.5,Math.sin(t*1.8+i)*.15,3,3,i%2?'#24242e':'#16161e',.2,3);
+  ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:6})}
+}
+
+// ---------- ★ Hroth the Frost-Giant ----------
+// He held the high pass for the old king, and still does. He does not know the old king is dead.
+class Hroth extends Boss{
+ perilous(s){return s==='breath'||s==='slam'}
+ ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room),fy=floorY();
+  switch(this.state){
+  case 'idle':case 'walk':this.face2();this.vx=adx>80?this.face*(this.phase>1?44:34):0;this.cool-=dt;
+   if(this.cool<=0){const o=adx<110?['fist','fist','slam','breath']:['boulder','boulder','breath','slam'];if(this.phase>1)o.push('boulder','slam');this.go(pick(o));this.vx=0}break;
+  case 'fist':this.vx=0;if(this.t<.7*k){}else if(this.t<.7*k+.2){if(!this.sw){this.sw=1;SFX.heavy();G.addShake(4)}this.strike(this.fhb(0,-60,80,60),30)}else if(this.t>.7*k+.8){this.sw=0;this.go('recover');this.rt=.5}break;
+  case 'slam':this.vx=0;if(this.t>.95*k&&!this.slammed){this.slammed=1;SFX.boom();G.addShake(10);this.strike({x:this.cx-80,y:this.by-30,w:160,h:30},30,{unblock:true});for(const d of[-1,1])G.proj.push({x:this.cx-8,y:fy-16,w:16,h:16,vx:d*240,vy:0,g:0,dmg:16,life:1,friendly:false,kind:'wave',ground:true})}
+   if(this.t>.95*k+.9){this.slammed=0;this.go('recover');this.rt=.6}break;
+  case 'boulder':this.vx=0;if(this.t>.8&&!this.thrown){this.thrown=1;SFX.swing();const tt=.9,vx=(p.cx-this.cx)/tt;G.proj.push({x:this.cx-8,y:this.y,w:18,h:18,vx,vy:-300,g:600,dmg:26,life:2,friendly:false,kind:'boulder',pierce:true})}
+   if(this.t>1.5){this.thrown=0;this.go('recover');this.rt=.3}break;
+  // a freezing breath along the ground in front of him
+  case 'breath':this.vx=0;if(this.t>.7&&!this.cast){this.cast=1;SFX.whine();for(let i=0;i<6;i++){const x=this.cx+this.face*(30+i*24)-12;if(x>b.x+20&&x<b.x+b.w-40)G.haz.push({kind:'pillar',cold:1,x,y:fy-40,w:24,h:40,warn:.06*i,act:.7,t:0,dmg:14})}}
+   if(this.t>1.8){this.cast=0;this.go('recover');this.rt=.3}break;
+  case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.2,.5):rand(.5,1)}
+ onPhase2(){SFX.roar();G.addShake(10)}
+ draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel;sprite(this.cx,this.by,250,190,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
+  const walk=Math.abs(b.vx)>8&&s==='walk',p=b.anim*3;let a=.6;if(s==='fist')a=b.t<.7*k?-2.4:1.2;else if(s==='slam')a=b.t<.95*k?-3:1.8;else if(s==='boulder')a=b.t<.8?-2.8:1;
+  const P={k:3,hs:.95,bob:kn?8:walk?-Math.abs(Math.sin(p))*1.5:Math.sin(t)*.6,lean:kn?.6:s==='breath'?.3:.2,legF:kn?[1.5,2.6]:walk?[Math.sin(p)*.4,.3+Math.max(0,-Math.cos(p))*.5]:[.3,.3],legB:kn?[-.2,.2]:walk?[Math.sin(p+3.1)*.4,.3]:[-.3,.3],
+   armF:[a+Math.PI/2,.3],armB:s==='slam'?[a+Math.PI/2,.3]:[.3,1],headTilt:s==='breath'?-.2:.1,
+   head:()=>{blob([-4,0,-4.6,-6,-1,-8.4,3.6,-7.4,5,-3.6,4,.6],'#8aa0b4');blob([-4,0,-4.6,-6,-1.6,-8,-1,0],'#6a8094');circ(2.4,-4.4,1,'#0e1418');glow(2.4,-4.4,1,.8,'170,220,255');
+    for(let i=0;i<7;i++)strand(-3+i*1.1,-1,.1+i*.03,6+hash2(i,2)*3,1.6,'#e8f0f8',-.2,4);for(let i=0;i<4;i++)poly([-3+i*2.2,-7.6,-2.4+i*2.2,-10,-1.6+i*2.2,-7.6],'#cfe6f6');
+    if(s==='breath'&&b.t>.5){ctx.globalCompositeOperation='lighter';circ(5,-1,2,'rgba(200,240,255,.6)');ctx.globalCompositeOperation='source-over'}}};
+  const H=humanoid(P,{limb:'#7a90a4',limbDk:'#5a6e82',body:'#6a7e92',bodyDk:'#4e6276',bodyHi:'#a8bccc',belt:'#3a3028',hand:'#8aa0b4',fore:'#7a90a4',shin:'#5a6a78',boot:'#3a3a40'});
+  for(let i=0;i<6;i++)strand(H.hip[0]-4+i*2*P.k*.5,H.hip[1]-1,-.1+i*.05+Math.sin(t*1.6+i)*.06,9-i%2*2,4,i%2?'#4a3e32':'#5e5040',.1,4);
+  ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:10})}
+}
+
+// ---------- ★ The Hollow Sentinel ----------
+// An empty suit of the royal guard, filled with nothing but an ember. It guards the reliquary of the Prince's boyhood.
+class Sentinel extends Boss{
+ perilous(s){return s==='spin'||s==='burst'}
+ ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room);
+  switch(this.state){
+  case 'idle':case 'walk':this.face2();this.vx=adx>70?this.face*(this.phase>1?66:50):0;this.cool-=dt;
+   if(this.cool<=0){const o=adx<90?['halberd','halberd','spin','burst']:['charge','charge','burst','spin'];if(this.phase>1)o.push('spin','charge');this.ci=0;this.go(pick(o));this.vx=0}break;
+  case 'halberd':{const n=this.phase>1?3:2,wd=(this.ci?.3:.55)*k;this.vx=approach(this.vx,0,700*dt);
+   if(this.t<wd){if(this.t<dt*1.5)this.face2()}else if(this.t<wd+.18){if(!this.sw){this.sw=1;this.hitDone=false;SFX.heavy();this.vx=this.face*120}this.strike(this.fhb(-10,-50,80,50),26)}
+   else if(this.t>wd+.32){this.sw=0;this.ci++;if(this.ci>=n){this.go('recover');this.rt=.6}else this.t=0}break}
+  // it whirls its halberd and advances
+  case 'spin':if(this.t<.6*k){this.vx=0}else if(this.t<.6*k+1.4){if(!this.sw){this.sw=1;SFX.chain()}this.vx=this.face*90;if(Math.floor(this.t*4)!==this.cyc){this.cyc=Math.floor(this.t*4);this.hitDone=false;SFX.swing()}this.strike({x:this.cx-50,y:this.by-50,w:100,h:46},20,{unblock:true})}
+   else{this.sw=0;this.vx=0;this.go('recover');this.rt=.8}break;
+  case 'charge':if(this.t<.55*k){this.vx=0;if(this.t<dt*1.5)this.face2()}else if(this.t<.55*k+.6){if(!this.sw){this.sw=1;SFX.stamp()}this.vx=this.face*300;this.strike(this.fhb(0,-40,46,30),24);if(this.hitWall)this.t=.55*k+.6}
+   else{this.sw=0;this.vx=approach(this.vx,0,900*dt);if(this.t>.55*k+1.1){this.go('recover');this.rt=.3}}break;
+  // the ember in the empty helm flares out in a ring of fire
+  case 'burst':this.vx=0;if(this.t>.8&&!this.blown){this.blown=1;SFX.fire();G.addShake(5);G.haz.push({kind:'ring',x:this.cx,y:this.cy-10,r:6,spd:170,max:260,dmg:22,t:0})}if(this.t>1.4){this.blown=0;this.go('recover');this.rt=.2}break;
+  case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.1,.35):rand(.35,.75)}
+ onPhase2(){SFX.roar();G.addShake(6);Parts.burst(this.cx,this.y+8,30,{c:['#ff8a2a','#ffd080'],sp0:40,sp1:140,l0:.3,l1:.8})}
+ draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel,ph2=b.phase>1&&!kn;sprite(this.cx,this.by,200,140,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
+  const walk=Math.abs(b.vx)>10&&s==='walk',p=b.anim*5;let a=.5;if(s==='halberd'){const wd=(b.ci?.3:.55)*k;a=b.t<wd?-2.6:1.3}else if(s==='spin')a=b.t*14;else if(s==='charge')a=1.57;else if(s==='burst')a=-.2;
+  const P={k:1.85,hs:1.2,bob:kn?6:walk?-Math.abs(Math.sin(p))*1:0,lean:kn?.6:s==='charge'&&b.sw?.4:.08,legF:kn?[1.5,2.6]:walk?[Math.sin(p)*.5,.3+Math.max(0,-Math.cos(p))*.6]:[.35,.3],legB:kn?[-.2,.2]:walk?[Math.sin(p+3.1)*.5,.3]:[-.4,.3],
+   armF:[a+Math.PI/2,.15],armB:[a+Math.PI/2+.3,.3],headTilt:kn?.5:0,
+   head:()=>{blob([-4,.4,-4.4,-6.4,-1,-9.4,3.6,-8.6,5,-4.6,4.4,.4],'#8a8e9a');blob([-4,.4,-4.4,-6.4,-1.6,-9,-.6,.4],'#5a5e6a');R(.6,-5.4,4.2,1.4,'#0c0a0c');
+    const fl=s==='burst'?1:ph2?.8:.5;glow(2.6,-4.8,1.6+fl,fl,'255,140,50');R(-4,-9,8.4,1.4,'#c8a03a');strand(-1,-9.6,-1.9+Math.sin(t*3)*.2,8,2.4,'#7a1b24',.6,5)},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);ctx.rotate(a);R(-14,-1.1,58,2.2,'#4a3424');ctx.fillStyle='#b8bcc6';ctx.beginPath();ctx.moveTo(40,-1);ctx.quadraticCurveTo(46,-12,54,-10);ctx.quadraticCurveTo(50,-3,52,1);ctx.lineTo(40,1.4);ctx.fill();poly([46,-1.4,58,0,46,1.4],'#d8dce4');R(38,-2,3,4,'#c8a03a');ctx.restore()}};
+  const H=humanoid(P,{limb:'#6a6e7a',limbDk:'#4a4e5a',body:'#7a7e8a',bodyDk:'#5a5e6a',bodyHi:'#c8a03a',tabard:'#7a1b24',belt:'#2a1a12',buckle:'#c8a03a',pauldron:'#8a8e9a',hand:'#6a6e7a',fore:'#7a7e8a',shin:'#7a7e8a',boot:'#3a3a44'});
+  // the gaps in the armour show nothing but a faint orange light
+  ctx.globalCompositeOperation='lighter';circ(H.hip[0],H.hip[1]-14,4+Math.sin(t*5),'rgba(255,120,40,.25)');ctx.globalCompositeOperation='source-over';
+  for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.8:-.4)*P.k,H.hip[1]+.4,(i?.05:-.25)+Math.sin(t*3+i*2)*.08-(walk?.25:0),15,5,i?'#7a1b24':'#5a141c',.1,4);
+  ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:8})}
+}
+
+function makeBoss(id,x,y){return new({brann:Brann,sallow:Sallow,ossian:Ossian,gnasher:Gnasher,captain:Captain,morrow:Morrow,matron:Matron,elda:Elda,twins:Twins,gullet:Gullet,kerrin:Kerrin,stag:Stag,isolde:Isolde,hroth:Hroth,sentinel:Sentinel}[id])(id,x,y)}
 // ================= STORY =================
 // Frame: the player believes they are Aldren, the Dawnblade, returning from death.
 // Truth (revealed in the castle, not here): they are Prince Varek.
