@@ -5,7 +5,7 @@ const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[]
 // Red "!" over an attacker: the move it is starting cannot be blocked. Roll.
 G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
 G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
-function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,oathEmber:false,hasDJ:false,hasDash:false,hasGrapple:false,hasDive:false,hasClimb:false,hasShield:false,ore:0,wlv:{},hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
+function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,oathEmber:false,hasDJ:false,hasDash:false,hasGrapple:false,hasDive:false,hasClimb:false,hasShield:false,ore:0,wlv:{},flaskPow:0,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
  weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0}}
 function readMeta(){try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(e){return{}}}
 function writeMeta(m){try{localStorage.setItem(META_KEY,JSON.stringify(m))}catch(e){}}
@@ -19,6 +19,8 @@ function openUI(u){G.ui=u;Input.flush()}
 function closeUI(){G.ui=null;Input.flush()}
 function fmtBinds(s){return s.replace(/\{(\w+)\}/g,(_,a)=>'['+bindLabel(a)+']')}
 function showTip(k,force){if(!SET.tips&&!force)return;const t=TIPS[k];if(!t)return;G.tip={text:t,t:0}}
+// Ember Draughts: at most ten. Past that, every new one makes each draught heal 8% more instead. Returns true if a draught was added.
+const FLASK_CAP=10;function addFlask(s){if(s.maxFlasks<FLASK_CAP){s.maxFlasks++;s.flasks=Math.min(s.maxFlasks,s.flasks+1);return true}s.flaskPow=(s.flaskPow||0)+1;return false}
 function effMaxFlasks(){const s=G.save;return s.maxFlasks-(s.lockedHeal?1:0)}
 
 // A boss fight seals its arena (r.fight). Nothing may carry that seal past a death, a load or a new game.
@@ -112,7 +114,7 @@ function touchObj(o){const s=G.save;
  if(o.kind==='echo'){o.gone=true;const n=s.echo?s.echo.n:0;s.echo=null;if(s.lockedHeal){s.lockedHeal=false;s.flasks=Math.min(s.maxFlasks,s.flasks+1)}G.addShards(n,o.x,o.y-10);SFX.pickup();
   G.ftxt.push({x:o.x,y:o.y-20,text:'RECLAIMED',t:0,c:'#ffd080'});saveGame()}
  else if(o.kind==='item'){o.gone=true;s.items[o.id]=true;SFX.pickup();
-  if(o.type==='fragment'){s.maxFlasks++;s.flasks++;openUI(Popup({name:'Ember Fragment',desc:'A sliver of old fire, warm as a heartbeat.',gain:'+1 Ember Draught (healing charge)'}))}
+  if(o.type==='fragment'){const more=addFlask(s);openUI(Popup({name:'Ember Fragment',desc:'A sliver of old fire, warm as a heartbeat.',gain:more?'+1 Ember Draught (healing charge)':'Your Ember Draughts heal 8% more'}))}
   else if(o.type==='sigil'){s.tp++;openUI(Popup({name:'Ember Sigil',desc:'A rune of old fire, burned into stone. Touching it, you remember a way of fighting you never learned.',gain:'+1 Talent point'}))}
   else if(o.type==='ore'){s.ore=(s.ore||0)+1;openUI(Popup({name:'Cinder Ore',desc:'A lump of dark ore, still warm, as if it had been near the Prince\'s fire.',gain:'+1 Cinder Ore. Reinforce a weapon with it at a shrine.'}))}
   else if(o.type==='ashes'){G.addShards(o.n||200,o.x,o.y-10);openUI(Popup({name:'Pouch of Ash',desc:o.desc||'A soldier\'s savings, kept for after the war.',gain:`+${o.n||200} Ash Shards`}))}
@@ -177,7 +179,7 @@ function LevelMenu(){const s=G.save,buy=k=>{const c=lvCost();if(s.shards<c){SFX.
   {label:`Might  ${s.might}`,sub:`+${Math.round((mightDmg(s.might+1)-mightDmg(s.might))*100)}% damage`,right:`${c}`,dis:no,act:()=>buy('might')},
   {label:'Back',act:()=>openUI(ShrineMenu())}]},{sub:true,w:540,header:()=>`Level ${s.level}  ·  Ash Shards ${s.shards}`,onBack:()=>openUI(ShrineMenu())})}
 function ShopMenu(){const s=G.save;return Menu("Pell's Wares",()=>SHOP.filter(it=>stage()>=it.st).map(it=>{const sold=s.bought[it.id];return{label:it.name,sub:it.desc,right:sold?'Sold':`${it.cost}`,dis:sold||s.shards<it.cost,act:()=>{
-  s.shards-=it.cost;s.bought[it.id]=1;if(it.id.startsWith('vessel')){s.maxFlasks++;s.flasks++}if(it.id==='charm')s.bonusSt+=15;if(it.id==='charm2')s.bonusSt+=20;if(it.ore)s.ore++;saveGame()}}}).concat([{label:'Leave',act:()=>closeUI()}]),{sub:true,w:600,header:()=>`Ash Shards: ${s.shards}`})}
+  s.shards-=it.cost;s.bought[it.id]=1;if(it.id.startsWith('vessel'))addFlask(s);if(it.id==='charm')s.bonusSt+=15;if(it.id==='charm2')s.bonusSt+=20;if(it.ore)s.ore++;saveGame()}}}).concat([{label:'Leave',act:()=>closeUI()}]),{sub:true,w:600,header:()=>`Ash Shards: ${s.shards}`})}
 function talentSpent(){const s=G.save;let n=0;for(const B of TALENTS)B.items.forEach((it,r)=>{if(s.talents[it.id])n+=TALENT_COST[r]});return n}
 function TalentUI(back,emb){const s=G.save,NR=TALENT_COST.length;return{c:0,r:0,update(){if(Input.menu.left){this.c=(this.c+2)%3;SFX.menu()}if(Input.menu.right){this.c=(this.c+1)%3;SFX.menu()}if(Input.menu.up){this.r=(this.r+NR-1)%NR;SFX.menu()}if(Input.menu.down){this.r=(this.r+1)%NR;SFX.menu()}
   const h=hover();if(h&&h.t&&Input.mouse.moved){this.c=h.c;this.r=h.r}
@@ -218,7 +220,7 @@ const FIELD_TABS=[['Inventory',()=>InventoryUI()],['Map',()=>MapUI()],['Talents'
 // ---------- Inventory: equip weapons, and see every tool, ember, keepsake and supply you carry ----------
 function invEntries(){const s=G.save,L=[];for(const cat of INV_ORDER)for(const a of ARMS){if(INV_CAT[a.id]!==cat||!a.have(s))continue;const W=WEAPONS[a.id];
   let sub='',body=fmtBinds(a.desc);if(W){const n=wlv(s,a.id);sub=(s.weapon===a.id?'Equipped':'Confirm to equip')+(n?`  ·  Reinforced +${n}`:'');body+=`\n\nDamage x${(1+WLV_DMG*n).toFixed(2)} from reinforcement.`}
-  if(a.id==='draught')sub=`${s.flasks} / ${effMaxFlasks()}`;if(a.id==='ore')sub=`${s.ore||0} carried`;L.push({cat,id:a.id,name:a.name+(W&&wlv(s,a.id)?' +'+wlv(s,a.id):''),sub,body,equip:!!W,on:s.weapon===a.id})}
+  if(a.id==='draught')sub=`${s.flasks} / ${effMaxFlasks()}`+(s.flaskPow?`  ·  each heals ${Math.round(45*(1+.08*s.flaskPow))}%`:'');if(a.id==='ore')sub=`${s.ore||0} carried`;L.push({cat,id:a.id,name:a.name+(W&&wlv(s,a.id)?' +'+wlv(s,a.id):''),sub,body,equip:!!W,on:s.weapon===a.id})}
  L.push({cat:'Supplies',id:'ash',name:'Ash Shards',sub:`${s.shards}`,body:'What is left of the fire in everything you have put down. Spend it at a shrine to grow stronger, or with Pell.'});return L}
 function InventoryUI(){const s=G.save;return{sel:0,update(){const L=invEntries(),M=Input.menu,h=hover();if(this.sel>=L.length)this.sel=0;
   if(M.up){this.sel=(this.sel+L.length-1)%L.length;SFX.menu()}if(M.down){this.sel=(this.sel+1)%L.length;SFX.menu()}

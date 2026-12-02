@@ -20,6 +20,8 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
     node tools/agent.js run [report.md]          # a combat bot plays Chapter I in order and writes a balance/bug report
     node tools/agent.js serve [port]             # headless game you drive over HTTP (/state, /act, /eval), for AI agents
     python3 tools/gen_ch2.py                     # regenerate the Chapter II room maps (REACH_ROOM=id node tools/reach.js shows what is reachable)
+    python3 tools/gen_ch3.py                     # regenerate the Chapter III room maps
+    node tools/economy.js [--json out.json]      # progression budget along the route; expected saves for agent.js bosses (EXPECT=)
 
 `window.__api` and `window.__G` expose internals for the playtest; keep them.
 
@@ -36,7 +38,7 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
 | `10_world.js` | Room maps (ASCII), room parsing, collision (`tileAt`, `moveEntity`). |
 | `20_art.js` | Area palettes, parallax backgrounds, organic terrain prerender, lighting, sprite compositor (`sprite()` draws at 2× and outlines), humanoid rig, all character drawing. |
 | `30_entities.js` | Player (movement, combat, block/parry, talents), weapons, regular enemies, projectiles, hazards. |
-| `40_bosses.js` | Boss base class (kneel → mercy flow, parry stagger) and the four bosses. |
+| `40_bosses.js` | Boss base class (kneel → mercy flow, parry stagger, two or three phases) and all fifteen bosses. |
 | `50_story.js` | All text: lore, NPC dialogue by story stage, journal data, boss lines, rewards, talents, intro, tutorial prompts. |
 | `55_life.js` | Critters (fireflies, rats, birds, moths, bats) and reactive grass. |
 | `60_game.js` | Game state `G`, save slots, rooms/camera, boss flow, every UI screen (dialog, menus, options, talents, journal, map, slots, title), update/draw loop. |
@@ -46,14 +48,14 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
 
 - World units: tiles are 16 px; the camera shows `VH` (200/234/270) virtual pixels of height.
   UI is drawn in UI units, 540 tall (`UH`), width `UW` follows the aspect ratio. Use `uiT()`.
-- Map legend is at the top of `10_world.js` (enemies: h husk, d hound, a archer, c crow, k Loyalist, g Fallen Dawnguard, w Toll-Warden, e Ember Wisp, s Drowned Deckhand, q Choir Acolyte, l Lamprey, u Dawnguard Sentry; ~ deep water, O grapple ring). Gated ledges are 5+ tiles (double jump); normal steps are at most 3.
+- Map legend is at the top of `10_world.js` (enemies: h husk, d hound, a archer, c crow, k Loyalist, g Fallen Dawnguard, w Toll-Warden, e Ember Wisp, s Drowned Deckhand, q Choir Acolyte, l Lamprey, u Dawnguard Sentry, m Penitent, f White Wolf, r Rime Wraith, x Dawnguard Pathfinder; ~ deep water, O grapple ring, Y ice wall, Z freezing wind). Gated ledges are 5+ tiles (double jump); normal steps are at most 3.
   Single jump peaks at about 55 px and double jump at about 100 px. Re-run `tools/reach.js` after changing jump physics or maps.
 - Combat timings (roll length, cancel windows, stamina delay) are the named constants at the top of `30_entities.js`; the input buffer is `BUF_T` in `00a_core.js`.
   Assist settings live in `SET` (`dmgTaken`, `foeSpeed`, `parryWide`, `keepAsh`); enemies, bosses, projectiles and hazards run on `edt`, the player on real time.
 - Character art is procedural. Build shapes from `tseg` (tapered, shaded limb), `strand` (curling hair, mane, tatters), `blob` (smooth closed shape) and `glow` (additive telegraph light), not flat rectangles.
   `sprite()` adds the outline plus a top rim light and a volume pass automatically (`{rim:false}` turns them off). Check changes with `tools/gallery.js`.
   Enemy moves are small state machines in `30_entities.js` (`go(state)`, `safeDash`, `strikeO` for unblockable hits); every attack needs a pose in `drawEnemy`.
-- Menus: Pause holds only Resume, Options and Quit. Map, Talents and Journal live in `FieldMenu` (sections in `FIELD_TABS`), opened with the map action.
+- Menus: Pause holds only Resume, Options and Quit. Inventory, Map, Talents and Journal live in `FieldMenu` (sections in `FIELD_TABS`), opened with the map action. Weapons are equipped in the Inventory.
 - Text uses the pixel font only. Add new glyphs to `GLYPHS` in `00d_font.js` if you use a new character.
 - Player-facing control hints use `{action}` tokens so the correct key or controller button is drawn.
 - Lore: add text to `LORE`, a title and visual kind to `LORE_META`, and a placement to `EXTRA_LORE`.

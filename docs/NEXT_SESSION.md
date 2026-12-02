@@ -54,9 +54,29 @@ Matron/Twins 8, Gullet 9, Elda 10): the bot never wins and dies with about 60-70
 against Brann (Gnasher: it dies at the start of his phase 2). **Still to do:** a playthrough by hand; the full-route
 bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the Scuttled Fleet looks like plain rock.
 
+## v0.7 so far (Chapter III, the Frost Peaks; progression; inventory)
+- **Chapter III** (14 rooms, `tools/gen_ch3.py`): wall climb (Penitent's Grip, from Abbot Kerrin), the ember shield (from the
+  Rimehart Stag: melts ice walls `Y`, turns freezing wind `Z`), enemies Penitent, White Wolf, Rime Wraith, Dawnguard
+  Pathfinder; bosses Kerrin, the Stag, Lady Isolde (key mercy; the third memory), optional Hroth and the Hollow
+  Sentinel; strong twist hints (never named); Agna's arc; the Chapter III ending points to Castle Varek (not built).
+- **Inventory** is the first field-menu tab: equip weapons there (the swap action is gone), see tools, embers,
+  keepsakes, supplies. The journal's Arms tab moved into it.
+- **Three-phase bosses** (`phases:3` in BOSSDEF): Sallow, Captain Garran, Saint Elda, Lady Isolde change at 66% and
+  33%; phase 3 rests less and adds a move. The boss bar marks the thresholds.
+- **Progression** (`tools/economy.js` shows the budget along the route):
+  - levels cost `60+30L+1.6L²` Ash; stats give full value for 10 points, less to 20, a little after;
+  - talents have five tiers costing 1/1/2/2/3 points (27 for all; the game gives about 20);
+  - Cinder Ore (one per boss, three hidden per chapter, some from Pell) reinforces a weapon to +6 at shrines
+    (+6% damage a level; level n costs n ore and 150n Ash);
+  - Ember Draughts cap at 10; each one past that makes draughts heal 8% more;
+  - Pell's stock grows with the story, and he also trades at the Saltmere docks.
+- **Boss difficulty** is measured from the state `economy.js` expects at each door:
+  `node tools/economy.js --json expect.json`, then `EXPECT=expect.json node tools/agent.js bosses <saves> <boss> 20`.
+  Brann is the reference (the bot never beats him and leaves him about 60% alive); the others are scaled to match.
+
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
-  block Q, skill E, heal R, interact F, bow C, swap X, grapple G (or middle click), map Tab, pause Esc.
+  block Q, skill E, heal R, interact F, bow C, grapple G (or middle click), map Tab, pause Esc. Weapons are equipped from the Inventory.
   Each action's second key is a keyboard-only right-hand layout (J K L U H I O). Old saves keep custom bindings.
 - Gamepads: all connected pads are merged. A Steam Controller or Steam Deck works through Steam Input, which presents
   an Xbox-layout pad; Valve pads get Steam Deck labels (L1/R1/L2/R2). **For the Steam release:** in Steamworks set

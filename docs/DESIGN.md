@@ -156,7 +156,7 @@ Taken from what makes Death's Gambit bosses read well, applied to our own design
   - **New optional boss:** the Loyalist captain who holds Edmar's Bridge, with Take/Spare and a charm reward (name to be decided).
   - **Charms:** 3 slots, changed at shrines, 6–8 charms hidden in Chapter I. Heroic rematches will reward more later.
 
-### 2. The Drowned Coast (~3.5 h) — port of Saltmere and a sunken cathedral — BUILDING (v0.6)
+### 2. The Drowned Coast (~3.5 h) — port of Saltmere and a sunken cathedral — BUILT (v0.6)
 Owner's decisions (2026-12-02): build Chapter II fully before III; *dive* means swimming underwater; Tobin,
 Sister Agna and spared bosses follow you with their own arcs; the twist stays at "noticeable" here.
 
@@ -212,7 +212,7 @@ the Admiral's Deck (Morrow) → Gull Cliffs (grapple) → Cathedral Nave (shrine
 the Drowned Nave (dive) → Tide Caves → the Smugglers' Grotto (★ Twins) → Harbour Floor (★ Gullet) → the Sea Gate →
 Lighthouse Stair (shrine) → the Lantern (Elda). Then the second memory and the end of Chapter II.
 
-### 3. The Frost Peaks (~3.5 h) — Hallowmere monastery — BUILDING (v0.7)
+### 3. The Frost Peaks (~3.5 h) — Hallowmere monastery — BUILT (v0.7)
 - Abbot Kerrin, the Frozen Penitent → wall climb
 - The Rimehart Stag → ember shield
 - Lady Isolde, the White Widow (key mercy choice)

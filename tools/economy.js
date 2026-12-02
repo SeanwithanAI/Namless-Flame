@@ -18,15 +18,18 @@ const lvCost = L => Math.round(60 + 30 * L + 1.6 * L * L), WLV = .06, FORGE_ASH 
 // the route, in the order a player meets things; boss rooms are named by their boss
 const ROUTE = ['crypt', 'catacombs', 'village', 'well', 'chapel', 'fields1', 'fields2', 'brann', 'undercroft', 'tower', 'belfry', 'camp', 'bridge', 'tollgate',
   'millroad', 'mill', 'sallow', 'kennels', 'pit', 'roadsend',
-  'strand', 'saltgate', 'docks', 'fleet', 'flagship', 'cliffs', 'nave', 'loft', 'drowned', 'tide', 'grotto', 'harbour', 'lair', 'seagate', 'stair', 'lantern'];
+  'strand', 'saltgate', 'docks', 'fleet', 'flagship', 'cliffs', 'nave', 'loft', 'drowned', 'tide', 'grotto', 'harbour', 'lair', 'seagate', 'stair', 'lantern',
+  'frozenstair', 'highpass', 'abbeygate', 'cloister', 'cellars', 'icefall', 'penance', 'shaft', 'whitewood', 'hollow', 'reliquary', 'glacierheart', 'belltower', 'bellchamber'];
 // what Taking each boss gives beyond Ash and ore (REWARDS in 50_story.js)
 const TAKE = { brann: { bonusHp: 20 }, sallow: { bonusSt: 15, bonusDmg: .08 }, ossian: { flask: 1 }, gnasher: { bonusHp: 25 }, captain: { bonusHp: 20, bonusDmg: .08 },
-  morrow: { bonusHp: 20 }, matron: { bonusSt: 15, bonusDmg: .08 }, elda: { bonusHp: 25, flask: 1 }, twins: { bonusDmg: .1, tp: 1 }, gullet: { bonusHp: 20, flask: 1 } };
-const STORY = ['brann', 'sallow', 'morrow', 'matron', 'elda'], TALENT_ORDER = ['o1', 'c1', 'h1', 'o2', 'h2', 'c2', 'o3', 'h3', 'c3', 'o4', 'h4', 'c4', 'o5', 'h5', 'c5'];
+  morrow: { bonusHp: 20 }, matron: { bonusSt: 15, bonusDmg: .08 }, elda: { bonusHp: 25, flask: 1 }, twins: { bonusDmg: .1, tp: 1 }, gullet: { bonusHp: 20, flask: 1 },
+  kerrin: { bonusHp: 25 }, stag: { bonusSt: 20, bonusDmg: .08 }, isolde: { bonusHp: 30, flask: 1, tp: 1 }, hroth: { bonusHp: 30, flask: 1 }, sentinel: { bonusDmg: .1, tp: 1 } };
+const STORY = ['brann', 'sallow', 'morrow', 'matron', 'elda', 'kerrin', 'stag', 'isolde'], TALENT_ORDER = ['o1', 'c1', 'h1', 'o2', 'h2', 'c2', 'o3', 'h3', 'c3', 'o4', 'h4', 'c4', 'o5', 'h5', 'c5'];
 const st = { ash: 0, level: 1, vit: 0, end: 0, might: 0, ore: 0, wl: 0, tp: 0, maxFlasks: 3, bonusHp: 0, bonusSt: 0, bonusDmg: 0, bought: {}, talents: {}, bosses: {} };
+const addF = () => { if (st.maxFlasks < 10) st.maxFlasks++; else st.flaskPow = (st.flaskPow || 0) + 1 };   // FLASK_CAP in 60_game.js
 const stage = () => STORY.filter(b => st.bosses[b]).length;
 function spend() {
-  for (const it of SHOP) if (!st.bought[it.id] && stage() >= it.st && st.ash >= it.cost) { st.ash -= it.cost; st.bought[it.id] = 1; if (it.id.startsWith('vessel')) st.maxFlasks++; if (it.id === 'charm') st.bonusSt += 15; if (it.id === 'charm2') st.bonusSt += 20; if (it.ore) st.ore++ }
+  for (const it of SHOP) if (!st.bought[it.id] && stage() >= it.st && st.ash >= it.cost) { st.ash -= it.cost; st.bought[it.id] = 1; if (it.id.startsWith('vessel')) addF(); if (it.id === 'charm') st.bonusSt += 15; if (it.id === 'charm2') st.bonusSt += 20; if (it.ore) st.ore++ }
   while (st.wl < 6 && st.ore >= st.wl + 1 && st.ash >= FORGE_ASH * (st.wl + 1)) { st.ore -= st.wl + 1; st.ash -= FORGE_ASH * (st.wl + 1); st.wl++ }
   while (st.ash >= lvCost(st.level)) { st.ash -= lvCost(st.level); st.level++; st[['vit', 'might', 'end'][st.level % 3]]++ }
   for (const id of TALENT_ORDER) { const r = +id[1] - 1, prev = r === 0 || st.talents[id[0] + r]; if (!st.talents[id] && prev && st.tp >= TCOST[r]) { st.talents[id] = true; st.tp -= TCOST[r] } }
@@ -34,14 +37,14 @@ function spend() {
 const rows = [], expect = {};
 for (const id of ROUTE) {
   const r = ROOMS[id]; for (const sp of r.spawns) st.ash += Math.round(EDEF[sp.type].shards * 1.5);
-  for (const it of r.itemList) { if (it.type === 'sigil') st.tp++; if (it.type === 'fragment') st.maxFlasks++; if (it.type === 'ore') st.ore++; if (it.type === 'ashes') st.ash += it.n || 200 }
+  for (const it of r.itemList) { if (it.type === 'sigil') st.tp++; if (it.type === 'fragment') addF(); if (it.type === 'ore') st.ore++; if (it.type === 'ashes') st.ash += it.n || 200 }
   spend();   // rest at the shrine before the boss
   if (r.boss && BOSSDEF[r.boss]) {
     const b = r.boss, hp = 100 + soft(st.vit, 12, 8, 4) + st.bonusHp, dmg = (1 + soft(st.might, .08, .05, .02) + st.bonusDmg) * (st.bought.whet ? 1.12 : 1) * (st.bought.whet2 ? 1.08 : 1) * (1 + WLV * st.wl);
-    rows.push({ boss: b, level: st.level, HP: Math.round(hp * (st.talents.o3 ? 1.15 : 1)), 'damage x': +dmg.toFixed(2), 'weapon +': st.wl, draughts: st.maxFlasks, 'talents learned': Object.keys(st.talents).length, 'boss HP': BOSSDEF[b].hp });
-    expect[b] = { level: st.level, vit: st.vit, end: st.end, might: st.might, wlv: { sword: st.wl }, maxFlasks: st.maxFlasks, flasks: st.maxFlasks, bonusHp: st.bonusHp, bonusSt: st.bonusSt, bonusDmg: st.bonusDmg, bought: { ...st.bought }, talents: { ...st.talents } };
+    rows.push({ boss: b, level: st.level, HP: Math.round(hp * (st.talents.o3 ? 1.15 : 1)), 'damage x': +dmg.toFixed(2), 'weapon +': st.wl, draughts: st.maxFlasks + (st.flaskPow ? ' (+' + st.flaskPow * 8 + '% heal)' : ''), 'talents learned': Object.keys(st.talents).length, 'boss HP': BOSSDEF[b].hp });
+    expect[b] = { level: st.level, vit: st.vit, end: st.end, might: st.might, wlv: { sword: st.wl }, maxFlasks: st.maxFlasks, flasks: st.maxFlasks, flaskPow: st.flaskPow || 0, bonusHp: st.bonusHp, bonusSt: st.bonusSt, bonusDmg: st.bonusDmg, bought: { ...st.bought }, talents: { ...st.talents } };
     st.bosses[b] = 1; st.ash += BOSSDEF[b].shards; st.ore++; const T = TAKE[b] || {};
-    st.bonusHp += T.bonusHp || 0; st.bonusSt += T.bonusSt || 0; st.bonusDmg += T.bonusDmg || 0; st.maxFlasks += T.flask || 0; st.tp += T.tp || 0;
+    st.bonusHp += T.bonusHp || 0; st.bonusSt += T.bonusSt || 0; st.bonusDmg += T.bonusDmg || 0; if (T.flask) addF(); st.tp += T.tp || 0;
   }
 }
 console.table(rows);

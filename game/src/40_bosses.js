@@ -12,11 +12,11 @@ const BOSSDEF={
  twins:{name:'NESS AND ODO',title:'The Brine Twins',w:14,h:36,hp:4100,shards:1000,dm:2.5},
  gullet:{name:'OLD GULLET',title:'The Harbour\'s Mouth',w:60,h:24,hp:2500,shards:1100,fly:true,dm:1.65},
  // Chapter III
- kerrin:{name:'ABBOT KERRIN',title:'The Frozen Penitent',w:22,h:52,hp:2600,shards:1500,dm:2},
- stag:{name:'THE RIMEHART STAG',title:'Who Followed the Hunt Home',w:60,h:46,hp:2600,shards:1600,dm:2.1},
- isolde:{name:'LADY ISOLDE',title:'The White Widow',w:18,h:46,hp:2800,shards:2000,dm:2.2,phases:3},
- hroth:{name:'HROTH',title:'The Frost-Giant',w:44,h:84,hp:3000,shards:1700,dm:2},
- sentinel:{name:'THE HOLLOW SENTINEL',title:'Keeper of the Reliquary',w:22,h:54,hp:2700,shards:1700,dm:2.1}
+ kerrin:{name:'ABBOT KERRIN',title:'The Frozen Penitent',w:22,h:52,hp:6400,shards:1500,dm:4.8},
+ stag:{name:'THE RIMEHART STAG',title:'Who Followed the Hunt Home',w:60,h:46,hp:6600,shards:1600,dm:5.0},
+ isolde:{name:'LADY ISOLDE',title:'The White Widow',w:18,h:46,hp:6700,shards:2000,dm:4.6,phases:3},
+ hroth:{name:'HROTH',title:'The Frost-Giant',w:44,h:84,hp:7800,shards:1700,dm:5.6},
+ sentinel:{name:'THE HOLLOW SENTINEL',title:'Keeper of the Reliquary',w:22,h:54,hp:5300,shards:1700,dm:3.9}
 };
 class Boss{
  constructor(id,x,y){const D=BOSSDEF[id];Object.assign(this,{id,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,active:false,dead:false,deathT:0,
@@ -737,7 +737,7 @@ class Hroth extends Boss{
   case 'breath':this.vx=0;if(this.t>.7&&!this.cast){this.cast=1;SFX.whine();for(let i=0;i<6;i++){const x=this.cx+this.face*(30+i*24)-12;if(x>b.x+20&&x<b.x+b.w-40)G.haz.push({kind:'pillar',cold:1,x,y:fy-40,w:24,h:40,warn:.06*i,act:.7,t:0,dmg:14})}}
    if(this.t>1.8){this.cast=0;this.go('recover');this.rt=.3}break;
   case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
- end(){this.go('walk');this.cool=this.phase>1?rand(.2,.5):rand(.5,1)}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.06,.28):rand(.22,.55)}   // a giant, but not a patient one
  onPhase2(){SFX.roar();G.addShake(10)}
  draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel;sprite(this.cx,this.by,250,190,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
   const walk=Math.abs(b.vx)>8&&s==='walk',p=b.anim*3;let a=.6;if(s==='fist')a=b.t<.7*k?-2.4:1.2;else if(s==='slam')a=b.t<.95*k?-3:1.8;else if(s==='boulder')a=b.t<.8?-2.8:1;

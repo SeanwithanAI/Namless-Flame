@@ -76,7 +76,7 @@ class Player{
    else if(this.t>ROLL_ACT&&this.onGround){if(Input.buf.dodge>0&&this.canAct()){I.take('dodge');this.startRoll()}else if(Input.buf.block>0){I.take('block');this.toBlock()}else if(Input.buf.jump>0)this.state='normal'}}
   else if(st==='dash'){this.vx=this.face*430;this.vy=0;Parts.add(this.cx,this.cy+rand(-8,8),{c:pick(['#6a2a8a','#2a0e3a','#b070ff']),life:.3,s:2,vx:-this.face*30});
    if(this.t>=0.17){this.state='normal';this.vx=this.face*RUN}}
-  else if(st==='heal'){this.vx=approach(this.vx,0,1200*dt);if(!this.healed&&this.t>=0.4){this.healed=true;s.flasks--;this.hp=Math.min(this.maxHp(),Math.round(this.hp+this.maxHp()*(T('c3')?0.56:0.45)));SFX.heal();
+  else if(st==='heal'){this.vx=approach(this.vx,0,1200*dt);if(!this.healed&&this.t>=0.4){this.healed=true;s.flasks--;this.hp=Math.min(this.maxHp(),Math.round(this.hp+this.maxHp()*(T('c3')?0.56:0.45)*(1+.08*(s.flaskPow||0))));SFX.heal();
     Parts.burst(this.cx,this.cy,22,{c:['#ffd080','#ff9a4a','#fff0c0'],sp0:10,sp1:50,l0:.4,l1:.9,g:-60,s:1.5})}
    if(this.t>=0.7)this.state='normal';else if(this.healed&&this.t>=0.5)this.cancelInto()}
   // caught on spikes: hold still while the screen goes dark, then back to the last safe ground

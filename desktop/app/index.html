@@ -2494,7 +2494,7 @@ class Player{
    else if(this.t>ROLL_ACT&&this.onGround){if(Input.buf.dodge>0&&this.canAct()){I.take('dodge');this.startRoll()}else if(Input.buf.block>0){I.take('block');this.toBlock()}else if(Input.buf.jump>0)this.state='normal'}}
   else if(st==='dash'){this.vx=this.face*430;this.vy=0;Parts.add(this.cx,this.cy+rand(-8,8),{c:pick(['#6a2a8a','#2a0e3a','#b070ff']),life:.3,s:2,vx:-this.face*30});
    if(this.t>=0.17){this.state='normal';this.vx=this.face*RUN}}
-  else if(st==='heal'){this.vx=approach(this.vx,0,1200*dt);if(!this.healed&&this.t>=0.4){this.healed=true;s.flasks--;this.hp=Math.min(this.maxHp(),Math.round(this.hp+this.maxHp()*(T('c3')?0.56:0.45)));SFX.heal();
+  else if(st==='heal'){this.vx=approach(this.vx,0,1200*dt);if(!this.healed&&this.t>=0.4){this.healed=true;s.flasks--;this.hp=Math.min(this.maxHp(),Math.round(this.hp+this.maxHp()*(T('c3')?0.56:0.45)*(1+.08*(s.flaskPow||0))));SFX.heal();
     Parts.burst(this.cx,this.cy,22,{c:['#ffd080','#ff9a4a','#fff0c0'],sp0:10,sp1:50,l0:.4,l1:.9,g:-60,s:1.5})}
    if(this.t>=0.7)this.state='normal';else if(this.healed&&this.t>=0.5)this.cancelInto()}
   // caught on spikes: hold still while the screen goes dark, then back to the last safe ground
@@ -2985,11 +2985,11 @@ const BOSSDEF={
  twins:{name:'NESS AND ODO',title:'The Brine Twins',w:14,h:36,hp:4100,shards:1000,dm:2.5},
  gullet:{name:'OLD GULLET',title:'The Harbour\'s Mouth',w:60,h:24,hp:2500,shards:1100,fly:true,dm:1.65},
  // Chapter III
- kerrin:{name:'ABBOT KERRIN',title:'The Frozen Penitent',w:22,h:52,hp:2600,shards:1500,dm:2},
- stag:{name:'THE RIMEHART STAG',title:'Who Followed the Hunt Home',w:60,h:46,hp:2600,shards:1600,dm:2.1},
- isolde:{name:'LADY ISOLDE',title:'The White Widow',w:18,h:46,hp:2800,shards:2000,dm:2.2,phases:3},
- hroth:{name:'HROTH',title:'The Frost-Giant',w:44,h:84,hp:3000,shards:1700,dm:2},
- sentinel:{name:'THE HOLLOW SENTINEL',title:'Keeper of the Reliquary',w:22,h:54,hp:2700,shards:1700,dm:2.1}
+ kerrin:{name:'ABBOT KERRIN',title:'The Frozen Penitent',w:22,h:52,hp:6400,shards:1500,dm:4.8},
+ stag:{name:'THE RIMEHART STAG',title:'Who Followed the Hunt Home',w:60,h:46,hp:6600,shards:1600,dm:5.0},
+ isolde:{name:'LADY ISOLDE',title:'The White Widow',w:18,h:46,hp:6700,shards:2000,dm:4.6,phases:3},
+ hroth:{name:'HROTH',title:'The Frost-Giant',w:44,h:84,hp:7800,shards:1700,dm:5.6},
+ sentinel:{name:'THE HOLLOW SENTINEL',title:'Keeper of the Reliquary',w:22,h:54,hp:5300,shards:1700,dm:3.9}
 };
 class Boss{
  constructor(id,x,y){const D=BOSSDEF[id];Object.assign(this,{id,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,active:false,dead:false,deathT:0,
@@ -3710,7 +3710,7 @@ class Hroth extends Boss{
   case 'breath':this.vx=0;if(this.t>.7&&!this.cast){this.cast=1;SFX.whine();for(let i=0;i<6;i++){const x=this.cx+this.face*(30+i*24)-12;if(x>b.x+20&&x<b.x+b.w-40)G.haz.push({kind:'pillar',cold:1,x,y:fy-40,w:24,h:40,warn:.06*i,act:.7,t:0,dmg:14})}}
    if(this.t>1.8){this.cast=0;this.go('recover');this.rt=.3}break;
   case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
- end(){this.go('walk');this.cool=this.phase>1?rand(.2,.5):rand(.5,1)}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.06,.28):rand(.22,.55)}   // a giant, but not a patient one
  onPhase2(){SFX.roar();G.addShake(10)}
  draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel;sprite(this.cx,this.by,250,190,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
   const walk=Math.abs(b.vx)>8&&s==='walk',p=b.anim*3;let a=.6;if(s==='fist')a=b.t<.7*k?-2.4:1.2;else if(s==='slam')a=b.t<.95*k?-3:1.8;else if(s==='boulder')a=b.t<.8?-2.8:1;
@@ -3992,7 +3992,7 @@ const REWARDS={
  captain:{name:'Oath-Ember',desc:'A coal from the Prince\'s fire, kept burning in a soldier\'s fist for three years. It will not go out.',gain:'OATH-EMBER: blocking drains less stamina, and every parry restores 12 stamina.',take:'+20 max HP, +8% damage',takeApply(s){s.bonusHp+=20;s.bonusDmg=(s.bonusDmg||0)+.08},apply(s){s.oathEmber=true}},
  brann:{name:'Ember of Ascent',desc:'Your legs remember a lightness you never learned.',gain:'DOUBLE JUMP: press Jump again in mid-air.',take:'+20 max HP',takeApply(s){s.bonusHp+=20},apply(s){s.hasDJ=true}},
  sallow:{name:'Ember of Shadow',desc:'Shadow answers you like an old servant.',gain:'SHADOW DASH: press Roll in mid-air. Dash or roll through Shadow Veils.',take:'+15 stamina, +8% damage',takeApply(s){s.bonusSt+=15;s.bonusDmg=(s.bonusDmg||0)+.08},apply(s){s.hasDash=true}},
- ossian:{name:'Tollbreaker',desc:'A greatsword forged from the cracked coronation bell. Slow and crushing. It breaks shields.',gain:'New weapon. Equip it from the Inventory ({map}). Skill: Cinder Quake.',take:'+1 Ember Draught',takeApply(s){s.maxFlasks++;s.flasks=s.maxFlasks},apply(s){if(!s.weapons.includes('greatsword'))s.weapons.push('greatsword')}},
+ ossian:{name:'Tollbreaker',desc:'A greatsword forged from the cracked coronation bell. Slow and crushing. It breaks shields.',gain:'New weapon. Equip it from the Inventory ({map}). Skill: Cinder Quake.',take:'+1 Ember Draught',takeApply(s){addFlask(s)},apply(s){if(!s.weapons.includes('greatsword'))s.weapons.push('greatsword')}},
  gnasher:{name:'Houndfang',desc:'A spear carved from the great hound\'s fang. It still smells of its master.',gain:'New weapon. Equip it from the Inventory ({map}). Long reach. Skill: Hound\'s Lunge.',take:'+25 max HP',takeApply(s){s.bonusHp+=25},apply(s){if(!s.weapons.includes('spear'))s.weapons.push('spear')}}
 };
 const TALENTS=[
@@ -4126,9 +4126,9 @@ Object.assign(BOSSLINES,{
 Object.assign(REWARDS,{
  morrow:{name:'Boarding Hook',desc:'An iron hook on a chain, still wet. It wants to catch on something.',gain:'GRAPPLE: press {grapple} near an iron ring to haul yourself to it. Press {jump} to let go early.',take:'+20 max HP',takeApply(s){s.bonusHp+=20},apply(s){s.hasGrapple=true}},
  matron:{name:"Choir's Breath",desc:'Cold water-light, held in the chest like a long note.',gain:'DIVE: you can swim underwater. Hold {down} to dive. {dodge} is a burst of speed.',take:'+15 stamina, +8% damage',takeApply(s){s.bonusSt+=15;s.bonusDmg=(s.bonusDmg||0)+.08},apply(s){s.hasDive=true}},
- elda:{name:'Lantern-Ember',desc:'A coal from the great lamp, still giving off a little light. It smells of lamp-oil and the sea.',gain:'+1 Ember Draught (healing charge).',take:'+25 max HP',takeApply(s){s.bonusHp+=25},apply(s){s.maxFlasks++;s.flasks=s.maxFlasks}},
+ elda:{name:'Lantern-Ember',desc:'A coal from the great lamp, still giving off a little light. It smells of lamp-oil and the sea.',gain:'+1 Ember Draught (or, past ten, stronger draughts).',take:'+25 max HP',takeApply(s){s.bonusHp+=25},apply(s){addFlask(s)}},
  twins:{name:"Smuggler's Satchel",desc:'Oiled leather, full of sealed letters. You do not open them.',gain:'+1 Talent point.',take:'+10% damage',takeApply(s){s.bonusDmg=(s.bonusDmg||0)+.1},apply(s){s.tp++}},
- gullet:{name:"Gullet's Pearl",desc:'A pearl the size of a fist, with a spark trapped inside it like a fly in amber.',gain:'+1 Ember Draught (healing charge).',take:'+20 max HP',takeApply(s){s.bonusHp+=20},apply(s){s.maxFlasks++;s.flasks=s.maxFlasks}}});
+ gullet:{name:"Gullet's Pearl",desc:'A pearl the size of a fist, with a spark trapped inside it like a fly in amber.',gain:'+1 Ember Draught (healing charge).',take:'+20 max HP',takeApply(s){s.bonusHp+=20},apply(s){addFlask(s)}}});
 // The second memory, after the lighthouse. It must not say whose head the crown is on.
 const VISION2=['Another memory surfaces, out of the light.','A bell, counting. Seventeen strokes, slow as a heartbeat.','A boy in a crown, standing very still. You are close enough to touch him.','Across the hall, an old woman with a lamp is crying, and you do not know why.','The memory slips away before you can see the boy\'s face.'];
 Object.assign(TIPS,{coast:'East of the March, the road runs into the sea. Saltmere waits ahead.'});
@@ -4200,8 +4200,8 @@ Object.assign(BOSSLINES,{
 Object.assign(REWARDS,{
  kerrin:{name:"Penitent's Grip",desc:'The Abbot\'s penance, given up to you. Your hands find holds in bare stone.',gain:'WALL CLIMB: hold toward a wall in mid-air to cling to it, and press {jump} to leap off it.',take:'+25 max HP',takeApply(s){s.bonusHp+=25},apply(s){s.hasClimb=true}},
  stag:{name:'Rimehart Ember',desc:'The gold fire from the white stag\'s antlers. It sits around you like a cloak.',gain:'EMBER SHIELD: ice walls melt before you, and the freezing wind cannot touch you.',take:'+20 stamina, +8% damage',takeApply(s){s.bonusSt+=20;s.bonusDmg=(s.bonusDmg||0)+.08},apply(s){s.hasShield=true}},
- isolde:{name:'The Paper Crown',desc:'She gives you the crown from the reliquary: paper, painted gold, very old, very carefully kept.',gain:'+1 Ember Draught and +1 Talent point.',take:'+30 max HP',takeApply(s){s.bonusHp+=30},apply(s){s.maxFlasks++;s.flasks=s.maxFlasks;s.tp++}},
- hroth:{name:"Giant's Heart",desc:'A stone, warm as a hearth, that beats slowly if you hold it long enough.',gain:'+1 Ember Draught.',take:'+30 max HP',takeApply(s){s.bonusHp+=30},apply(s){s.maxFlasks++;s.flasks=s.maxFlasks}},
+ isolde:{name:'The Paper Crown',desc:'She gives you the crown from the reliquary: paper, painted gold, very old, very carefully kept.',gain:'+1 Ember Draught and +1 Talent point.',take:'+30 max HP',takeApply(s){s.bonusHp+=30},apply(s){addFlask(s);s.tp++}},
+ hroth:{name:"Giant's Heart",desc:'A stone, warm as a hearth, that beats slowly if you hold it long enough.',gain:'+1 Ember Draught.',take:'+30 max HP',takeApply(s){s.bonusHp+=30},apply(s){addFlask(s)}},
  sentinel:{name:"Sentinel's Oath",desc:'The ember from the empty helm. It still remembers who it swore to guard.',gain:'+1 Talent point.',take:'+10% damage',takeApply(s){s.bonusDmg=(s.bonusDmg||0)+.1},apply(s){s.tp++}}});
 // The third memory, after the bell-tower. Strong, but it still never names him.
 const VISION3=['A third memory, out of the snow.','A chapel at midnight. A rider\'s cloak, black, dripping on the stones.','Your own hands on the altar rail. In the candlelight they are a young man\'s hands, and the hair that falls across them is dark.','An old priest is saying something gentle. You are saying, over and over, "I have to. I have to. Forgive me."','The memory does not tell you what you had to do.'];
@@ -4247,7 +4247,7 @@ const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[]
 // Red "!" over an attacker: the move it is starting cannot be blocked. Roll.
 G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
 G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
-function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,oathEmber:false,hasDJ:false,hasDash:false,hasGrapple:false,hasDive:false,hasClimb:false,hasShield:false,ore:0,wlv:{},hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
+function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,oathEmber:false,hasDJ:false,hasDash:false,hasGrapple:false,hasDive:false,hasClimb:false,hasShield:false,ore:0,wlv:{},flaskPow:0,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
  weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0}}
 function readMeta(){try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(e){return{}}}
 function writeMeta(m){try{localStorage.setItem(META_KEY,JSON.stringify(m))}catch(e){}}
@@ -4261,6 +4261,8 @@ function openUI(u){G.ui=u;Input.flush()}
 function closeUI(){G.ui=null;Input.flush()}
 function fmtBinds(s){return s.replace(/\{(\w+)\}/g,(_,a)=>'['+bindLabel(a)+']')}
 function showTip(k,force){if(!SET.tips&&!force)return;const t=TIPS[k];if(!t)return;G.tip={text:t,t:0}}
+// Ember Draughts: at most ten. Past that, every new one makes each draught heal 8% more instead. Returns true if a draught was added.
+const FLASK_CAP=10;function addFlask(s){if(s.maxFlasks<FLASK_CAP){s.maxFlasks++;s.flasks=Math.min(s.maxFlasks,s.flasks+1);return true}s.flaskPow=(s.flaskPow||0)+1;return false}
 function effMaxFlasks(){const s=G.save;return s.maxFlasks-(s.lockedHeal?1:0)}
 
 // A boss fight seals its arena (r.fight). Nothing may carry that seal past a death, a load or a new game.
@@ -4354,7 +4356,7 @@ function touchObj(o){const s=G.save;
  if(o.kind==='echo'){o.gone=true;const n=s.echo?s.echo.n:0;s.echo=null;if(s.lockedHeal){s.lockedHeal=false;s.flasks=Math.min(s.maxFlasks,s.flasks+1)}G.addShards(n,o.x,o.y-10);SFX.pickup();
   G.ftxt.push({x:o.x,y:o.y-20,text:'RECLAIMED',t:0,c:'#ffd080'});saveGame()}
  else if(o.kind==='item'){o.gone=true;s.items[o.id]=true;SFX.pickup();
-  if(o.type==='fragment'){s.maxFlasks++;s.flasks++;openUI(Popup({name:'Ember Fragment',desc:'A sliver of old fire, warm as a heartbeat.',gain:'+1 Ember Draught (healing charge)'}))}
+  if(o.type==='fragment'){const more=addFlask(s);openUI(Popup({name:'Ember Fragment',desc:'A sliver of old fire, warm as a heartbeat.',gain:more?'+1 Ember Draught (healing charge)':'Your Ember Draughts heal 8% more'}))}
   else if(o.type==='sigil'){s.tp++;openUI(Popup({name:'Ember Sigil',desc:'A rune of old fire, burned into stone. Touching it, you remember a way of fighting you never learned.',gain:'+1 Talent point'}))}
   else if(o.type==='ore'){s.ore=(s.ore||0)+1;openUI(Popup({name:'Cinder Ore',desc:'A lump of dark ore, still warm, as if it had been near the Prince\'s fire.',gain:'+1 Cinder Ore. Reinforce a weapon with it at a shrine.'}))}
   else if(o.type==='ashes'){G.addShards(o.n||200,o.x,o.y-10);openUI(Popup({name:'Pouch of Ash',desc:o.desc||'A soldier\'s savings, kept for after the war.',gain:`+${o.n||200} Ash Shards`}))}
@@ -4419,7 +4421,7 @@ function LevelMenu(){const s=G.save,buy=k=>{const c=lvCost();if(s.shards<c){SFX.
   {label:`Might  ${s.might}`,sub:`+${Math.round((mightDmg(s.might+1)-mightDmg(s.might))*100)}% damage`,right:`${c}`,dis:no,act:()=>buy('might')},
   {label:'Back',act:()=>openUI(ShrineMenu())}]},{sub:true,w:540,header:()=>`Level ${s.level}  ·  Ash Shards ${s.shards}`,onBack:()=>openUI(ShrineMenu())})}
 function ShopMenu(){const s=G.save;return Menu("Pell's Wares",()=>SHOP.filter(it=>stage()>=it.st).map(it=>{const sold=s.bought[it.id];return{label:it.name,sub:it.desc,right:sold?'Sold':`${it.cost}`,dis:sold||s.shards<it.cost,act:()=>{
-  s.shards-=it.cost;s.bought[it.id]=1;if(it.id.startsWith('vessel')){s.maxFlasks++;s.flasks++}if(it.id==='charm')s.bonusSt+=15;if(it.id==='charm2')s.bonusSt+=20;if(it.ore)s.ore++;saveGame()}}}).concat([{label:'Leave',act:()=>closeUI()}]),{sub:true,w:600,header:()=>`Ash Shards: ${s.shards}`})}
+  s.shards-=it.cost;s.bought[it.id]=1;if(it.id.startsWith('vessel'))addFlask(s);if(it.id==='charm')s.bonusSt+=15;if(it.id==='charm2')s.bonusSt+=20;if(it.ore)s.ore++;saveGame()}}}).concat([{label:'Leave',act:()=>closeUI()}]),{sub:true,w:600,header:()=>`Ash Shards: ${s.shards}`})}
 function talentSpent(){const s=G.save;let n=0;for(const B of TALENTS)B.items.forEach((it,r)=>{if(s.talents[it.id])n+=TALENT_COST[r]});return n}
 function TalentUI(back,emb){const s=G.save,NR=TALENT_COST.length;return{c:0,r:0,update(){if(Input.menu.left){this.c=(this.c+2)%3;SFX.menu()}if(Input.menu.right){this.c=(this.c+1)%3;SFX.menu()}if(Input.menu.up){this.r=(this.r+NR-1)%NR;SFX.menu()}if(Input.menu.down){this.r=(this.r+1)%NR;SFX.menu()}
   const h=hover();if(h&&h.t&&Input.mouse.moved){this.c=h.c;this.r=h.r}
@@ -4460,7 +4462,7 @@ const FIELD_TABS=[['Inventory',()=>InventoryUI()],['Map',()=>MapUI()],['Talents'
 // ---------- Inventory: equip weapons, and see every tool, ember, keepsake and supply you carry ----------
 function invEntries(){const s=G.save,L=[];for(const cat of INV_ORDER)for(const a of ARMS){if(INV_CAT[a.id]!==cat||!a.have(s))continue;const W=WEAPONS[a.id];
   let sub='',body=fmtBinds(a.desc);if(W){const n=wlv(s,a.id);sub=(s.weapon===a.id?'Equipped':'Confirm to equip')+(n?`  ·  Reinforced +${n}`:'');body+=`\n\nDamage x${(1+WLV_DMG*n).toFixed(2)} from reinforcement.`}
-  if(a.id==='draught')sub=`${s.flasks} / ${effMaxFlasks()}`;if(a.id==='ore')sub=`${s.ore||0} carried`;L.push({cat,id:a.id,name:a.name+(W&&wlv(s,a.id)?' +'+wlv(s,a.id):''),sub,body,equip:!!W,on:s.weapon===a.id})}
+  if(a.id==='draught')sub=`${s.flasks} / ${effMaxFlasks()}`+(s.flaskPow?`  ·  each heals ${Math.round(45*(1+.08*s.flaskPow))}%`:'');if(a.id==='ore')sub=`${s.ore||0} carried`;L.push({cat,id:a.id,name:a.name+(W&&wlv(s,a.id)?' +'+wlv(s,a.id):''),sub,body,equip:!!W,on:s.weapon===a.id})}
  L.push({cat:'Supplies',id:'ash',name:'Ash Shards',sub:`${s.shards}`,body:'What is left of the fire in everything you have put down. Spend it at a shrine to grow stronger, or with Pell.'});return L}
 function InventoryUI(){const s=G.save;return{sel:0,update(){const L=invEntries(),M=Input.menu,h=hover();if(this.sel>=L.length)this.sel=0;
   if(M.up){this.sel=(this.sel+L.length-1)%L.length;SFX.menu()}if(M.down){this.sel=(this.sel+1)%L.length;SFX.menu()}
