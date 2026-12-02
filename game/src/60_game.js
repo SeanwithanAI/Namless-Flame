@@ -5,7 +5,7 @@ const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[]
 // Red "!" over an attacker: the move it is starting cannot be blocked. Roll.
 G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
 G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
-function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,hasDJ:false,hasDash:false,hasBow:false,tp:1,talents:{},mercy:{},lockedHeal:false,
+function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,hasDJ:false,hasDash:false,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
  weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0}}
 function readMeta(){try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(e){return{}}}
 function writeMeta(m){try{localStorage.setItem(META_KEY,JSON.stringify(m))}catch(e){}}
@@ -67,10 +67,10 @@ function MercyMenu(b){const Rw=REWARDS[b.id];return Menu('Their flame is yours',
  {label:'Take the flame',sub:`Full power: ${Rw.take}`,act:()=>{closeUI();b.take()}},
  {label:'Spare them',sub:'They live. Your choice will be remembered.',act:()=>{closeUI();b.spare()}}],{sub:true,w:640,noBack:true,header:()=>'What remains of their fire waits for your hand.'})}
 G.onBossDefeated=(b,choice)=>{const s=G.save,Rw=REWARDS[b.id];s.bosses[b.id]=true;s.seen[b.id]=1;s.mercy[b.id]=choice;G.room.fight=false;G.boss=null;
- G.addShards(choice==='take'?b.D.shards:Math.round(b.D.shards*.5),b.cx,b.cy);Rw.apply(s);if(choice==='take')Rw.takeApply(s);saveGame();
+ G.addShards(choice==='take'?b.D.shards:Math.round(b.D.shards*.5),b.cx,b.cy);Rw.apply(s);if(choice==='take')Rw.takeApply(s);s.tp++;saveGame();
  if(choice==='spare'&&b.id!=='sallow'){const nb=makeBoss(b.id,G.room.bossPos.x,G.room.bossPos.y);nb.kneel=b.id!=='ossian';G.objs.push({kind:'npc',id:b.id,x:G.room.bossPos.x,y:G.room.bossPos.y,boss:nb})}
  G.white=.6;SFX.pickup();Parts.burst(G.player.cx,G.player.cy,40,{c:['#ffd080','#ff8a2a','#fff0c0'],sp0:30,sp1:140,l0:.4,l1:1.1,keep:1});
- const pop=Object.assign({},Rw,{gain:Rw.gain+(choice==='take'?'\n'+Rw.take:'')});
+ const pop=Object.assign({},Rw,{gain:Rw.gain+(choice==='take'?'\n'+Rw.take:'')+'\n+1 Talent point'});
  openUI(Dialog(BOSSLINES[b.id][choice],()=>openUI(Popup(pop,()=>{Music.set(AREAS[G.room.area].music);G.card={big:choice==='take'?'FLAME RECLAIMED':'MERCY SHOWN',t:0};
   if(b.id==='sallow')openUI(Cutscene(VISION,()=>openUI(Cutscene(chapterEnd(),()=>Music.set(AREAS[G.room.area].music))),{music:'vision',white:true}))}))))};
 function respawn(){const s=G.save,p=G.player;s.deaths++;let ex=p.cx,ey=p.by;if(p.safe&&p.safe.room===G.room.id){ex=p.safe.x+5;ey=p.safe.y+p.h}else ey=floorBelow(p.cx,p.cy);
@@ -128,12 +128,12 @@ function Menu(title,items,o={}){return{sel:0,t:0,update(dt){this.t+=dt;const its
   if(o.footer)txt(o.footer(),UW/2,y+h-22,{align:'center',c:'#8a7a6a'})}}}
 function lvCost(){return 60+G.save.level*35}
 function ShrineMenu(){const s=G.save;return Menu('Ember Shrine',()=>[{label:'Level Up',act:()=>openUI(LevelMenu())},{label:'Talents',right:s.tp?`${s.tp} point${s.tp>1?'s':''}`:'',act:()=>openUI(TalentUI(()=>openUI(ShrineMenu())))},{label:'Leave',act:()=>closeUI()}],{header:()=>'Health restored. Draughts refilled. The dead stir again.',w:560})}
-function LevelMenu(){const s=G.save,buy=k=>{const c=lvCost();if(s.shards<c){SFX.no();return}s.shards-=c;s[k]++;s.level++;s.tp++;const p=G.player;p.hp=p.maxHp();p.st=p.maxSt();saveGame();G.ftxt.push({x:p.cx,y:p.y-10,text:'+1 TALENT POINT',t:0,c:'#9ab4e0'})};
+function LevelMenu(){const s=G.save,buy=k=>{const c=lvCost();if(s.shards<c){SFX.no();return}s.shards-=c;s[k]++;s.level++;const p=G.player;p.hp=p.maxHp();p.st=p.maxSt();saveGame();G.ftxt.push({x:p.cx,y:p.y-10,text:'LEVEL '+s.level,t:0,c:'#ffcf8a'})};
  return Menu('Strengthen',()=>{const c=lvCost(),no=s.shards<c;return[
   {label:`Vitality  ${s.vit}`,sub:'+12 max health',right:`${c}`,dis:no,act:()=>buy('vit')},
   {label:`Endurance  ${s.end}`,sub:'+8 max stamina',right:`${c}`,dis:no,act:()=>buy('end')},
   {label:`Might  ${s.might}`,sub:'+8% damage',right:`${c}`,dis:no,act:()=>buy('might')},
-  {label:'Back',act:()=>openUI(ShrineMenu())}]},{sub:true,w:540,header:()=>`Level ${s.level}  ·  Ash Shards ${s.shards}  ·  each level grants a talent point`,onBack:()=>openUI(ShrineMenu())})}
+  {label:'Back',act:()=>openUI(ShrineMenu())}]},{sub:true,w:540,header:()=>`Level ${s.level}  ·  Ash Shards ${s.shards}`,onBack:()=>openUI(ShrineMenu())})}
 function ShopMenu(){const s=G.save;return Menu("Pell's Wares",()=>SHOP.map(it=>{const sold=s.bought[it.id];return{label:it.name,sub:it.desc,right:sold?'Sold':`${it.cost}`,dis:sold||s.shards<it.cost,act:()=>{
   s.shards-=it.cost;s.bought[it.id]=1;if(it.id==='vessel'){s.maxFlasks++;s.flasks++}if(it.id==='charm')s.bonusSt+=15;saveGame()}}}).concat([{label:'Leave',act:()=>closeUI()}]),{sub:true,w:560,header:()=>`Ash Shards: ${s.shards}`})}
 function TalentUI(back,emb){const s=G.save;return{c:0,r:0,update(){if(Input.menu.left){this.c=(this.c+2)%3;SFX.menu()}if(Input.menu.right){this.c=(this.c+1)%3;SFX.menu()}if(Input.menu.up){this.r=(this.r+3)%4;SFX.menu()}if(Input.menu.down){this.r=(this.r+1)%4;SFX.menu()}
@@ -149,7 +149,7 @@ function TalentUI(back,emb){const s=G.save;return{c:0,r:0,update(){if(Input.menu
     if(r<3)uiRect(bx+cw/2-1,by+52,2,10,own?B.color:'#3a3230');
     txt(it.name,bx+cw/2,by+32,{align:'center',c:own?'#ffe0b0':avail?'#eadfcf':'#6a5f58'});if(own)txt('✓',bx+cw-30,by+32,{c:B.color})})});
   const it=TALENTS[this.c].items[this.r];txt(it.desc,UW/2,436,{align:'center',c:'#eadfcf'});
-  const own=s.talents[it.id],prev=this.r===0||s.talents[TALENTS[this.c].items[this.r-1].id];txt(own?'Learned':!prev?'Learn the talent above it first':s.tp<1?'No points left. Level up at a shrine.':'Confirm to learn',UW/2,466,{align:'center',c:'#8a7a6a'});
+  const own=s.talents[it.id],prev=this.r===0||s.talents[TALENTS[this.c].items[this.r-1].id];txt(own?'Learned':!prev?'Learn the talent above it first':s.tp<1?'No points left. Each guardian you defeat grants one.':'Confirm to learn',UW/2,466,{align:'center',c:'#8a7a6a'});
   if(!emb)txt('Back',UW/2,494,{align:'center',c:'#6a5a4a'})}}}
 function PauseMenu(){const its=()=>{const a=[{label:'Resume',act:()=>closeUI()},{label:'Options',act:()=>openUI(OptionsUI(()=>openUI(PauseMenu())))},
  {label:'Quit to title',act:()=>{saveGame();closeUI();G.state='title';Title.sel=0;Music.set('title')}}];if(DESKTOP)a.push({label:'Quit to desktop',act:()=>{saveGame();DESKTOP.quit()}});return a};
@@ -411,7 +411,7 @@ function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+
  const rb=roomBounds(G.room);if(p.y>rb.y+rb.h+64&&!p.dead){p.hp-=Math.round(20*SET.dmgTaken/100);if(p.hp<=0){p.hp=0;p.die()}else G.respawnSafe()}
  camUpdate(rdt,false);
  if(G.shake>0)G.shake=Math.max(0,G.shake-rdt*22);
- if(s.tp>0&&!s.flags.tpTip&&s.level>1){s.flags.tpTip=1;showTip('talent')}
+ if(s.tp>0&&!s.flags.tpTip){s.flags.tpTip=1;showTip('talent')}
  for(const k of['banner','card','tip','shardPop'])if(G[k]){G[k].t+=rdt;if(G[k].t>(k==='tip'?7:k==='card'?3.6:k==='shardPop'?2:3.2))G[k]=null}
  if(G.weaponPop>0)G.weaponPop-=rdt;if(G.soulWarn>0)G.soulWarn-=rdt}
 

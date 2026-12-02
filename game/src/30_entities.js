@@ -31,7 +31,7 @@ class Player{
   this.hp=this.maxHp();this.st=this.maxSt();this.hpGhost=this.hp;this._px=this.x;this._py=this.y}
  maxHp(){const s=G.save;return Math.round((100+s.vit*12+s.bonusHp)*(T('o3')?1.15:1))}
  maxSt(){const s=G.save;return 80+s.end*8+s.bonusSt}
- dmgMul(){const s=G.save;return(1+s.might*0.08)*(s.bought.whet?1.12:1)}
+ dmgMul(){const s=G.save;return(1+s.might*0.08+(s.bonusDmg||0))*(s.bought.whet?1.12:1)}
  get cx(){return this.x+this.w/2} get by(){return this.y+this.h} get cy(){return this.y+this.h/2}
  shadow(){return this.state==='dash'||(this.state==='roll'&&G.save.hasDash)||this.inVeil}
  rollIF(){return this.state==='roll'&&this.t>0.02&&this.t<(T('h1')?ROLL_IF_H1:ROLL_IF)}

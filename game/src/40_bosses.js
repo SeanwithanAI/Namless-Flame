@@ -1,6 +1,6 @@
 // ================= BOSSES =================
 const BOSSDEF={
- brann:{name:'BRANN',title:'The Burned Shepherd',w:30,h:52,hp:640,shards:420},
+ brann:{name:'BRANN',title:'The Burned Shepherd',w:30,h:52,hp:900,shards:420},
  sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:20,h:40,hp:580,shards:620,fly:true},
  ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:14,h:30,hp:620,shards:520},
  gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:46,h:28,hp:700,shards:520}
@@ -42,28 +42,31 @@ class Brann extends Boss{
  perilous(s){return s==='leap'||s==='rain'||(s==='slam'&&this.phase>1)}
  ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd;
   switch(this.state){
-  case 'idle':case 'walk':this.face2();this.vx=this.face*(this.phase>1?55:42);if(adx<36)this.vx=0;this.cool-=dt;
-   if(this.cool<=0){let opts=adx<80?['sweep','slam','sweep']:['leap','hook'];if(this.phase>1&&Math.random()<.3&&!this.rained)opts=['rain'];this.rained=opts[0]==='rain';this.go(pick(opts));this.vx=0}break;
-  case 'sweep':this.vx=0;if(this.t<.72*k){if(this.t<dt*1.5)SFX.heavy()}else if(this.t<.72*k+.2){if(!this.sw){this.sw=1;SFX.heavy();this.vx=this.face*60}this.strike(this.fhb(-14,-22,86,22),22)}else if(this.t>.72*k+.85){this.sw=0;this.end()}break;
-  case 'slam':this.vx=0;if(this.t>=.85*k&&!this.slammed){this.slammed=1;SFX.boom();G.addShake(7);const x=this.face>0?this.cx+18:this.cx-64;this.strike({x,y:this.by-62,w:46,h:62},28);
+  case 'idle':case 'walk':this.face2();this.vx=this.face*(this.phase>1?68:50);if(adx<36)this.vx=0;this.cool-=dt;
+   if(this.cool<=0){let opts=adx<80?['sweep','slam','sweep']:['leap','hook'];if(Math.random()<(this.phase>1?.35:.15)&&!this.rained)opts=['rain'];this.rained=opts[0]==='rain';this.go(pick(opts));this.vx=0}break;
+  case 'sweep':this.vx=0;if(this.t<.72*k){if(this.t<dt*1.5)SFX.heavy()}else if(this.t<.72*k+.2){if(!this.sw){this.sw=1;SFX.heavy();this.vx=this.face*60}this.strike(this.fhb(-14,-22,86,22),26)}else if(this.t>.72*k+.85){this.sw=0;if(Math.random()<(this.phase>1?.75:.5)){this.face2();this.go('sweep2')}else this.end()}break;
+  // the back-swing: the crook comes up again, high enough to catch a jump over the first sweep
+  case 'sweep2':this.vx=0;if(this.t>=.38*k&&this.t<.38*k+.2){if(!this.sw){this.sw=1;SFX.heavy();this.vx=this.face*50}this.strike(this.fhb(-10,-54,82,54),24)}else if(this.t>.38*k+.75){this.sw=0;this.end()}break;
+  case 'slam':this.vx=0;if(this.t>=.85*k&&!this.slammed){this.slammed=1;SFX.boom();G.addShake(7);const x=this.face>0?this.cx+18:this.cx-64;this.strike({x,y:this.by-62,w:46,h:62},32);
     Parts.burst(this.cx+this.face*40,this.by,20,{c:['#ff8a2a','#ffd080','#4a3a30'],sp0:40,sp1:140,a0:Math.PI,a1:Math.PI*2,g:350,s:2});
     if(this.phase>1)for(let i=-1;i<=1;i++)G.haz.push({kind:'fire',x:this.cx+this.face*40+i*30-14,y:this.by-10,w:28,h:10,warn:0,act:3,t:0,dmg:12,multi:true})}
-   if(this.t>.85*k&&this.t<.85*k+.1)this.strike({x:this.face>0?this.cx+18:this.cx-64,y:this.by-62,w:46,h:62},28);
+   if(this.t>.85*k&&this.t<.85*k+.1)this.strike({x:this.face>0?this.cx+18:this.cx-64,y:this.by-62,w:46,h:62},32);
    if(this.t>.85*k+.9){this.slammed=0;this.end()}break;
   case 'leap':if(this.t<.5*k){this.vx=0}else if(!this.jumped){this.jumped=1;this.vy=-500;this.onGround=false;this.vx=clamp((G.player.cx-this.cx)/0.66,-300,300);SFX.heavy()}
-   else{this.strike(this,24);if(this.onGround&&this.t>.6*k){this.jumped=0;this.vx=0;SFX.boom();G.addShake(8);
-     for(const d of[-1,1])G.proj.push({x:this.cx-5+d*16,y:this.by-14,w:10,h:14,vx:d*190,vy:0,g:0,dmg:16,life:1.6,friendly:false,kind:'wave',pierce:true,ground:true});this.go('recover');this.rt=.6}}break;
-  case 'hook':this.vx=0;if(this.t>=.6*k&&!this.thrown){this.thrown=1;SFX.swing();this.hook={x:this.cx+this.face*16,y:this.by-34,w:12,h:12,vx:this.face*330,vy:0,g:0,dmg:18,life:3,friendly:false,kind:'hook',pierce:false,owner:this};G.proj.push(this.hook)}
+   else{this.strike(this,26);if(this.onGround&&this.t>.6*k){this.jumped=0;this.vx=0;SFX.boom();G.addShake(8);
+     for(const d of[-1,1])G.proj.push({x:this.cx-5+d*16,y:this.by-14,w:10,h:14,vx:d*190,vy:0,g:0,dmg:18,life:1.6,friendly:false,kind:'wave',pierce:true,ground:true});
+     if(this.phase>1&&!this.leap2&&Math.random()<.45){this.leap2=1;this.go('leap');this.t=.22*k}else{this.leap2=0;this.go('recover');this.rt=.5}}}break;
+  case 'hook':this.vx=0;if(this.t>=.6*k&&!this.thrown){this.thrown=1;SFX.swing();this.hook={x:this.cx+this.face*16,y:this.by-34,w:12,h:12,vx:this.face*360,vy:0,g:0,dmg:20,life:3,friendly:false,kind:'hook',pierce:false,owner:this};G.proj.push(this.hook)}
    if(this.thrown&&(this.hook.life<=0||!G.proj.includes(this.hook))){this.thrown=0;this.go('recover');this.rt=.35}break;
   case 'rain':this.vx=0;if(this.t<dt*1.5){SFX.roar();G.addShake(5)}if(this.t>.8&&!this.rainDone){this.rainDone=1;const b=roomBounds(G.room);for(let i=0;i<8;i++){const x=clamp(G.player.cx+rand(-150,150),b.x+36,b.x+b.w-48);G.haz.push({kind:'ember',x:x-7,y:floorY()-22,w:14,h:22,warn:.9+i*.12,act:.15,t:0,dmg:16})}}
    if(this.t>2){this.rainDone=0;this.end()}break;
   case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break;
   case 'roar':this.vx=0;if(this.t>1.3)this.end();break}}
- end(){this.go('walk');this.cool=this.phase>1?rand(.15,.55):rand(.5,1.1)}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.05,.35):rand(.3,.7)}
  onPhase2(){this.go('roar');SFX.roar();G.addShake(8);Parts.burst(this.cx,this.cy,40,{c:['#ff8a2a','#ffd080'],sp0:40,sp1:160,l0:.4,l1:.9})}
  draw(t){const s=this.state,k=this.spd,b=this;sprite(this.cx,this.by,190,110,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
   const walk=s==='walk'&&Math.abs(b.vx)>5,ph=b.anim*5.5,kn=b.kneel;let a=0.35;
-  if(s==='sweep')a=b.t<.72*k?-2.6:lerp(-2.6,1.4,Math.min(1,(b.t-.72*k)/.2));else if(s==='slam')a=b.t<.85*k?-2.1:1.45;else if(s==='hook')a=b.thrown?0:-0.5;else if(s==='rain'||s==='roar')a=-1.6;else if(s==='leap')a=-1;
+  if(s==='sweep')a=b.t<.72*k?-2.6:lerp(-2.6,1.4,Math.min(1,(b.t-.72*k)/.2));else if(s==='sweep2')a=b.t<.38*k?1.4:lerp(1.4,-2.3,Math.min(1,(b.t-.38*k)/.2));else if(s==='slam')a=b.t<.85*k?-2.1:1.45;else if(s==='hook')a=b.thrown?0:-0.5;else if(s==='rain'||s==='roar')a=-1.6;else if(s==='leap')a=-1;
   const crouch=(s==='leap'&&b.t<.5*k)||(s==='slam'&&b.t>.85*k);
   const P={k:2.05,bob:kn?7:crouch?3:walk?-Math.abs(Math.sin(ph))*1.5:Math.sin(t*1.5)*.5,lean:kn?.6:crouch?.35:.18,legF:kn?[1.5,2.6]:walk?[Math.sin(ph)*.5,.3+Math.max(0,-Math.cos(ph))*.6]:[.25,.3],legB:kn?[-.2,.2]:walk?[Math.sin(ph+3.1)*.5,.3]:[-.25,.3],
    armB:[-.3,.5],armF:[a+Math.PI/2-.2,.15],headTilt:kn?.5:0,

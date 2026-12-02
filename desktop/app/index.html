@@ -378,17 +378,20 @@ const SCORE={
   P('cello',0.077,'D4:4 F#4:4 E4:8 | D4:4 B3:4 D4:8 | G3:4 B3:4 A3:4 G3:4 | A3:16',{every:2,off:1,verb:.5}),
   P('strings',0.022,'D3+F#3+A3:16 B2+D3+F#3:16 G2+B2+D3:16 A2+C#3+E3:16'),
   P('bass',0.084,'D2:16 B1:16 G1:16 A1:16')]},
- boss:{bpm:132,parts:[
-  P('taiko',.16,repSeq('X:6 X:2 X:4 X:4',3)+' X:4 X:4 X:2 X:2 X:1 X:1 X:1 X:1'),
-  P('snare',.07,repSeq('r:4 X:8 X:4',4)),
-  P('hat',.025,repSeq('X:2',32)),
-  P('strings',.02,arpSeq([[50,53,57],[46,50,53],[48,52,55],[45,49,52]],[0,0,1,0,2,0,1,0,0,0,1,0,2,1,2,1],1),{a:.01,r:.08,lp:2200}),
-  P('bass',.09,repSeq('D2:2',8)+' '+repSeq('Bb1:2',8)+' '+repSeq('C2:2',8)+' '+repSeq('A1:2',8)),
-  P('brass',.045,'D4:4 F4:4 E4:8 | D4:4 C4:4 D4:8 | Bb3:4 D4:4 C4:4 E4:4 | A3:8 C#4:8',{every:2,off:1,verb:.4}),
-  P('brass',.03,'D3:4 F3:4 E3:8 | D3:4 C3:4 D3:8 | Bb2:4 D3:4 C3:4 E3:4 | A2:8 C#3:8',{every:2,off:1,verb:.4}),
-  P('choir',.022,'D3+A3+D4:16 Bb2+F3+D4:16 C3+G3+E4:16 A2+E3+C#4:16',{layer:2,verb:.6}),
-  P('tom',.1,repSeq('r:12 X:1 X:1 X:1 X:1',4),{layer:2}),
-  P('strings',.014,arpSeq([[62,65,69],[58,62,65],[60,64,67],[57,61,64]],[0,1,2,1],4),{layer:2,a:.03,r:.1})]},
+ // Boss: fast and driving. The Nameless motif on brass every bar; phase 2 (layer 2) adds choir, toms, a high brass line and double-time drums.
+ boss:{bpm:152,parts:[
+  P('taiko',.17,repSeq('X:4 X:2 X:2 X:4 X:4',3)+' X:2 X:2 X:2 X:2 X:1 X:1 X:1 X:1 X:2 X:2'),
+  P('snare',.08,repSeq('r:4 X:4 r:4 X:2 X:2',3)+' r:4 X:4 X:1 X:1 X:1 X:1 X:2 X:2'),
+  P('hat',.022,repSeq('X:1 X:1 X:2',16)),
+  P('bass',.1,repSeq('D2:1 D2:1 D3:1 D2:1',4)+' '+repSeq('Bb1:1 Bb1:1 Bb2:1 Bb1:1',4)+' '+repSeq('C2:1 C2:1 C3:1 C2:1',4)+' '+repSeq('A1:1 A1:1 A2:1 A1:1',4)),
+  P('strings',.022,arpSeq([[50,53,57,62],[46,50,53,58],[48,52,55,60],[45,49,52,57]],[0,1,2,3,2,1,2,3,0,1,2,3,2,3,2,1],1),{a:.01,r:.06,lp:2600}),
+  P('brass',.05,'D4:4 F4:4 E4:8 | D4:4 C4:4 D4:8 | Bb3:4 D4:4 C4:4 E4:4 | A3:8 C#4:8',{verb:.35}),
+  P('brass',.034,'D3:4 F3:4 E3:8 | D3:4 C3:4 D3:8 | Bb2:4 D3:4 C3:4 E3:4 | A2:8 C#3:8',{verb:.35}),
+  P('choir',.026,'D3+A3+D4:16 Bb2+F3+D4:16 C3+G3+E4:16 A2+E3+C#4:16',{layer:2,verb:.6}),
+  P('tom',.11,repSeq('r:8 X:2 X:2 X:1 X:1 X:1 X:1',4),{layer:2}),
+  P('brass',.038,'A4:4 C5:4 Bb4:8 | A4:4 G4:4 A4:8 | F4:4 A4:4 G4:4 Bb4:4 | E4:8 G4:8',{layer:2,verb:.35}),
+  P('taiko',.11,repSeq('X:2',32),{layer:2}),
+  P('strings',.016,arpSeq([[74,77,81],[70,74,77],[72,76,79],[69,73,76]],[0,1,2,1,2,1,0,1],2),{layer:2,a:.02,r:.08})]},
  vision:{bpm:46,parts:[
   P('choir',0.034,'D3+A3+F4:32 Bb2+F3+D4:32 G2+D3+Bb3:32 A2+E3+C#4:32',{verb:.9}),
   P('bell',0.065,'D5:8 F5:8 E5:16 D5:8 C5:8 D5:16 r:64',{verb:.95}),
@@ -1102,7 +1105,9 @@ function chainStep(c,ax,ay,L,dt,wind,bx,by,floorY){c[0].x=ax;c[0].y=ay;
  for(let i=1;i<c.length;i++){const q=c[i],f=1-i/c.length,vx=(q.x-q.px)*.88,vy=(q.y-q.py)*.88;q.px=q.x;q.py=q.y;q.x+=vx+(wind*60+bx*f)*dt*dt;q.y+=vy+(520+by*f)*dt*dt}
  for(let it=0;it<3;it++)for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,ff=(d-L)/d;b.x-=dx*ff;b.y-=dy*ff}
  if(floorY!=null)for(const q of c)if(q.y>floorY)q.y=floorY}
-function headAnchor(p){const st=p.state;if(st==='roll')return[p.cx,p.by-8];if(p.dead||st==='dead')return[p.cx+p.face*5,p.by-4];
+// A roll: dip (crouch), tumble (tucked, one full turn over the shoulder), rise. ang is the body's rotation; tuck 0..1.
+function rollPose(p){const k=Math.min(1,p.t/ROLL_T),u=clamp((k-.14)/.7,0,1),e=u<.5?2*u*u:1-2*(1-u)**2;return{k,ang:e*Math.PI*2,tuck:Math.sin(Math.min(1,k/.92)*Math.PI)}}
+function headAnchor(p){const st=p.state;if(st==='roll'){const R=rollPose(p),lx=2.5,ly=-7+R.tuck*1.5,c=Math.cos(R.ang),s=Math.sin(R.ang);return[p.cx+p.face*(c*lx-s*ly),p.by-8+(s*lx+c*ly)]}if(p.dead||st==='dead')return[p.cx+p.face*5,p.by-4];
  return[p.cx-p.face*1.6,p.by-27+(st==='heal'?5:st==='block'||st==='attack'?1:0)+(st==='hurt'?1:0)]}
 function updateCape(p,dt){const ax=p.cx-p.face*2,ay=p.by-20+(p.state==='heal'?4:0)-(p.state==='roll'?-9:0);if(!p.cape){p.cape=[];for(let i=0;i<7;i++)p.cape.push({x:ax,y:ay+i*3,px:ax,py:ay+i*3})}
  {const [hx,hy]=headAnchor(p),wind=Math.sin(G.time*1.3+p.cx*.01)*3;if(!p.hair)p.hair=[0,1,2].map(j=>{const c=[];for(let i=0;i<(j===1?7:6);i++)c.push({x:hx,y:hy+i*1.5,px:hx,py:hy+i*1.5});return c});
@@ -1133,12 +1138,11 @@ function playerHead(k){const C=PC,bl=Math.sin(G.time*.9)>.985;
  ctx.strokeStyle=C.hairHi;ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(-2.6,-6.6);ctx.quadraticCurveTo(.2,-8.6,3,-7.6);ctx.stroke()}
 function drawPlayerBody(p){const C=PC;const P=playerPose(p);const W=G.save.weapon,len={sword:13,greatsword:19,spear:24}[W];
  const sq=p.squash||0;ctx.save();ctx.translate(p.cx,p.by);
- if(p.state==='roll'){ctx.scale(p.face,1);ctx.translate(0,-7);ctx.rotate(p.t/ROLL_T*Math.PI*2);
-  ctx.fillStyle=C.tunicDk;ctx.beginPath();ctx.arc(0,0,6.6,0,7);ctx.fill();ctx.fillStyle=C.tunic;ctx.beginPath();ctx.arc(.6,-.6,5.4,0,7);ctx.fill();
-  ctx.fillStyle=C.cape;ctx.beginPath();ctx.arc(0,0,6.8,-.4,1.3);ctx.arc(0,0,4.6,1.3,-.4,true);ctx.fill();
-  ctx.fillStyle=C.hairDk;ctx.beginPath();ctx.arc(0,0,7.6,1.5,4.6);ctx.arc(0,0,2.6,4.6,1.5,true);ctx.fill();ctx.fillStyle=C.hair;ctx.beginPath();ctx.arc(0,0,7,1.9,4.3);ctx.arc(0,0,3.8,4.3,1.9,true);ctx.fill();
-  ctx.strokeStyle=C.hairHi;ctx.lineWidth=.7;ctx.beginPath();ctx.arc(0,0,6,2.2,3.8);ctx.stroke();
-  R(-1.6,4.6,3.6,2,C.boot);ctx.restore();return}
+ if(p.state==='roll'){const R=rollPose(p),tk=R.tuck;ctx.scale(p.face,1);ctx.translate(0,-8);ctx.rotate(R.ang);ctx.translate(0,8);
+  humanoid({k:1,bob:2+tk*4.5,lean:.25+tk*.75,headTilt:tk*.5,legF:[lerp(.5,2.1,tk),lerp(.6,2.7,tk)],legB:[lerp(-.2,1.6,tk),lerp(.5,2.4,tk)],armF:[lerp(.8,1.5,tk),lerp(.6,1.4,tk)],armB:[lerp(.4,1.1,tk),lerp(.5,1.2,tk)],
+   head:playerHead,backItem:hb=>{ctx.save();ctx.translate(hb[0],hb[1]-1);shieldShape(false,1);ctx.restore()},frontItem:hf=>{ctx.save();ctx.translate(hf[0],hf[1]);weaponShape(G.save.weapon,2.5,{sword:13,greatsword:19,spear:24}[G.save.weapon]);ctx.restore()}},
+   {limb:C.pants,limbDk:C.pantsDk,shin:C.boot,shinDk:shade(C.boot,-.2),body:C.tunic,bodyDk:C.tunicDk,bodyHi:C.tunicHi,belt:C.belt,buckle:C.ember,boot:'#1e1612',fore:C.wrap,foreDk:C.wrapDk,hand:C.skin,armUp:C.tunic,armUpDk:C.tunicDk,scarf:C.cape,scarfDk:C.capeDk});
+  ctx.restore();return}
  if(p.dead){ctx.scale(p.face,1);ctx.fillStyle=C.capeDk;ctx.beginPath();ctx.ellipse(-3,-1.6,10,2,0,0,7);ctx.fill();
   ctx.fillStyle=C.pants;ctx.beginPath();ctx.roundRect(-13,-3.4,8,3.2,1.4);ctx.fill();ctx.fillStyle=C.tunic;ctx.beginPath();ctx.roundRect(-6,-5,11,4.6,2);ctx.fill();
   ctx.fillStyle=C.skin;ctx.beginPath();ctx.arc(7.2,-3.4,2.9,0,7);ctx.fill();strand(5,-5.6,-1.9,9,2.6,C.hairDk,.5,5);strand(5.4,-5.2,-1.6,8,2,C.hair,.4,5);
@@ -1155,7 +1159,7 @@ function drawPlayerBody(p){const C=PC;const P=playerPose(p);const W=G.save.weapo
  ctx.restore()}
 function drawPlayer(p){if(p.inv>0&&!p.dead&&p.state!=='roll'&&p.state!=='dash'&&p.state!=='hurt'&&Math.floor(p.inv*16)%2===0)return;
  if(p.state==='dash'){for(let i=1;i<4;i++){ctx.globalAlpha=.3/i;sprite(p.cx-p.face*i*9,p.by,60,56,()=>drawPlayerBody(p),{ol:'#2a0e3a'});}ctx.globalAlpha=1}
- if(p.state!=='roll'&&!p.dead)sprite(p.cx,p.by,60,56,()=>{drawCapeWorld(p);drawHairWorld(p)},{ol:'#07050a'});
+ if(!p.dead)sprite(p.cx,p.by,60,56,()=>{drawCapeWorld(p);drawHairWorld(p)},{ol:'#07050a'});
  sprite(p.cx,p.by,60,56,()=>drawPlayerBody(p),{flash:p.flash>0});
  ctx.save();ctx.translate(p.cx,p.by);ctx.scale(p.face,1);
  if(p.state==='attack'){const d=p.atk,k=(p.t-d.w)/(d.a+0.07);if(k>=0&&k<=1)slashFx(d.arc,k,G.save.weapon!=='sword'||d.heavy)}
@@ -1401,7 +1405,7 @@ class Player{
   this.hp=this.maxHp();this.st=this.maxSt();this.hpGhost=this.hp;this._px=this.x;this._py=this.y}
  maxHp(){const s=G.save;return Math.round((100+s.vit*12+s.bonusHp)*(T('o3')?1.15:1))}
  maxSt(){const s=G.save;return 80+s.end*8+s.bonusSt}
- dmgMul(){const s=G.save;return(1+s.might*0.08)*(s.bought.whet?1.12:1)}
+ dmgMul(){const s=G.save;return(1+s.might*0.08+(s.bonusDmg||0))*(s.bought.whet?1.12:1)}
  get cx(){return this.x+this.w/2} get by(){return this.y+this.h} get cy(){return this.y+this.h/2}
  shadow(){return this.state==='dash'||(this.state==='roll'&&G.save.hasDash)||this.inVeil}
  rollIF(){return this.state==='roll'&&this.t>0.02&&this.t<(T('h1')?ROLL_IF_H1:ROLL_IF)}
@@ -1704,7 +1708,7 @@ function drawHaz(t){for(const h of G.haz){const x=Math.round(h.x),y=Math.round(h
  else if(h.kind==='fire'){ctx.globalCompositeOperation='lighter';for(let i=0;i<h.w;i+=3){const fh=4+Math.sin(t*14+i)*3+3;R(x+i,y+h.h-fh,3,fh,i%6?'#ff6a1a':'#ffb040')}ctx.globalCompositeOperation='source-over'}}}
 // ================= BOSSES =================
 const BOSSDEF={
- brann:{name:'BRANN',title:'The Burned Shepherd',w:30,h:52,hp:640,shards:420},
+ brann:{name:'BRANN',title:'The Burned Shepherd',w:30,h:52,hp:900,shards:420},
  sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:20,h:40,hp:580,shards:620,fly:true},
  ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:14,h:30,hp:620,shards:520},
  gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:46,h:28,hp:700,shards:520}
@@ -1746,28 +1750,31 @@ class Brann extends Boss{
  perilous(s){return s==='leap'||s==='rain'||(s==='slam'&&this.phase>1)}
  ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd;
   switch(this.state){
-  case 'idle':case 'walk':this.face2();this.vx=this.face*(this.phase>1?55:42);if(adx<36)this.vx=0;this.cool-=dt;
-   if(this.cool<=0){let opts=adx<80?['sweep','slam','sweep']:['leap','hook'];if(this.phase>1&&Math.random()<.3&&!this.rained)opts=['rain'];this.rained=opts[0]==='rain';this.go(pick(opts));this.vx=0}break;
-  case 'sweep':this.vx=0;if(this.t<.72*k){if(this.t<dt*1.5)SFX.heavy()}else if(this.t<.72*k+.2){if(!this.sw){this.sw=1;SFX.heavy();this.vx=this.face*60}this.strike(this.fhb(-14,-22,86,22),22)}else if(this.t>.72*k+.85){this.sw=0;this.end()}break;
-  case 'slam':this.vx=0;if(this.t>=.85*k&&!this.slammed){this.slammed=1;SFX.boom();G.addShake(7);const x=this.face>0?this.cx+18:this.cx-64;this.strike({x,y:this.by-62,w:46,h:62},28);
+  case 'idle':case 'walk':this.face2();this.vx=this.face*(this.phase>1?68:50);if(adx<36)this.vx=0;this.cool-=dt;
+   if(this.cool<=0){let opts=adx<80?['sweep','slam','sweep']:['leap','hook'];if(Math.random()<(this.phase>1?.35:.15)&&!this.rained)opts=['rain'];this.rained=opts[0]==='rain';this.go(pick(opts));this.vx=0}break;
+  case 'sweep':this.vx=0;if(this.t<.72*k){if(this.t<dt*1.5)SFX.heavy()}else if(this.t<.72*k+.2){if(!this.sw){this.sw=1;SFX.heavy();this.vx=this.face*60}this.strike(this.fhb(-14,-22,86,22),26)}else if(this.t>.72*k+.85){this.sw=0;if(Math.random()<(this.phase>1?.75:.5)){this.face2();this.go('sweep2')}else this.end()}break;
+  // the back-swing: the crook comes up again, high enough to catch a jump over the first sweep
+  case 'sweep2':this.vx=0;if(this.t>=.38*k&&this.t<.38*k+.2){if(!this.sw){this.sw=1;SFX.heavy();this.vx=this.face*50}this.strike(this.fhb(-10,-54,82,54),24)}else if(this.t>.38*k+.75){this.sw=0;this.end()}break;
+  case 'slam':this.vx=0;if(this.t>=.85*k&&!this.slammed){this.slammed=1;SFX.boom();G.addShake(7);const x=this.face>0?this.cx+18:this.cx-64;this.strike({x,y:this.by-62,w:46,h:62},32);
     Parts.burst(this.cx+this.face*40,this.by,20,{c:['#ff8a2a','#ffd080','#4a3a30'],sp0:40,sp1:140,a0:Math.PI,a1:Math.PI*2,g:350,s:2});
     if(this.phase>1)for(let i=-1;i<=1;i++)G.haz.push({kind:'fire',x:this.cx+this.face*40+i*30-14,y:this.by-10,w:28,h:10,warn:0,act:3,t:0,dmg:12,multi:true})}
-   if(this.t>.85*k&&this.t<.85*k+.1)this.strike({x:this.face>0?this.cx+18:this.cx-64,y:this.by-62,w:46,h:62},28);
+   if(this.t>.85*k&&this.t<.85*k+.1)this.strike({x:this.face>0?this.cx+18:this.cx-64,y:this.by-62,w:46,h:62},32);
    if(this.t>.85*k+.9){this.slammed=0;this.end()}break;
   case 'leap':if(this.t<.5*k){this.vx=0}else if(!this.jumped){this.jumped=1;this.vy=-500;this.onGround=false;this.vx=clamp((G.player.cx-this.cx)/0.66,-300,300);SFX.heavy()}
-   else{this.strike(this,24);if(this.onGround&&this.t>.6*k){this.jumped=0;this.vx=0;SFX.boom();G.addShake(8);
-     for(const d of[-1,1])G.proj.push({x:this.cx-5+d*16,y:this.by-14,w:10,h:14,vx:d*190,vy:0,g:0,dmg:16,life:1.6,friendly:false,kind:'wave',pierce:true,ground:true});this.go('recover');this.rt=.6}}break;
-  case 'hook':this.vx=0;if(this.t>=.6*k&&!this.thrown){this.thrown=1;SFX.swing();this.hook={x:this.cx+this.face*16,y:this.by-34,w:12,h:12,vx:this.face*330,vy:0,g:0,dmg:18,life:3,friendly:false,kind:'hook',pierce:false,owner:this};G.proj.push(this.hook)}
+   else{this.strike(this,26);if(this.onGround&&this.t>.6*k){this.jumped=0;this.vx=0;SFX.boom();G.addShake(8);
+     for(const d of[-1,1])G.proj.push({x:this.cx-5+d*16,y:this.by-14,w:10,h:14,vx:d*190,vy:0,g:0,dmg:18,life:1.6,friendly:false,kind:'wave',pierce:true,ground:true});
+     if(this.phase>1&&!this.leap2&&Math.random()<.45){this.leap2=1;this.go('leap');this.t=.22*k}else{this.leap2=0;this.go('recover');this.rt=.5}}}break;
+  case 'hook':this.vx=0;if(this.t>=.6*k&&!this.thrown){this.thrown=1;SFX.swing();this.hook={x:this.cx+this.face*16,y:this.by-34,w:12,h:12,vx:this.face*360,vy:0,g:0,dmg:20,life:3,friendly:false,kind:'hook',pierce:false,owner:this};G.proj.push(this.hook)}
    if(this.thrown&&(this.hook.life<=0||!G.proj.includes(this.hook))){this.thrown=0;this.go('recover');this.rt=.35}break;
   case 'rain':this.vx=0;if(this.t<dt*1.5){SFX.roar();G.addShake(5)}if(this.t>.8&&!this.rainDone){this.rainDone=1;const b=roomBounds(G.room);for(let i=0;i<8;i++){const x=clamp(G.player.cx+rand(-150,150),b.x+36,b.x+b.w-48);G.haz.push({kind:'ember',x:x-7,y:floorY()-22,w:14,h:22,warn:.9+i*.12,act:.15,t:0,dmg:16})}}
    if(this.t>2){this.rainDone=0;this.end()}break;
   case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break;
   case 'roar':this.vx=0;if(this.t>1.3)this.end();break}}
- end(){this.go('walk');this.cool=this.phase>1?rand(.15,.55):rand(.5,1.1)}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.05,.35):rand(.3,.7)}
  onPhase2(){this.go('roar');SFX.roar();G.addShake(8);Parts.burst(this.cx,this.cy,40,{c:['#ff8a2a','#ffd080'],sp0:40,sp1:160,l0:.4,l1:.9})}
  draw(t){const s=this.state,k=this.spd,b=this;sprite(this.cx,this.by,190,110,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
   const walk=s==='walk'&&Math.abs(b.vx)>5,ph=b.anim*5.5,kn=b.kneel;let a=0.35;
-  if(s==='sweep')a=b.t<.72*k?-2.6:lerp(-2.6,1.4,Math.min(1,(b.t-.72*k)/.2));else if(s==='slam')a=b.t<.85*k?-2.1:1.45;else if(s==='hook')a=b.thrown?0:-0.5;else if(s==='rain'||s==='roar')a=-1.6;else if(s==='leap')a=-1;
+  if(s==='sweep')a=b.t<.72*k?-2.6:lerp(-2.6,1.4,Math.min(1,(b.t-.72*k)/.2));else if(s==='sweep2')a=b.t<.38*k?1.4:lerp(1.4,-2.3,Math.min(1,(b.t-.38*k)/.2));else if(s==='slam')a=b.t<.85*k?-2.1:1.45;else if(s==='hook')a=b.thrown?0:-0.5;else if(s==='rain'||s==='roar')a=-1.6;else if(s==='leap')a=-1;
   const crouch=(s==='leap'&&b.t<.5*k)||(s==='slam'&&b.t>.85*k);
   const P={k:2.05,bob:kn?7:crouch?3:walk?-Math.abs(Math.sin(ph))*1.5:Math.sin(t*1.5)*.5,lean:kn?.6:crouch?.35:.18,legF:kn?[1.5,2.6]:walk?[Math.sin(ph)*.5,.3+Math.max(0,-Math.cos(ph))*.6]:[.25,.3],legB:kn?[-.2,.2]:walk?[Math.sin(ph+3.1)*.5,.3]:[-.25,.3],
    armB:[-.3,.5],armF:[a+Math.PI/2-.2,.15],headTilt:kn?.5:0,
@@ -2087,7 +2094,7 @@ const BOSSLINES={
 };
 const REWARDS={
  brann:{name:'Ember of Ascent',desc:'Your legs remember a lightness you never learned.',gain:'DOUBLE JUMP: press Jump again in mid-air.',take:'+20 max HP',takeApply(s){s.bonusHp+=20},apply(s){s.hasDJ=true}},
- sallow:{name:'Ember of Shadow',desc:'Shadow answers you like an old servant.',gain:'SHADOW DASH: press Roll in mid-air. Dash or roll through Shadow Veils.',take:'+10 stamina, +1 talent point',takeApply(s){s.bonusSt+=10;s.tp++},apply(s){s.hasDash=true}},
+ sallow:{name:'Ember of Shadow',desc:'Shadow answers you like an old servant.',gain:'SHADOW DASH: press Roll in mid-air. Dash or roll through Shadow Veils.',take:'+15 stamina, +8% damage',takeApply(s){s.bonusSt+=15;s.bonusDmg=(s.bonusDmg||0)+.08},apply(s){s.hasDash=true}},
  ossian:{name:'Tollbreaker',desc:'A greatsword forged from the cracked coronation bell. Slow and crushing. It breaks shields.',gain:'New weapon (Swap Weapon to change). Skill: Cinder Quake.',take:'+1 Ember Draught',takeApply(s){s.maxFlasks++;s.flasks=s.maxFlasks},apply(s){if(!s.weapons.includes('greatsword'))s.weapons.push('greatsword')}},
  gnasher:{name:'Houndfang',desc:'A spear carved from the great hound\'s fang. It still smells of its master.',gain:'New weapon (Swap Weapon to change). Long reach. Skill: Hound\'s Lunge.',take:'+25 max HP',takeApply(s){s.bonusHp+=25},apply(s){if(!s.weapons.includes('spear'))s.weapons.push('spear')}}
 };
@@ -2115,7 +2122,7 @@ const TIPS={
  soul:'Hits fill your Soul. Spend it on your weapon skill: {skill}',
  drop:'Hold {down} and press {jump} to drop through planks.',
  peril:'A red ! means the attack cannot be blocked. Roll through it or get clear.',
- talent:'You have a talent point. Spend it at a shrine, or under Talents in {map}.'
+ talent:'Defeating a guardian earned you a talent point. Spend it at a shrine, or under Talents in {map}.'
 };
 // On-screen tutorial prompts in the first areas: [tile column, text with {action} glyphs]
 const TUTORIAL={
@@ -2164,7 +2171,7 @@ const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[]
 // Red "!" over an attacker: the move it is starting cannot be blocked. Roll.
 G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
 G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
-function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,hasDJ:false,hasDash:false,hasBow:false,tp:1,talents:{},mercy:{},lockedHeal:false,
+function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,hasDJ:false,hasDash:false,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
  weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0}}
 function readMeta(){try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(e){return{}}}
 function writeMeta(m){try{localStorage.setItem(META_KEY,JSON.stringify(m))}catch(e){}}
@@ -2226,10 +2233,10 @@ function MercyMenu(b){const Rw=REWARDS[b.id];return Menu('Their flame is yours',
  {label:'Take the flame',sub:`Full power: ${Rw.take}`,act:()=>{closeUI();b.take()}},
  {label:'Spare them',sub:'They live. Your choice will be remembered.',act:()=>{closeUI();b.spare()}}],{sub:true,w:640,noBack:true,header:()=>'What remains of their fire waits for your hand.'})}
 G.onBossDefeated=(b,choice)=>{const s=G.save,Rw=REWARDS[b.id];s.bosses[b.id]=true;s.seen[b.id]=1;s.mercy[b.id]=choice;G.room.fight=false;G.boss=null;
- G.addShards(choice==='take'?b.D.shards:Math.round(b.D.shards*.5),b.cx,b.cy);Rw.apply(s);if(choice==='take')Rw.takeApply(s);saveGame();
+ G.addShards(choice==='take'?b.D.shards:Math.round(b.D.shards*.5),b.cx,b.cy);Rw.apply(s);if(choice==='take')Rw.takeApply(s);s.tp++;saveGame();
  if(choice==='spare'&&b.id!=='sallow'){const nb=makeBoss(b.id,G.room.bossPos.x,G.room.bossPos.y);nb.kneel=b.id!=='ossian';G.objs.push({kind:'npc',id:b.id,x:G.room.bossPos.x,y:G.room.bossPos.y,boss:nb})}
  G.white=.6;SFX.pickup();Parts.burst(G.player.cx,G.player.cy,40,{c:['#ffd080','#ff8a2a','#fff0c0'],sp0:30,sp1:140,l0:.4,l1:1.1,keep:1});
- const pop=Object.assign({},Rw,{gain:Rw.gain+(choice==='take'?'\n'+Rw.take:'')});
+ const pop=Object.assign({},Rw,{gain:Rw.gain+(choice==='take'?'\n'+Rw.take:'')+'\n+1 Talent point'});
  openUI(Dialog(BOSSLINES[b.id][choice],()=>openUI(Popup(pop,()=>{Music.set(AREAS[G.room.area].music);G.card={big:choice==='take'?'FLAME RECLAIMED':'MERCY SHOWN',t:0};
   if(b.id==='sallow')openUI(Cutscene(VISION,()=>openUI(Cutscene(chapterEnd(),()=>Music.set(AREAS[G.room.area].music))),{music:'vision',white:true}))}))))};
 function respawn(){const s=G.save,p=G.player;s.deaths++;let ex=p.cx,ey=p.by;if(p.safe&&p.safe.room===G.room.id){ex=p.safe.x+5;ey=p.safe.y+p.h}else ey=floorBelow(p.cx,p.cy);
@@ -2287,12 +2294,12 @@ function Menu(title,items,o={}){return{sel:0,t:0,update(dt){this.t+=dt;const its
   if(o.footer)txt(o.footer(),UW/2,y+h-22,{align:'center',c:'#8a7a6a'})}}}
 function lvCost(){return 60+G.save.level*35}
 function ShrineMenu(){const s=G.save;return Menu('Ember Shrine',()=>[{label:'Level Up',act:()=>openUI(LevelMenu())},{label:'Talents',right:s.tp?`${s.tp} point${s.tp>1?'s':''}`:'',act:()=>openUI(TalentUI(()=>openUI(ShrineMenu())))},{label:'Leave',act:()=>closeUI()}],{header:()=>'Health restored. Draughts refilled. The dead stir again.',w:560})}
-function LevelMenu(){const s=G.save,buy=k=>{const c=lvCost();if(s.shards<c){SFX.no();return}s.shards-=c;s[k]++;s.level++;s.tp++;const p=G.player;p.hp=p.maxHp();p.st=p.maxSt();saveGame();G.ftxt.push({x:p.cx,y:p.y-10,text:'+1 TALENT POINT',t:0,c:'#9ab4e0'})};
+function LevelMenu(){const s=G.save,buy=k=>{const c=lvCost();if(s.shards<c){SFX.no();return}s.shards-=c;s[k]++;s.level++;const p=G.player;p.hp=p.maxHp();p.st=p.maxSt();saveGame();G.ftxt.push({x:p.cx,y:p.y-10,text:'LEVEL '+s.level,t:0,c:'#ffcf8a'})};
  return Menu('Strengthen',()=>{const c=lvCost(),no=s.shards<c;return[
   {label:`Vitality  ${s.vit}`,sub:'+12 max health',right:`${c}`,dis:no,act:()=>buy('vit')},
   {label:`Endurance  ${s.end}`,sub:'+8 max stamina',right:`${c}`,dis:no,act:()=>buy('end')},
   {label:`Might  ${s.might}`,sub:'+8% damage',right:`${c}`,dis:no,act:()=>buy('might')},
-  {label:'Back',act:()=>openUI(ShrineMenu())}]},{sub:true,w:540,header:()=>`Level ${s.level}  ·  Ash Shards ${s.shards}  ·  each level grants a talent point`,onBack:()=>openUI(ShrineMenu())})}
+  {label:'Back',act:()=>openUI(ShrineMenu())}]},{sub:true,w:540,header:()=>`Level ${s.level}  ·  Ash Shards ${s.shards}`,onBack:()=>openUI(ShrineMenu())})}
 function ShopMenu(){const s=G.save;return Menu("Pell's Wares",()=>SHOP.map(it=>{const sold=s.bought[it.id];return{label:it.name,sub:it.desc,right:sold?'Sold':`${it.cost}`,dis:sold||s.shards<it.cost,act:()=>{
   s.shards-=it.cost;s.bought[it.id]=1;if(it.id==='vessel'){s.maxFlasks++;s.flasks++}if(it.id==='charm')s.bonusSt+=15;saveGame()}}}).concat([{label:'Leave',act:()=>closeUI()}]),{sub:true,w:560,header:()=>`Ash Shards: ${s.shards}`})}
 function TalentUI(back,emb){const s=G.save;return{c:0,r:0,update(){if(Input.menu.left){this.c=(this.c+2)%3;SFX.menu()}if(Input.menu.right){this.c=(this.c+1)%3;SFX.menu()}if(Input.menu.up){this.r=(this.r+3)%4;SFX.menu()}if(Input.menu.down){this.r=(this.r+1)%4;SFX.menu()}
@@ -2308,7 +2315,7 @@ function TalentUI(back,emb){const s=G.save;return{c:0,r:0,update(){if(Input.menu
     if(r<3)uiRect(bx+cw/2-1,by+52,2,10,own?B.color:'#3a3230');
     txt(it.name,bx+cw/2,by+32,{align:'center',c:own?'#ffe0b0':avail?'#eadfcf':'#6a5f58'});if(own)txt('✓',bx+cw-30,by+32,{c:B.color})})});
   const it=TALENTS[this.c].items[this.r];txt(it.desc,UW/2,436,{align:'center',c:'#eadfcf'});
-  const own=s.talents[it.id],prev=this.r===0||s.talents[TALENTS[this.c].items[this.r-1].id];txt(own?'Learned':!prev?'Learn the talent above it first':s.tp<1?'No points left. Level up at a shrine.':'Confirm to learn',UW/2,466,{align:'center',c:'#8a7a6a'});
+  const own=s.talents[it.id],prev=this.r===0||s.talents[TALENTS[this.c].items[this.r-1].id];txt(own?'Learned':!prev?'Learn the talent above it first':s.tp<1?'No points left. Each guardian you defeat grants one.':'Confirm to learn',UW/2,466,{align:'center',c:'#8a7a6a'});
   if(!emb)txt('Back',UW/2,494,{align:'center',c:'#6a5a4a'})}}}
 function PauseMenu(){const its=()=>{const a=[{label:'Resume',act:()=>closeUI()},{label:'Options',act:()=>openUI(OptionsUI(()=>openUI(PauseMenu())))},
  {label:'Quit to title',act:()=>{saveGame();closeUI();G.state='title';Title.sel=0;Music.set('title')}}];if(DESKTOP)a.push({label:'Quit to desktop',act:()=>{saveGame();DESKTOP.quit()}});return a};
@@ -2570,7 +2577,7 @@ function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+
  const rb=roomBounds(G.room);if(p.y>rb.y+rb.h+64&&!p.dead){p.hp-=Math.round(20*SET.dmgTaken/100);if(p.hp<=0){p.hp=0;p.die()}else G.respawnSafe()}
  camUpdate(rdt,false);
  if(G.shake>0)G.shake=Math.max(0,G.shake-rdt*22);
- if(s.tp>0&&!s.flags.tpTip&&s.level>1){s.flags.tpTip=1;showTip('talent')}
+ if(s.tp>0&&!s.flags.tpTip){s.flags.tpTip=1;showTip('talent')}
  for(const k of['banner','card','tip','shardPop'])if(G[k]){G[k].t+=rdt;if(G[k].t>(k==='tip'?7:k==='card'?3.6:k==='shardPop'?2:3.2))G[k]=null}
  if(G.weaponPop>0)G.weaponPop-=rdt;if(G.soulWarn>0)G.soulWarn-=rdt}
 

@@ -167,7 +167,7 @@ const BOSSLINES={
 };
 const REWARDS={
  brann:{name:'Ember of Ascent',desc:'Your legs remember a lightness you never learned.',gain:'DOUBLE JUMP: press Jump again in mid-air.',take:'+20 max HP',takeApply(s){s.bonusHp+=20},apply(s){s.hasDJ=true}},
- sallow:{name:'Ember of Shadow',desc:'Shadow answers you like an old servant.',gain:'SHADOW DASH: press Roll in mid-air. Dash or roll through Shadow Veils.',take:'+10 stamina, +1 talent point',takeApply(s){s.bonusSt+=10;s.tp++},apply(s){s.hasDash=true}},
+ sallow:{name:'Ember of Shadow',desc:'Shadow answers you like an old servant.',gain:'SHADOW DASH: press Roll in mid-air. Dash or roll through Shadow Veils.',take:'+15 stamina, +8% damage',takeApply(s){s.bonusSt+=15;s.bonusDmg=(s.bonusDmg||0)+.08},apply(s){s.hasDash=true}},
  ossian:{name:'Tollbreaker',desc:'A greatsword forged from the cracked coronation bell. Slow and crushing. It breaks shields.',gain:'New weapon (Swap Weapon to change). Skill: Cinder Quake.',take:'+1 Ember Draught',takeApply(s){s.maxFlasks++;s.flasks=s.maxFlasks},apply(s){if(!s.weapons.includes('greatsword'))s.weapons.push('greatsword')}},
  gnasher:{name:'Houndfang',desc:'A spear carved from the great hound\'s fang. It still smells of its master.',gain:'New weapon (Swap Weapon to change). Long reach. Skill: Hound\'s Lunge.',take:'+25 max HP',takeApply(s){s.bonusHp+=25},apply(s){if(!s.weapons.includes('spear'))s.weapons.push('spear')}}
 };
@@ -195,7 +195,7 @@ const TIPS={
  soul:'Hits fill your Soul. Spend it on your weapon skill: {skill}',
  drop:'Hold {down} and press {jump} to drop through planks.',
  peril:'A red ! means the attack cannot be blocked. Roll through it or get clear.',
- talent:'You have a talent point. Spend it at a shrine, or under Talents in {map}.'
+ talent:'Defeating a guardian earned you a talent point. Spend it at a shrine, or under Talents in {map}.'
 };
 // On-screen tutorial prompts in the first areas: [tile column, text with {action} glyphs]
 const TUTORIAL={

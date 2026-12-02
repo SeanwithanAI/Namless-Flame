@@ -266,7 +266,9 @@ function chainStep(c,ax,ay,L,dt,wind,bx,by,floorY){c[0].x=ax;c[0].y=ay;
  for(let i=1;i<c.length;i++){const q=c[i],f=1-i/c.length,vx=(q.x-q.px)*.88,vy=(q.y-q.py)*.88;q.px=q.x;q.py=q.y;q.x+=vx+(wind*60+bx*f)*dt*dt;q.y+=vy+(520+by*f)*dt*dt}
  for(let it=0;it<3;it++)for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,ff=(d-L)/d;b.x-=dx*ff;b.y-=dy*ff}
  if(floorY!=null)for(const q of c)if(q.y>floorY)q.y=floorY}
-function headAnchor(p){const st=p.state;if(st==='roll')return[p.cx,p.by-8];if(p.dead||st==='dead')return[p.cx+p.face*5,p.by-4];
+// A roll: dip (crouch), tumble (tucked, one full turn over the shoulder), rise. ang is the body's rotation; tuck 0..1.
+function rollPose(p){const k=Math.min(1,p.t/ROLL_T),u=clamp((k-.14)/.7,0,1),e=u<.5?2*u*u:1-2*(1-u)**2;return{k,ang:e*Math.PI*2,tuck:Math.sin(Math.min(1,k/.92)*Math.PI)}}
+function headAnchor(p){const st=p.state;if(st==='roll'){const R=rollPose(p),lx=2.5,ly=-7+R.tuck*1.5,c=Math.cos(R.ang),s=Math.sin(R.ang);return[p.cx+p.face*(c*lx-s*ly),p.by-8+(s*lx+c*ly)]}if(p.dead||st==='dead')return[p.cx+p.face*5,p.by-4];
  return[p.cx-p.face*1.6,p.by-27+(st==='heal'?5:st==='block'||st==='attack'?1:0)+(st==='hurt'?1:0)]}
 function updateCape(p,dt){const ax=p.cx-p.face*2,ay=p.by-20+(p.state==='heal'?4:0)-(p.state==='roll'?-9:0);if(!p.cape){p.cape=[];for(let i=0;i<7;i++)p.cape.push({x:ax,y:ay+i*3,px:ax,py:ay+i*3})}
  {const [hx,hy]=headAnchor(p),wind=Math.sin(G.time*1.3+p.cx*.01)*3;if(!p.hair)p.hair=[0,1,2].map(j=>{const c=[];for(let i=0;i<(j===1?7:6);i++)c.push({x:hx,y:hy+i*1.5,px:hx,py:hy+i*1.5});return c});
@@ -297,12 +299,11 @@ function playerHead(k){const C=PC,bl=Math.sin(G.time*.9)>.985;
  ctx.strokeStyle=C.hairHi;ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(-2.6,-6.6);ctx.quadraticCurveTo(.2,-8.6,3,-7.6);ctx.stroke()}
 function drawPlayerBody(p){const C=PC;const P=playerPose(p);const W=G.save.weapon,len={sword:13,greatsword:19,spear:24}[W];
  const sq=p.squash||0;ctx.save();ctx.translate(p.cx,p.by);
- if(p.state==='roll'){ctx.scale(p.face,1);ctx.translate(0,-7);ctx.rotate(p.t/ROLL_T*Math.PI*2);
-  ctx.fillStyle=C.tunicDk;ctx.beginPath();ctx.arc(0,0,6.6,0,7);ctx.fill();ctx.fillStyle=C.tunic;ctx.beginPath();ctx.arc(.6,-.6,5.4,0,7);ctx.fill();
-  ctx.fillStyle=C.cape;ctx.beginPath();ctx.arc(0,0,6.8,-.4,1.3);ctx.arc(0,0,4.6,1.3,-.4,true);ctx.fill();
-  ctx.fillStyle=C.hairDk;ctx.beginPath();ctx.arc(0,0,7.6,1.5,4.6);ctx.arc(0,0,2.6,4.6,1.5,true);ctx.fill();ctx.fillStyle=C.hair;ctx.beginPath();ctx.arc(0,0,7,1.9,4.3);ctx.arc(0,0,3.8,4.3,1.9,true);ctx.fill();
-  ctx.strokeStyle=C.hairHi;ctx.lineWidth=.7;ctx.beginPath();ctx.arc(0,0,6,2.2,3.8);ctx.stroke();
-  R(-1.6,4.6,3.6,2,C.boot);ctx.restore();return}
+ if(p.state==='roll'){const R=rollPose(p),tk=R.tuck;ctx.scale(p.face,1);ctx.translate(0,-8);ctx.rotate(R.ang);ctx.translate(0,8);
+  humanoid({k:1,bob:2+tk*4.5,lean:.25+tk*.75,headTilt:tk*.5,legF:[lerp(.5,2.1,tk),lerp(.6,2.7,tk)],legB:[lerp(-.2,1.6,tk),lerp(.5,2.4,tk)],armF:[lerp(.8,1.5,tk),lerp(.6,1.4,tk)],armB:[lerp(.4,1.1,tk),lerp(.5,1.2,tk)],
+   head:playerHead,backItem:hb=>{ctx.save();ctx.translate(hb[0],hb[1]-1);shieldShape(false,1);ctx.restore()},frontItem:hf=>{ctx.save();ctx.translate(hf[0],hf[1]);weaponShape(G.save.weapon,2.5,{sword:13,greatsword:19,spear:24}[G.save.weapon]);ctx.restore()}},
+   {limb:C.pants,limbDk:C.pantsDk,shin:C.boot,shinDk:shade(C.boot,-.2),body:C.tunic,bodyDk:C.tunicDk,bodyHi:C.tunicHi,belt:C.belt,buckle:C.ember,boot:'#1e1612',fore:C.wrap,foreDk:C.wrapDk,hand:C.skin,armUp:C.tunic,armUpDk:C.tunicDk,scarf:C.cape,scarfDk:C.capeDk});
+  ctx.restore();return}
  if(p.dead){ctx.scale(p.face,1);ctx.fillStyle=C.capeDk;ctx.beginPath();ctx.ellipse(-3,-1.6,10,2,0,0,7);ctx.fill();
   ctx.fillStyle=C.pants;ctx.beginPath();ctx.roundRect(-13,-3.4,8,3.2,1.4);ctx.fill();ctx.fillStyle=C.tunic;ctx.beginPath();ctx.roundRect(-6,-5,11,4.6,2);ctx.fill();
   ctx.fillStyle=C.skin;ctx.beginPath();ctx.arc(7.2,-3.4,2.9,0,7);ctx.fill();strand(5,-5.6,-1.9,9,2.6,C.hairDk,.5,5);strand(5.4,-5.2,-1.6,8,2,C.hair,.4,5);
@@ -319,7 +320,7 @@ function drawPlayerBody(p){const C=PC;const P=playerPose(p);const W=G.save.weapo
  ctx.restore()}
 function drawPlayer(p){if(p.inv>0&&!p.dead&&p.state!=='roll'&&p.state!=='dash'&&p.state!=='hurt'&&Math.floor(p.inv*16)%2===0)return;
  if(p.state==='dash'){for(let i=1;i<4;i++){ctx.globalAlpha=.3/i;sprite(p.cx-p.face*i*9,p.by,60,56,()=>drawPlayerBody(p),{ol:'#2a0e3a'});}ctx.globalAlpha=1}
- if(p.state!=='roll'&&!p.dead)sprite(p.cx,p.by,60,56,()=>{drawCapeWorld(p);drawHairWorld(p)},{ol:'#07050a'});
+ if(!p.dead)sprite(p.cx,p.by,60,56,()=>{drawCapeWorld(p);drawHairWorld(p)},{ol:'#07050a'});
  sprite(p.cx,p.by,60,56,()=>drawPlayerBody(p),{flash:p.flash>0});
  ctx.save();ctx.translate(p.cx,p.by);ctx.scale(p.face,1);
  if(p.state==='attack'){const d=p.atk,k=(p.t-d.w)/(d.a+0.07);if(k>=0&&k<=1)slashFx(d.arc,k,G.save.weapon!=='sword'||d.heavy)}
