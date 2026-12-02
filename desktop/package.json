@@ -69,6 +69,12 @@
       "icon": "build/icon.png",
       "category": "Game",
       "synopsis": "A 2D soulslike metroidvania"
-    }
+    },
+    "asarUnpack": [
+      "node_modules/steamworks.js/**"
+    ]
+  },
+  "optionalDependencies": {
+    "steamworks.js": "0.4.0"
   }
 }

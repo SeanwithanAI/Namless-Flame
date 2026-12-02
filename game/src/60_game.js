@@ -70,7 +70,7 @@ G.respawnSafe=()=>{const p=G.player,sf=p.safe;G.fade=1;if(sf&&sf.room===G.room.i
 const INTRO_POSE={brann:['flock','bellshake'],sallow:['lullaby','lullaby'],ossian:['toll','bell'],gnasher:['howl','roar'],captain:['horn','horn'],
  morrow:['anchor','chain'],matron:['requiem','note'],elda:['beam','rise'],twins:['throw','thrust'],gullet:['lure','magic'],
  corvin:['whirl','chain'],shadow:['guard','parry'],aldren:['stance','bell']};
-function startBoss(){const b=G.boss,r=G.room;r.fight=true;SFX.boom();G.addShake(4);G.cine={b,t:0};G.bars=G.bars||0;Music.set(null);const p=G.player;p.vx=0;if(p.state!=='normal')p.state='normal'}
+function startBoss(){const b=G.boss,r=G.room;r.fight=true;G.fight={b,hurt:0,heals:0};SFX.boom();G.addShake(4);G.cine={b,t:0};G.bars=G.bars||0;Music.set(null);const p=G.player;p.vx=0;if(p.state!=='normal')p.state='normal'}
 function updateCine(dt){const c=G.cine,b=c.b;c.t+=dt;if(c.scene){c.scene(dt,c);return}
  if(c.t>.9&&!c.posed){c.posed=1;const pz=INTRO_POSE[b.id];if(pz){b.state=pz[0];b.t=0;b.hitDone=true;if(SFX[pz[1]])SFX[pz[1]]()}}
  if(c.t>1.7&&!c.carded){c.carded=1;G.card={name:b.D.name,title:b.D.title,t:0};SFX.roar();G.addShake(5)}
@@ -83,7 +83,7 @@ G.onBossKneel=b=>{const L=BOSSLINES[b.id].kneel;if(b.D.nomercy)return openUI(Dia
 function MercyMenu(b){const Rw=REWARDS[b.id];return Menu('Their flame is yours',()=>[
  {label:'Take the flame',sub:`Full power: ${Rw.take}`,act:()=>{closeUI();b.take()}},
  {label:'Spare them',sub:'They live. Your choice will be remembered.',act:()=>{closeUI();b.spare()}}],{sub:true,w:640,noBack:true,header:()=>'What remains of their fire waits for your hand.'})}
-G.onBossDefeated=(b,choice)=>{const s=G.save,Rw=REWARDS[b.id];s.bosses[b.id]=true;s.seen[b.id]=1;s.mercy[b.id]=choice;G.room.fight=false;G.boss=null;
+G.onBossDefeated=(b,choice)=>{const s=G.save,Rw=REWARDS[b.id];if(G.fight&&G.fight.b===b&&!G.fight.hurt)Ach.give('FLAWLESS');s.bosses[b.id]=true;s.seen[b.id]=1;s.mercy[b.id]=choice;G.room.fight=false;G.boss=null;
  G.addShards(choice==='take'?b.D.shards:Math.round(b.D.shards*.5),b.cx,b.cy);Rw.apply(s);s.ore=(s.ore||0)+1;if(choice==='take')Rw.takeApply(s);saveGame();
  if(choice==='spare'&&!NO_NPC.includes(b.id)){const nb=makeBoss(b.id,G.room.bossPos.x,G.room.bossPos.y);nb.kneel=!STANDING.includes(b.id);G.objs.push({kind:'npc',id:b.id,x:G.room.bossPos.x,y:G.room.bossPos.y,boss:nb})}
  G.white=.6;SFX.pickup();Parts.burst(G.player.cx,G.player.cy,40,{c:['#ffd080','#ff8a2a','#fff0c0'],sp0:30,sp1:140,l0:.4,l1:1.1,keep:1});
@@ -164,7 +164,7 @@ function FinalMenu(b){return Menu('His flame is yours',()=>[
 function finaleBeat(b,path){const p=G.player,kind=path==='take'?'tyrant':mercyMet(G.save)?'ash':'fall';
  scene((dt,c)=>{if(path==='take'){b.alpha=Math.max(.25,1-c.t/2);if(Math.random()<.7)Parts.add(b.cx+rand(-8,8),b.cy+rand(-14,14),{c:pick(['#fff0c0','#ffd080']),vx:(p.cx-b.cx)*1.6,vy:(p.cy-b.cy)*1.6-20,life:.6,s:1.5})}
   if(c.t>2.2){G.cine=null;finale(kind,path)}},midOf(b,p))}
-function finale(kind,path){const s=G.save,E=ENDINGS[kind];s.bosses.aldren=true;s.seen.aldren=1;s.mercy.aldren=path==='take'?'take':'spare';s.ending=kind;s.endings=s.endings||{};s.endings[kind]=1;s.cleared=(s.cleared||0)+1;saveGame();
+function finale(kind,path){const s=G.save,E=ENDINGS[kind];if(G.fight&&G.fight.b&&G.fight.b.id==='aldren'){if(!G.fight.heals)Ach.give('NO_DRAUGHT');if(path!=='lower'&&!G.fight.hurt)Ach.give('FLAWLESS')}s.bosses.aldren=true;s.seen.aldren=1;s.mercy.aldren=path==='take'?'take':'spare';s.ending=kind;s.endings=s.endings||{};s.endings[kind]=1;s.cleared=(s.cleared||0)+1;saveGame();
  openUI(Cutscene([...(E.pages[path]||[]),...E.pages.common,E.title,E.epilogue],()=>openUI(CreditsUI(kind)),{music:'ending',white:kind==='ash',big:[E.title]}))}
 // Credits: the maker, and thanks to whoever played. Then back into the world.
 const CRED_T=4.5;
@@ -268,7 +268,7 @@ function MapUI(){const s=G.save;return{update(){if(Input.pressed.map||Input.back
   txt('◆ Shrine    ☠ Guardian    ✕ Fallen    ◆ Your lost shards',UW/2,510,{align:'center',c:'#8a7a6a'})}}}
 
 // ---------- Field menu: Map, Talents and Journal in one screen. Q/E or the shoulder buttons switch sections. ----------
-const FIELD_TABS=[['Inventory',()=>InventoryUI()],['Map',()=>MapUI()],['Talents',()=>TalentUI(null,true)],['Journal',()=>JournalUI(null)]];
+const FIELD_TABS=[['Inventory',()=>InventoryUI()],['Map',()=>MapUI()],['Talents',()=>TalentUI(null,true)],['Journal',()=>JournalUI(null)],['Achievements',()=>AchUI(null)]];
 // ---------- Inventory: equip weapons, and see every tool, ember, keepsake and supply you carry ----------
 function invEntries(){const s=G.save,L=[];for(const cat of INV_ORDER)for(const a of ARMS){if(INV_CAT[a.id]!==cat||!a.have(s))continue;const W=WEAPONS[a.id];
   let sub='',body=fmtBinds(a.desc);if(W){const n=wlv(s,a.id);sub=(s.weapon===a.id?'Equipped':'Confirm to equip')+(n?`  ·  Reinforced +${n}`:'');body+=`\n\nDamage x${(1+WLV_DMG*n).toFixed(2)} from reinforcement.`}
@@ -289,6 +289,54 @@ function InventoryUI(){const s=G.save;return{sel:0,update(){const L=invEntries()
   const e=L[this.sel];if(!e)return;const bx=x+lw+70,bw=w-lw-110;uiRect(bx-24,104,1,390,'rgba(200,150,100,.25)');
   txt(e.name,bx,136,{size:24,c:'#ffcf8a',w:700});if(e.sub)txt(e.sub,bx,162,{c:e.on?'#e8a860':'#8a7a6a'});let yy=196;for(const l of wrapText(e.body,bw,16)){if(yy>490)break;txt(l,bx,yy,{c:'#e0d4c4'});yy+=22}
   txt(Input.usedPad?'A equip   B back':'Enter equip   Esc back',x+w-40,500,{align:'right',c:'#6a5a4a'})}}}
+// ---------- Achievements ----------
+// Earned once per player, across save slots: kept in localStorage, listed in the field menu and on the title screen,
+// and passed to Steam by the desktop shell when the game runs on Steam (desktop/main.js). Most are checked from the
+// save twice a second (ACH_TEST); a few are given at the moment they happen (Ach.give).
+const ACH_KEY='namelessflame_achievements_v1';
+const ACH_MERCY=['brann','sallow','ossian','gnasher','captain','morrow','matron','elda','twins','gullet','kerrin','stag','isolde','hroth','sentinel','corvin'];
+const ACH_TEST={STORY_NAME:s=>!!s.flags.revealed,END_ASH:s=>!!s.endings.ash,END_FALL:s=>!!s.endings.fall,END_TYRANT:s=>!!s.endings.tyrant,
+ END_ALL:s=>['ash','fall','tyrant'].every(k=>s.endings[k]),MERCY_FIRST:s=>ACH_MERCY.some(b=>s.mercy[b]==='spare'),
+ MERCY_ALL:s=>ACH_MERCY.every(b=>s.mercy[b]==='spare'),TAKE_ALL:s=>ACH_MERCY.every(b=>s.mercy[b]==='take'),
+ SIGILS_ALL:s=>ROOM_LIST.every(r=>r.itemList.every(it=>it.type!=='sigil'||s.items[it.id])),LORE_ALL:s=>ROOM_LIST.every(r=>r.loreList.every(l=>s.lore[l.id])),
+ WEAPONS_ALL:s=>['sword','greatsword','spear'].every(w=>s.weapons.includes(w)),ORE_MAX:s=>Object.values(s.wlv||{}).some(v=>v>=WLV_MAX),
+ FLASK_MAX:s=>s.maxFlasks>=10,LEVEL_20:s=>s.level>=20,TALENT_CAP:s=>['o5','c5','h5'].some(k=>s.talents[k]),
+ PARRY_50:()=>Ach.stats.parries>=50,DEATHS_50:s=>s.deaths>=50,NGPLUS:s=>s.ng>=1};
+for(const a of ACH)if(a.b)ACH_TEST[a.id]=s=>!!s.bosses[a.b];
+const ACH_COL={boss:'#d8584a',story:'#ffcf8a',mercy:'#8ab8e8',explore:'#9ad08a',combat:'#d8d0c0'};
+const Ach={got:{},stats:{parries:0},q:[],t:0,steam:false,
+ load(){try{const o=JSON.parse(localStorage.getItem(ACH_KEY)||'{}');this.got=o.got||{};this.stats=Object.assign({parries:0},o.stats||{})}catch(e){}
+  if(DESKTOP&&DESKTOP.steam)DESKTOP.steam().then(v=>{this.steam=!!v;if(v)this.sync(Object.keys(this.got))}).catch(()=>{})},
+ save(){try{localStorage.setItem(ACH_KEY,JSON.stringify({got:this.got,stats:this.stats}))}catch(e){}},
+ sync(ids){if(DESKTOP&&DESKTOP.achieve&&ids.length)DESKTOP.achieve(ids).catch(()=>{})},
+ give(id){if(this.got[id]||!ACH.some(a=>a.id===id))return;this.got[id]=Date.now();this.save();this.q.push({id,t:0});this.sync([id])},
+ check(){const s=G.save;if(!s||G.state!=='play')return;for(const a of ACH){const f=ACH_TEST[a.id];if(!this.got[a.id]&&f&&f(s))this.give(a.id)}},
+ count(){return ACH.filter(a=>this.got[a.id]).length},
+ update(dt){if(this.q.length){const q=this.q[0];q.d=this.q.length>2?2.4:4.6;q.t+=dt;if(q.t>q.d)this.q.shift()}this.t+=dt;if(this.t>.5){this.t=0;this.check()}}};
+Ach.load();
+// a small diamond badge in the achievement's colour (grey while locked)
+function achBadge(x,y,a,on,r=11){ctx.save();uiT();ctx.translate(x,y);ctx.rotate(Math.PI/4);const c=on?ACH_COL[a.cat]:'#4a4246';ctx.fillStyle='#120c0e';ctx.fillRect(-r-2,-r-2,(r+2)*2,(r+2)*2);ctx.fillStyle=c;ctx.fillRect(-r,-r,r*2,r*2);
+ ctx.fillStyle=on?'rgba(255,255,255,.35)':'rgba(255,255,255,.08)';ctx.fillRect(-r,-r,r*2,r*.5);ctx.fillStyle='#120c0e';ctx.fillRect(-r*.35,-r*.35,r*.7,r*.7);ctx.restore()}
+// the unlock pop-up, top right, over everything
+function drawAchPop(){const q=Ach.q[0];if(!q)return;const a=ACH.find(x=>x.id===q.id),k=q.t,al=k<.3?k/.3:k>(q.d||4.6)-.6?Math.max(0,((q.d||4.6)-k)/.6):1,w=330,x=UW-w-18+(1-Math.min(1,k/.3))*40,y=G.ui?UH-84:18;   // under an open menu it sits at the bottom, clear of the tabs
+ ctx.save();ctx.globalAlpha=al;panel(x,y,w,62,.96);achBadge(x+34,y+31,a,true,13);txt('ACHIEVEMENT UNLOCKED',x+62,y+24,{c:'#a89880'});txt(a.name,x+62,y+48,{size:20,c:'#ffcf8a',w:700});ctx.restore()}
+function AchUI(back){return{sel:0,scroll:0,
+ update(){const M=Input.menu,n=ACH.length,h=hover();if(M.up){this.sel=(this.sel+n-1)%n;SFX.menu()}if(M.down){this.sel=(this.sel+1)%n;SFX.menu()}
+  if(Input.mouse.wheel)this.sel=clamp(this.sel+Input.mouse.wheel,0,n-1);if(h&&typeof h==='object'){if(h.arow!=null&&Input.mouse.moved)this.sel=h.arow;if(Input.mouse.click&&h.back){closeUI();back&&back();return}}
+  if(Input.back()){closeUI();back&&back()}},
+ draw(){if(back)uiRect(0,0,UW,UH,'rgba(4,3,6,.85)');const w=Math.min(1000,UW-30),x=UW/2-w/2;if(back){panel(x,18,w,504,.97);txt('Achievements',UW/2,62,{size:26,align:'center',w:700,c:'#ffcf8a'})}
+  const lw=Math.min(380,w*.42),rowH=30,vis=12;if(this.sel<this.scroll)this.scroll=this.sel;if(this.sel>=this.scroll+vis)this.scroll=this.sel-vis+1;
+  for(let i=this.scroll;i<Math.min(ACH.length,this.scroll+vis);i++){const a=ACH[i],on=!!Ach.got[a.id],yy=112+(i-this.scroll)*rowH,sel=i===this.sel;hit(x+28,yy-20,lw,rowH-2,{arow:i});
+   if(sel)uiRect(x+28,yy-21,lw,rowH-3,'rgba(232,168,96,.14)');achBadge(x+44,yy-6,a,on,7);txt(a.hidden&&!on?'???':a.name,x+62,yy,{c:on?(sel?'#fff0d8':'#cfc2b0'):'#6a5f58'})}
+  if(this.scroll>0)txt('▲',x+28+lw/2,96,{align:'center',c:'#6a5a4a'});if(this.scroll+vis<ACH.length)txt('▼',x+28+lw/2,478,{align:'center',c:'#6a5a4a'});
+  const a=ACH[this.sel],on=!!Ach.got[a.id],bx=x+lw+70,bw=w-lw-110;uiRect(bx-24,96,1,390,'rgba(200,150,100,.25)');
+  achBadge(bx+22,150,a,on,20);const hid=a.hidden&&!on;txt(hid?'Hidden achievement':a.name,bx+60,148,{size:24,c:on?'#ffcf8a':'#8a7a6a',w:700});
+  let y=196;for(const l of wrapText(hid?'Keep going. This one stays a secret until it happens.':a.desc,bw,16)){txt(l,bx,y,{c:on?'#e0d4c4':'#8a7f76'});y+=22}
+  txt(on?'Unlocked '+new Date(Ach.got[a.id]).toLocaleDateString([], {year:'numeric',month:'short',day:'numeric'}):'Locked',bx,y+14,{c:on?'#9ad08a':'#6a5f58'});
+  if(a.id==='PARRY_50'&&!on)txt(`${Ach.stats.parries} / 50`,bx,y+40,{c:'#8a7a6a'});
+  txt(`${Ach.count()} / ${ACH.length} unlocked`+(Ach.steam?'   ·   Steam connected':''),x+44,500,{c:'#8a7a6a'});
+  hit(UW/2-60,500,120,26,{back:1});if(back)txt(Input.usedPad?'B back':'Esc back',x+w-40,500,{align:'right',c:'#6a5a4a'})}}}
+
 function FieldMenu(){const m={tab:G.fieldTab||0,kid:null,
  set(i){this.tab=(i+FIELD_TABS.length)%FIELD_TABS.length;G.fieldTab=this.tab;this.kid=FIELD_TABS[this.tab][1]()},
  update(dt){const pr=Input.padRaw,pp=Input.padPrevRaw,h=hover();let d=0;
@@ -299,8 +347,8 @@ function FieldMenu(){const m={tab:G.fieldTab||0,kid:null,
   if(Input.pressed.map){closeUI();return}
   this.kid.update(dt)},
  draw(){uiRect(0,0,UW,UH,'rgba(4,3,6,.78)');const w=Math.min(1000,UW-30),x=UW/2-w/2;panel(x,18,w,504,.97);
-  const n=FIELD_TABS.length,tw=170,bx=UW/2-n*tw/2;
-  FIELD_TABS.forEach(([name],i)=>{const tx=bx+i*tw,on=i===this.tab;hit(tx+8,34,tw-16,38,{ftab:i});txt(name,tx+tw/2,62,{size:26,align:'center',w:700,c:on?'#ffcf8a':'#6e6052'});
+  const n=FIELD_TABS.length,tw=Math.min(170,(w-120)/n),bx=UW/2-n*tw/2,fs=Math.max(16,Math.min(26,Math.floor(tw/8.4)));
+  FIELD_TABS.forEach(([name],i)=>{const tx=bx+i*tw,on=i===this.tab;hit(tx+8,34,tw-16,38,{ftab:i});txt(name,tx+tw/2,62,{size:fs,align:'center',w:700,c:on?'#ffcf8a':'#6e6052'});
    if(on){uiRect(tx+36,72,tw-72,2,'#e8a860');uiRect(tx+tw/2-3,70,6,6,'#e8a860')}});
   const [L,Rt]=Input.usedPad?({ps:['L1','R1'],nin:['L','R']}[Input.padType]||['LB','RB']):['Q','E'];
   txt('◀ '+L,bx-10,62,{align:'right',c:'#8a7a6a'});txt(Rt+' ▶',bx+n*tw+10,62,{c:'#8a7a6a'});
@@ -460,7 +508,7 @@ function buildTitleArt(){const W=VW,H=VH;const mk=()=>{const c=mkCanvas(W,H);ret
 const Title={sel:0,started:false,t:0,pre:0,
  items(){const m=readMeta(),last=m.last&&loadSlot(m.last)?m.last:([1,2,3].find(k=>loadSlot(k))||0);const any=[1,2,3].some(k=>loadSlot(k));const o=[];
   if(last)o.push({l:'Continue',a:()=>{Input.flush();continueGame(last)}});if(any)o.push({l:'Load Game',a:()=>openUI(SlotsUI('load'))});
-  o.push({l:'New Game',a:()=>openUI(SlotsUI('new'))});if([1,2,3].some(k=>{const s=loadSlot(k);return s&&s.cleared}))o.push({l:'New Game+',a:()=>openUI(SlotsUI('ng'))});o.push({l:'Options',a:()=>openUI(OptionsUI())});if(DESKTOP)o.push({l:'Quit',a:()=>DESKTOP.quit()});return o},
+  o.push({l:'New Game',a:()=>openUI(SlotsUI('new'))});if([1,2,3].some(k=>{const s=loadSlot(k);return s&&s.cleared}))o.push({l:'New Game+',a:()=>openUI(SlotsUI('ng'))});o.push({l:'Achievements',a:()=>openUI(AchUI(()=>{}))});o.push({l:'Options',a:()=>openUI(OptionsUI())});if(DESKTOP)o.push({l:'Quit',a:()=>DESKTOP.quit()});return o},
  update(dt){this.t+=dt;if(this.pre<ROOM_LIST.length){const r=ROOM_LIST[this.pre++];if(!r.canvas)renderRoom(r)}
   if(G.ui){G.ui.update(dt);return}
   if(!this.started){if(ACTIONS.some(a=>Input.pressed[a])||Input.menu.ok||Input.mouse.click){this.started=true;Snd.init();Music.set('title');SFX.ok();Input.flush()}return}
@@ -501,7 +549,7 @@ function ambient(dt){const r=G.room,A=AREAS[r.area],cx=G.cam.x,cy=G.cam.y;const 
  else if(k==='motes')Parts.add(cx+rand(0,VW),cy+rand(0,VH),{c:pick(['#b070ff','#7a4aa0']),vx:rand(-6,6),vy:rand(-10,0),life:rand(2,4),s:1});
  else if(k==='mist')Parts.add(cx+VW+4,cy+rand(VH*.5,VH),{c:'rgba(200,215,220,.25)',vx:rand(-30,-15),life:rand(6,12),s:2})}
 function snapPrev(){const p=G.player;if(p){p._px=p.x;p._py=p.y}for(const e of G.enemies){e._px=e.x;e._py=e.y}if(G.boss){G.boss._px=G.boss.x;G.boss._py=G.boss.y}G.cam._x=G.cam.x;G.cam._y=G.cam.y}
-function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+=rdt;
+function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+=rdt;Ach.update(rdt);
  if(G.fade>0){G.fade=Math.max(0,G.fade-rdt*(G.fadeSpd||3));if(!G.fade)G.fadeSpd=0}if(G.white>0)G.white=Math.max(0,G.white-rdt*1.2);
  for(const f of G.ftxt)f.t+=rdt;G.ftxt=G.ftxt.filter(f=>f.t<1.2);for(const q of G.perils)q.t+=rdt;G.perils=G.perils.filter(q=>q.t<.7);for(const q of G.fx)q.t+=rdt;G.fx=G.fx.filter(q=>q.t<.22);
  if(G.state==='title'){Amb.set(null);return Title.update(rdt)}
@@ -554,10 +602,10 @@ function withInterp(a,fn){const L=[G.player,...G.enemies];if(G.boss)L.push(G.bos
  for(const e of L){if(e._px!==undefined&&Math.abs(e.x-e._px)<40&&Math.abs(e.y-e._py)<40){e.x=lerp(e._px,e.x,a);e.y=lerp(e._py,e.y,a)}}
  try{fn()}finally{L.forEach((e,i)=>{e.x=saved[i][0];e.y=saved[i][1]})}}
 function draw(alpha){HITS=[];ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.imageSmoothingEnabled=false;ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
- if(G.state==='title'){Title.draw();if(G.ui)G.ui.draw();overlayFade();drawFps();return}
+ if(G.state==='title'){Title.draw();if(G.ui)G.ui.draw();overlayFade();drawAchPop();drawFps();return}
  withInterp(alpha,()=>drawWorld(alpha));
  if(G.bars>0){vT();const h=Math.round(VH*.12*G.bars*G.bars*(3-2*G.bars));ctx.fillStyle='#000';ctx.fillRect(0,0,VW,h);ctx.fillRect(0,VH-h,VW,h)}
- if(!G.cine)drawHUD();else drawCard();if(G.ui)G.ui.draw();overlayFade();drawFps()}
+ if(!G.cine)drawHUD();else drawCard();if(G.ui)G.ui.draw();overlayFade();drawAchPop();drawFps()}
 function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  const sh=G.shake>.3?G.shake:0,camx=lerp(G.cam._x,G.cam.x,alpha),camy=lerp(G.cam._y,G.cam.y,alpha);
  const cx=camx+(sh?rand(-sh,sh)*.6:0),cy=camy+(sh?rand(-sh,sh)*.6:0);
@@ -644,4 +692,4 @@ function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let
 requestAnimationFrame(frame);
 window.__G=G;window.__api={newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
  // drawing hooks for tools/gallery.js
- art:{setCtx(c){const p=ctx;ctx=c;return p},drawEnemy,drawPlayer,drawNPC,updateCape}};
+ art:{setCtx(c){const p=ctx;ctx=c;return p},drawEnemy,drawPlayer,drawNPC,updateCape,drawLore,weaponShape,drawOrb,glow},Ach,ACH};

@@ -517,3 +517,48 @@ const ENDINGS={
   epilogue:'The March of Elmorra was a land of wheat and bells. Then Prince Varek came back.'}};
 // The credits: the maker, and thanks to the players. Nothing else.
 const CREDITS=['THE NAMELESS FLAME','A game by\nSCreativeStudio','Thank you for playing.','For every flame you gave back, and every one you kept:\nthank you for carrying it this far.'];
+
+// ================= ACHIEVEMENTS =================
+// One list for the game and for Steam. `id` is the Steam API name: create achievements in Steamworks with exactly these
+// names (docs/STEAM_ACHIEVEMENTS.md lists them all, with icons from tools/achievements.js).
+// `hidden` ones show as ??? until earned, in the game and in Steam, so they never spoil the twist.
+// `b` names the boss the icon shows; `cat` picks the colour of its badge in the game.
+const ACH=[
+ {id:'BOSS_BRANN',name:'Shepherd No More',desc:'Defeat Brann, the Burned Shepherd.',cat:'boss',b:'brann'},
+ {id:'BOSS_OSSIAN',name:'The Bell Is Silent',desc:'Defeat Ser Ossian, the Bell-Knight.',cat:'boss',b:'ossian'},
+ {id:'BOSS_GNASHER',name:'Good Boy',desc:'Defeat Gnasher, the Prince\'s Hound.',cat:'boss',b:'gnasher'},
+ {id:'BOSS_CAPTAIN',name:'The Bridge Is Open',desc:'Defeat Captain Garran, the Bridge-Ward.',cat:'boss',b:'captain'},
+ {id:'BOSS_SALLOW',name:'The Lullaby Ends',desc:'Defeat Mother Sallow, Witch of the Mill.',cat:'boss',b:'sallow'},
+ {id:'BOSS_MORROW',name:'Down With the Ship',desc:'Defeat Admiral Morrow, the Drowned Admiral.',cat:'boss',b:'morrow'},
+ {id:'BOSS_MATRON',name:'The Last Hymn',desc:'Defeat the Choir Matron.',cat:'boss',b:'matron'},
+ {id:'BOSS_TWINS',name:'One Life Between Them',desc:'Defeat Ness and Odo, the Brine Twins.',cat:'boss',b:'twins'},
+ {id:'BOSS_GULLET',name:'Spat Out',desc:'Defeat Old Gullet, the Harbour\'s Mouth.',cat:'boss',b:'gullet'},
+ {id:'BOSS_ELDA',name:'The Lamp at the End of the Coast',desc:'Defeat Saint Elda, Keeper of the Light.',cat:'boss',b:'elda'},
+ {id:'BOSS_KERRIN',name:'Absolution',desc:'Defeat Abbot Kerrin, the Frozen Penitent.',cat:'boss',b:'kerrin'},
+ {id:'BOSS_STAG',name:'The Hunt Comes Home',desc:'Defeat the Rimehart Stag.',cat:'boss',b:'stag'},
+ {id:'BOSS_HROTH',name:'The Pass Is Kept',desc:'Defeat Hroth the Frost-Giant.',cat:'boss',b:'hroth'},
+ {id:'BOSS_SENTINEL',name:'Empty Armour',desc:'Defeat the Hollow Sentinel.',cat:'boss',b:'sentinel'},
+ {id:'BOSS_ISOLDE',name:'Last Dance',desc:'Defeat Lady Isolde, the White Widow.',cat:'boss',b:'isolde'},
+ {id:'BOSS_CORVIN',name:'The Household Is at Home',desc:'Defeat Seneschal Corvin, the Last Loyalist.',cat:'boss',b:'corvin'},
+ {id:'BOSS_SHADOW',name:'The Crown Falls',desc:'Defeat the Crowned Shadow.',cat:'boss',b:'shadow',hidden:1},
+ {id:'BOSS_ALDREN',name:'On the Broken Wall',desc:'Face Aldren, the Dawnblade, to the end.',cat:'boss',b:'aldren',hidden:1},
+ {id:'STORY_NAME',name:'Varek',desc:'Remember your name.',cat:'story',hidden:1},
+ {id:'END_ASH',name:'Ash and Dawn',desc:'Give the flames back.',cat:'story',hidden:1},
+ {id:'END_FALL',name:'The Second Fall',desc:'Fall from the wall again.',cat:'story',hidden:1},
+ {id:'END_TYRANT',name:'The Tyrant Returns',desc:'Take the throne.',cat:'story',hidden:1},
+ {id:'END_ALL',name:'Every Way It Ends',desc:'See all three endings.',cat:'story',hidden:1},
+ {id:'MERCY_FIRST',name:'Mercy',desc:'Spare a guardian.',cat:'mercy'},
+ {id:'MERCY_ALL',name:'The Gentle Hand',desc:'Spare every guardian who kneels to you, in one journey.',cat:'mercy'},
+ {id:'TAKE_ALL',name:'Every Ember',desc:'Take every flame offered to you, in one journey.',cat:'mercy'},
+ {id:'SIGILS_ALL',name:'Written in Fire',desc:'Find every Ember Sigil.',cat:'explore'},
+ {id:'LORE_ALL',name:'What the Ash Remembers',desc:'Read every piece of lore.',cat:'explore'},
+ {id:'WEAPONS_ALL',name:'Every Blade',desc:'Carry the Rusted Longsword, the Tollbreaker and Houndfang.',cat:'explore'},
+ {id:'ORE_MAX',name:'Tempered',desc:'Reinforce a weapon to +6.',cat:'explore'},
+ {id:'FLASK_MAX',name:'Ten Draughts',desc:'Carry ten Ember Draughts.',cat:'explore'},
+ {id:'LEVEL_20',name:'Kindled',desc:'Reach level 20.',cat:'explore'},
+ {id:'TALENT_CAP',name:'Mastery',desc:'Learn a capstone talent.',cat:'explore'},
+ {id:'PARRY_50',name:'Steady Hand',desc:'Parry 50 attacks.',cat:'combat'},
+ {id:'FLAWLESS',name:'Untouched',desc:'Defeat a guardian without being hit.',cat:'combat'},
+ {id:'NO_DRAUGHT',name:'Ember Enough',desc:'Finish the last fight without drinking an Ember Draught.',cat:'combat'},
+ {id:'DEATHS_50',name:'Again',desc:'Fall fifty times. The ash remembers the way back.',cat:'combat'},
+ {id:'NGPLUS',name:'From the Ash',desc:'Begin New Game+.',cat:'combat'}];

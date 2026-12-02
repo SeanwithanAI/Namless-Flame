@@ -50,6 +50,11 @@ const ROOMS = null; // every room (read from the game)
     A.newGamePlus(2);const b=A.makeBoss('brann',0,0),e=new A.Enemy('husk',0,0,'t');return{ng:G.save.ng,level:G.save.level,talents:Object.keys(G.save.talents).length,bosses:Object.keys(G.save.bosses).length,dj:G.save.hasDJ,room:G.room.id,bossHp:b.maxHp,huskHp:e.maxHp}});
   console.log('new game+', JSON.stringify(ng));
   if (ng.ng !== 1 || ng.level !== 20 || ng.talents !== 1 || ng.bosses !== 0 || ng.dj || ng.room !== 'crypt' || ng.bossHp !== 1350 || ng.huskHp !== Math.round(42 * 1.4)) errs.push('new game+ did not carry over or scale as expected');
+  // achievements: the fights, endings and New Game+ above should have unlocked these (they are checked from the save)
+  const ach = await pg.evaluate(()=>{const A=__api;A.Ach.check();return Object.keys(A.Ach.got)});
+  console.log('achievements', ach.length, ach.join(' '));
+  for (const id of ['BOSS_BRANN','BOSS_ISOLDE','BOSS_SHADOW','BOSS_ALDREN','STORY_NAME','END_ASH','END_FALL','END_TYRANT','MERCY_FIRST','NGPLUS','LEVEL_20'])
+    if (!ach.includes(id)) errs.push('achievement not unlocked: ' + id);
   const loopErr = await pg.evaluate(()=>window.__err||null);
   console.log('page errors:', errs.slice(0,5), 'loop error:', loopErr);
   await b.close(); process.exit(errs.length || loopErr ? 1 : 0);

@@ -98,6 +98,19 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
   Brann 61%, Isolde 40%, Hroth ~65%, Corvin 67%, the Shadow 72%, **Aldren 82%** (clearly the hardest; the bot
   rarely sees his later phases).
 
+## v0.9 (achievements; the final battle score)
+- **38 achievements** (`ACH` in 50_story.js): every boss, the reveal and the three endings (hidden, so they never spoil
+  the twist), mercy (spare one / spare all / take all), exploration (sigils, lore, weapons, +6, ten draughts, level 20,
+  a capstone) and combat (50 parries, a guardian without being hit, the last fight without a draught, 50 deaths, NG+).
+  They are kept per player across slots, listed in the field menu's Achievements tab and on the title screen, and pop
+  up when earned.
+- **Steam:** `desktop/main.js` unlocks the same API names through steamworks.js (an optional dependency) when Steam
+  starts the game, and enables the overlay. **To do in Steamworks:** create the 38 achievements from
+  docs/STEAM_ACHIEVEMENTS.md (API names must match, tick Hidden where marked), upload the icons from steam/achievements/,
+  publish. Then test once from Steam: a fresh achievement should show Steam's own notification too.
+- **Final battle score** (`finale`): 186 bpm, a syncopated kick and backbeat, octave bass, off-beat chord stabs and a
+  new lead that climbs to a sharpened leading tone each loop; layers added at 66%, 33% and the last stand.
+
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
   block Q, skill E, heal R, interact F, bow C, grapple G (or middle click), map Tab, pause Esc. Weapons are equipped from the Inventory.
@@ -110,7 +123,7 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
 
 ## Next, in the owner's priority order
 0. **A full playthrough by hand** of Chapters II–IV (the bot only fights bosses there), and the full-route bot run
-   for Chapters II–IV (it needs grapple, swim and climb pathing). Achievements for the Steam release.
+   for Chapters II–IV (it needs grapple, swim and climb pathing).
 1. **Boss and attack ideas from the owner's latest reference video** (largely used for Aldren now) (a Death's Gambit fight against a winged,
    armoured knight; take the ideas, not the character):
    - Summoned spectral weapons: blades that appear, hover in a line or ring, then strike one after another.
@@ -121,5 +134,5 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
    Good homes for these: a Heroic rematch of Ossian or the Captain, or the first Chapter II boss.
 2. More attack animation variety per weapon (dash attack, directional variants, smear shapes per weapon).
 3. Gear (look, protection, weight classes) and charms, as new field-menu tabs.
-4. Steam demo pieces: end-of-demo screen, credits, achievements, Steam Deck check.
+4. Steam pieces: Steamworks setup for the achievements (see above), store assets, Steam Deck check.
 5. Balance from the owner's hand-play (every boss is tuned to Brann's difficulty; Aldren clearly harder; see above).

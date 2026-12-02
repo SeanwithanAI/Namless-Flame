@@ -340,6 +340,8 @@ const INST={
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+2.4);lp.connect(g);return g},
  taiko(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),os=ac.createOscillator();os.type='sine';os.frequency.setValueAtTime(95,t);os.frequency.exponentialRampToValueAtTime(42,t+.35);os.connect(g);os.start(t);os.stop(t+.8);
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v*1.6,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.7);Snd.noise(.12,{f:400,v:v*.6,at:t-ac.currentTime,dest:g});return g},
+ kick(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),os=ac.createOscillator();os.type='sine';os.frequency.setValueAtTime(150,t);os.frequency.exponentialRampToValueAtTime(46,t+.09);os.connect(g);os.start(t);os.stop(t+.3);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.24);Snd.noise(.02,{ft:'highpass',f:2500,v:v*.25,at:t-ac.currentTime,dest:g});return g},
  tom(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),os=ac.createOscillator();os.type='sine';os.frequency.setValueAtTime(190,t);os.frequency.exponentialRampToValueAtTime(90,t+.18);os.connect(g);os.start(t);os.stop(t+.4);
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+.3);return g},
  snare(f,t,d,v){const ac=Snd.ac,g=ac.createGain();g.gain.value=1;Snd.noise(.2,{ft:'bandpass',f:1900,q:.7,v,at:t-ac.currentTime,dest:g});Snd.tone(210,.08,{type:'triangle',v:v*.5,at:t-ac.currentTime,dest:g});return g},
@@ -350,10 +352,16 @@ const INST={
 const P=(inst,v,seq,o={})=>Object.assign({inst,v,seq},o);
 // ---- the score. Leitmotif (the Nameless theme): D F E | D C D
 const DM=[50,53,57],BB=[46,50,53],GM=[43,46,50],AM=[45,49,52],CM=[48,52,55];
-// The final battle's chords (8 bars: Dm Bb C A | Dm Gm Bb A) and its galloping bass
+// The final battle (8 bars: Dm Bb C A | Dm Gm Bb A)
 const FIN_CH=[[50,53,57,62],[46,50,53,58],[48,52,55,60],[45,49,52,57],[50,53,57,62],[43,46,50,55],[46,50,53,58],[45,49,52,57]];
-const FIN_BASS=['D2','Bb1','C2','A1','D2','G1','Bb1','A1'].map((n,i)=>{const hi=['D3','Bb2','C3','A2','D3','G2','Bb2','A2'][i];return repSeq(n+':1 '+n+':1 '+hi+':1 '+n+':1',4)}).join(' ');
-const FIN_CALL='A4:2 D5:2 E5:2 F5:10 | F5:4 E5:4 D5:8 | E5:2 G5:2 A5:2 G5:10 | E5:8 C#5:8 | A4:2 D5:2 E5:2 F5:10 | G5:4 F5:4 D5:8 | F5:4 E5:4 D5:4 C5:4 | C#5:8 A4:8';
+const FIN_NM=m=>['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'][m%12]+(Math.floor(m/12)-1);
+const FIN_ROOT=['D','Bb','C','A','D','G','Bb','A'];
+// the bass pumps in octaves on every sixteenth; chord stabs land on every off-beat
+const FIN_BASS=FIN_ROOT.map((n,i)=>{const lo=n+(i===3||i===5||i===7||n==='Bb'?1:2),hi=n+(i===3||i===5||i===7||n==='Bb'?2:3);return repSeq(lo+':1 '+hi+':1',8)}).join(' ');
+const FIN_STAB=FIN_CH.map(c=>repSeq('r:2 '+c.slice(0,3).map(m=>FIN_NM(m+12)).join('+')+':2',4)).join(' ');
+const FIN_LEAD='D5:2 D5:1 E5:1 F5:2 A5:2 G5:2 F5:2 E5:2 D5:2 | F5:6 D5:2 Bb4:4 D5:4 | E5:2 E5:1 F5:1 G5:2 C6:2 Bb5:2 A5:2 G5:2 E5:2 | A5:6 G5:2 E5:4 C#5:4 | '+
+ 'D5:2 D5:1 E5:1 F5:2 A5:2 G5:2 F5:2 E5:2 D5:2 | Bb5:6 A5:2 G5:4 D5:4 | F5:2 G5:2 A5:2 Bb5:2 A5:2 G5:2 F5:2 E5:2 | E5:4 F5:4 G#5:4 A5:4';
+const FIN_DOWN=str=>str.replace(/([A-G][#b]?)(\d)/g,(m,n,o)=>n+(o-1));
 const SCORE={
  title:{bpm:58,parts:[
   P('drone',.05,'D2:128'),
@@ -469,28 +477,30 @@ const SCORE={
   P('organ',0.036,'D3+F3+A3:16 C3+E3+G3:16 Bb2+D3+F3:16 A2+C#3+E3:16',{verb:.85,lp:800}),
   P('musicbox',.035,'A5:4 r:4 F5:4 r:4 E5:8 r:8 | D5:4 r:4 C#5:4 r:4 D5:16',{every:2,off:1,verb:.85}),
   P('bell',0.03,'D4:4 r:60',{every:4,off:2,verb:.95})]},
- // THE FINAL BATTLE: Aldren on the broken wall. Two themes at war: the Nameless motif (D F E | D C D) low in the brass,
- // and the Dawnguard's horn call (A D E F) high above it. Faster than any other fight. Each phase adds a layer:
- // 2 the wings (choir, toms, the call every time), 3 the ring of blades (the coronation bell, strings an octave up), 4 the last stand.
- finale:{bpm:170,parts:[
-  P('taiko',.19,repSeq('X:4 r:2 X:2 X:4 X:2 X:2',7)+' X:2 X:2 X:2 X:2 X:1 X:1 X:1 X:1 X:1 X:1 X:1 X:1'),
-  P('snare',.085,repSeq('r:4 X:4 r:4 X:4',7)+' r:4 X:4 X:1 X:1 X:1 X:1 X:1 X:1 X:1 X:1'),
-  P('hat',.024,repSeq('X:1 X:1 X:2',32)),
-  P('bass',.115,FIN_BASS),
-  P('strings',.022,arpSeq(FIN_CH,[0,1,2,3,2,1,2,3,0,1,2,3,2,3,2,1],1),{a:.01,r:.06,lp:2800}),
-  P('brass',.052,'D3:4 F3:4 E3:8 | D3:4 C3:4 D3:8 | E3:4 G3:4 F3:8 | E3:4 C#3:4 A2:8 | D3:4 F3:4 E3:8 | D3:4 Bb2:4 G2:8 | Bb2:4 D3:4 C3:8 | A2:8 C#3:4 E3:4',{verb:.4}),
-  P('brass',.042,FIN_CALL,{every:2,off:1,verb:.45}),
-  P('choir',.02,'D3+A3+F4:16 Bb2+F3+D4:16 C3+G3+E4:16 A2+E3+C#4:16 D3+A3+F4:16 G2+D3+Bb3:16 Bb2+F3+D4:16 A2+E3+C#4:16',{verb:.6}),
-  P('brass',.042,FIN_CALL,{every:2,off:0,layer:2,verb:.45}),
-  P('choir',.022,'D4+F4+A4:16 D4+F4+Bb4:16 E4+G4+C5:16 E4+A4+C#5:16 D4+F4+A4:16 D4+G4+Bb4:16 D4+F4+Bb4:16 C#4+E4+A4:16',{layer:2,verb:.7}),
-  P('tom',.11,repSeq('r:8 X:2 X:2 X:1 X:1 X:1 X:1',8),{layer:2}),
-  P('taiko',.1,repSeq('X:2',64),{layer:2}),
-  P('bell',.05,'D5:16 Bb4:16 C5:16 A4:16 D5:16 G4:16 Bb4:16 A4:16',{layer:3,verb:.9}),
-  P('strings',.015,arpSeq(FIN_CH.map(c=>c.map(m=>m+24)),[0,1,2,1,0,1,2,1,3,2,1,2,3,2,1,2],1),{layer:3,a:.01,r:.05,lp:3400}),
-  P('snare',.06,repSeq('r:12 X:1 X:1 X:1 X:1',8),{layer:3}),
-  P('brass',.04,FIN_CALL.replace(/([A-G]#?)(\d)/g,(m,n,o)=>n+(o-1)),{layer:4,verb:.4}),
-  P('taiko',.15,repSeq('r:12 X:1 X:1 X:1 X:1',8),{layer:4}),
-  P('choir',.026,'D2+D3+A3:16 Bb1+Bb2+F3:16 C2+C3+G3:16 A1+A2+E3:16 D2+D3+A3:16 G1+G2+D3:16 Bb1+Bb2+F3:16 A1+A2+E3:16',{layer:4,verb:.6})]},
+ // THE FINAL BATTLE: Aldren on the broken wall. Fast (186 bpm) and driving: a syncopated kick, a backbeat, the bass
+ // pumping in octaves, chord stabs on every off-beat, and a lead that climbs to a sharpened leading tone at the end of
+ // each loop so it never settles. The Nameless motif sits low in the brass under it. Each phase adds a layer:
+ // 2 the wings (choir, toms, the lead doubled), 3 the ring of blades (the coronation bell, strings an octave up),
+ // 4 the last stand (everything, and the snare on every eighth).
+ finale:{bpm:186,parts:[
+  P('kick',.27,repSeq('X:3 X:3 X:2 X:3 X:3 X:2',7)+' X:2 X:2 X:2 X:2 X:1 X:1 X:1 X:1 X:1 X:1 X:1 X:1'),
+  P('snare',.11,repSeq('r:4 X:4 r:4 X:4',7)+' r:4 X:4 X:1 X:1 X:1 X:1 X:1 X:1 X:1 X:1'),
+  P('hat',.026,repSeq('X:1 X:1 X:1 X:1',32)),
+  P('bass',.13,FIN_BASS),
+  P('strings',.037,FIN_STAB,{a:.005,r:.05,lp:3200}),
+  P('strings',.02,arpSeq(FIN_CH,[0,1,2,3,2,1,2,3,0,1,2,3,2,3,2,1],1),{a:.01,r:.05,lp:2600}),
+  P('brass',.058,FIN_LEAD,{verb:.3}),
+  P('brass',.045,'D3:4 F3:4 E3:8 | D3:4 C3:4 D3:8 | E3:4 G3:4 F3:8 | E3:4 C#3:4 A2:8 | D3:4 F3:4 E3:8 | D3:4 Bb2:4 G2:8 | Bb2:4 D3:4 C3:8 | A2:8 C#3:4 E3:4',{verb:.4}),
+  P('choir',.04,'D3+A3+F4:16 Bb2+F3+D4:16 C3+G3+E4:16 A2+E3+C#4:16 D3+A3+F4:16 G2+D3+Bb3:16 Bb2+F3+D4:16 A2+E3+C#4:16',{layer:2,verb:.65}),
+  P('brass',.05,FIN_DOWN(FIN_LEAD),{layer:2,verb:.3}),
+  P('tom',.2,repSeq('r:12 X:1 X:1 X:1 X:1',7)+' X:2 X:2 '+repSeq('X:1',12),{layer:2}),
+  P('taiko',.3,repSeq('X:16',8),{layer:2}),
+  P('bell',.08,'D5:16 Bb4:16 C5:16 A4:16 D5:16 G4:16 Bb4:16 A4:16',{layer:3,verb:.9}),
+  P('strings',.03,arpSeq(FIN_CH.map(c=>c.map(m=>m+24)),[0,1,2,1,0,1,2,1,3,2,1,2,3,2,1,2],1),{layer:3,a:.01,r:.05,lp:3400}),
+  P('kick',.22,repSeq('r:14 X:1 X:1',8),{layer:3}),
+  P('strings',.05,FIN_LEAD.replace(/([A-G][#b]?)(\d)/g,(m,n,o)=>n+(+o+1)),{layer:4,a:.02,r:.1,lp:4200}),
+  P('snare',.12,repSeq('r:2 X:2',32),{layer:4}),
+  P('choir',.05,'D2+D3+A3:16 Bb1+Bb2+F3:16 C2+C3+G3:16 A1+A2+E3:16 D2+D3+A3:16 G1+G2+D3:16 Bb1+Bb2+F3:16 A1+A2+E3:16',{layer:4,verb:.6})]},
  // Endings and credits: the Nameless motif, at last in a major key, on choir, cello and bell
  ending:{bpm:52,parts:[
   P('choir',0.032,'D3+F#3+A3:32 B2+D3+F#3:32 G2+B2+D3:32 A2+C#3+E3:32',{verb:.95}),
@@ -2829,7 +2839,7 @@ class Player{
   if(Input.buf.dodge>0){if(this.onGround&&this.canAct()){I.take('dodge');return this.startRoll()}
    if(!this.onGround&&s.hasDash&&this.airDash&&this.canAct()){I.take('dodge');return this.startDash()}}
   if(I.held.block&&this.onGround){this.toBlock();return}
-  if(I.take('heal')){if(s.flasks>0&&this.onGround&&this.hp<this.maxHp()){this.state='heal';this.t=0;this.healed=false}else SFX.no()}
+  if(I.take('heal')){if(s.flasks>0&&this.onGround&&this.hp<this.maxHp()){this.state='heal';this.t=0;this.healed=false;if(G.fight&&G.boss&&G.boss.active)G.fight.heals++}else SFX.no()}
   const cost=T('c4')?30:40;
   if(I.take('skill')){if(this.soul>=cost)return this.startSkill();this.noSoul()}
   if(I.take('bow')){if(s.hasBow&&(this.canAct()||T('h2'))){this.state='bow';this.t=0;this.fired=false;if(!T('h2'))this.useSt(9);if(mx)this.face=mx}else if(!s.hasBow)SFX.no()}
@@ -2917,12 +2927,12 @@ class Player{
    if(this.blockT<=win){SFX.parry();G.hitstop=.11;G.slowT=.12;G.addShake(3);this.parryFx=.3;this.soul=Math.min(100,this.soul+15);this.blockT=0;
     if(G.save.oathEmber)this.st=Math.min(this.maxSt(),this.st+12);if(T('o2'))this.ripT=1.6;if(T('o4'))this.hp=Math.min(this.maxHp(),this.hp+this.maxHp()*.08);
     Parts.burst(this.cx+this.face*8,this.cy-4,16,{c:['#fff6e0','#ffd080','#ffffff'],sp0:60,sp1:180,l0:.12,l1:.3,keep:1});if(src&&src.parried)src.parried(this);
-    G.ftxt.push({x:this.cx,y:this.y-6,text:'PARRY',t:0,c:'#fff0c0'});return 'parry'}
+    G.ftxt.push({x:this.cx,y:this.y-6,text:'PARRY',t:0,c:'#fff0c0'});Ach.stats.parries++;Ach.save();return 'parry'}
    this.useSt(dmg*1.1*(T('o1')?.7:1)*(G.save.oathEmber?.8:1));this.hp-=Math.round(dmg*.12);this.vx=-this.face*110*kb;SFX.clang();G.addShake(2);
    Parts.burst(this.cx+this.face*8,this.cy-4,8,{c:['#fff0c0','#ffb060'],sp0:40,sp1:120,l0:.1,l1:.25});
    if(this.st<=0){this.state='hurt';this.t=0;this.hurtDur=.65;SFX.heavy();G.ftxt.push({x:this.cx,y:this.y-6,text:'GUARD BROKEN',t:0,c:'#ff8a6a'})}
    if(this.hp<=0){this.hp=0;this.die()}return 'block'}
-  this.hp-=dmg;if(this.hp<=0&&T('o5')&&!G.save.flags.unbroken){G.save.flags.unbroken=1;this.hp=1;this.inv=1.5;G.ftxt.push({x:this.cx,y:this.y-8,text:'UNBROKEN',t:0,c:'#9ab4e0'});SFX.parry()}
+  this.hp-=dmg;if(G.fight&&G.boss&&G.boss.active)G.fight.hurt++;if(this.hp<=0&&T('o5')&&!G.save.flags.unbroken){G.save.flags.unbroken=1;this.hp=1;this.inv=1.5;G.ftxt.push({x:this.cx,y:this.y-8,text:'UNBROKEN',t:0,c:'#9ab4e0'});SFX.parry()}
   this.inv=Math.max(this.inv,0.85);this.flash=0.12;const dir=this.cx<sx?-1:1;
   this.vx=dir*160*kb;this.vy=-170*kb;this.state='hurt';this.t=0;this.hurtDur=.28;this.onGround=false;this.noGrav=false;this.jumping=false;
   SFX.hurt();G.addShake(5);G.hitstop=0.07;Parts.burst(this.cx,this.cy,12,{c:['#7a0e18','#b02028','#3a0608'],sp0:30,sp1:110,g:300,l0:.3,l1:.6,s:1.5});
@@ -4856,6 +4866,51 @@ const ENDINGS={
   epilogue:'The March of Elmorra was a land of wheat and bells. Then Prince Varek came back.'}};
 // The credits: the maker, and thanks to the players. Nothing else.
 const CREDITS=['THE NAMELESS FLAME','A game by\nSCreativeStudio','Thank you for playing.','For every flame you gave back, and every one you kept:\nthank you for carrying it this far.'];
+
+// ================= ACHIEVEMENTS =================
+// One list for the game and for Steam. `id` is the Steam API name: create achievements in Steamworks with exactly these
+// names (docs/STEAM_ACHIEVEMENTS.md lists them all, with icons from tools/achievements.js).
+// `hidden` ones show as ??? until earned, in the game and in Steam, so they never spoil the twist.
+// `b` names the boss the icon shows; `cat` picks the colour of its badge in the game.
+const ACH=[
+ {id:'BOSS_BRANN',name:'Shepherd No More',desc:'Defeat Brann, the Burned Shepherd.',cat:'boss',b:'brann'},
+ {id:'BOSS_OSSIAN',name:'The Bell Is Silent',desc:'Defeat Ser Ossian, the Bell-Knight.',cat:'boss',b:'ossian'},
+ {id:'BOSS_GNASHER',name:'Good Boy',desc:'Defeat Gnasher, the Prince\'s Hound.',cat:'boss',b:'gnasher'},
+ {id:'BOSS_CAPTAIN',name:'The Bridge Is Open',desc:'Defeat Captain Garran, the Bridge-Ward.',cat:'boss',b:'captain'},
+ {id:'BOSS_SALLOW',name:'The Lullaby Ends',desc:'Defeat Mother Sallow, Witch of the Mill.',cat:'boss',b:'sallow'},
+ {id:'BOSS_MORROW',name:'Down With the Ship',desc:'Defeat Admiral Morrow, the Drowned Admiral.',cat:'boss',b:'morrow'},
+ {id:'BOSS_MATRON',name:'The Last Hymn',desc:'Defeat the Choir Matron.',cat:'boss',b:'matron'},
+ {id:'BOSS_TWINS',name:'One Life Between Them',desc:'Defeat Ness and Odo, the Brine Twins.',cat:'boss',b:'twins'},
+ {id:'BOSS_GULLET',name:'Spat Out',desc:'Defeat Old Gullet, the Harbour\'s Mouth.',cat:'boss',b:'gullet'},
+ {id:'BOSS_ELDA',name:'The Lamp at the End of the Coast',desc:'Defeat Saint Elda, Keeper of the Light.',cat:'boss',b:'elda'},
+ {id:'BOSS_KERRIN',name:'Absolution',desc:'Defeat Abbot Kerrin, the Frozen Penitent.',cat:'boss',b:'kerrin'},
+ {id:'BOSS_STAG',name:'The Hunt Comes Home',desc:'Defeat the Rimehart Stag.',cat:'boss',b:'stag'},
+ {id:'BOSS_HROTH',name:'The Pass Is Kept',desc:'Defeat Hroth the Frost-Giant.',cat:'boss',b:'hroth'},
+ {id:'BOSS_SENTINEL',name:'Empty Armour',desc:'Defeat the Hollow Sentinel.',cat:'boss',b:'sentinel'},
+ {id:'BOSS_ISOLDE',name:'Last Dance',desc:'Defeat Lady Isolde, the White Widow.',cat:'boss',b:'isolde'},
+ {id:'BOSS_CORVIN',name:'The Household Is at Home',desc:'Defeat Seneschal Corvin, the Last Loyalist.',cat:'boss',b:'corvin'},
+ {id:'BOSS_SHADOW',name:'The Crown Falls',desc:'Defeat the Crowned Shadow.',cat:'boss',b:'shadow',hidden:1},
+ {id:'BOSS_ALDREN',name:'On the Broken Wall',desc:'Face Aldren, the Dawnblade, to the end.',cat:'boss',b:'aldren',hidden:1},
+ {id:'STORY_NAME',name:'Varek',desc:'Remember your name.',cat:'story',hidden:1},
+ {id:'END_ASH',name:'Ash and Dawn',desc:'Give the flames back.',cat:'story',hidden:1},
+ {id:'END_FALL',name:'The Second Fall',desc:'Fall from the wall again.',cat:'story',hidden:1},
+ {id:'END_TYRANT',name:'The Tyrant Returns',desc:'Take the throne.',cat:'story',hidden:1},
+ {id:'END_ALL',name:'Every Way It Ends',desc:'See all three endings.',cat:'story',hidden:1},
+ {id:'MERCY_FIRST',name:'Mercy',desc:'Spare a guardian.',cat:'mercy'},
+ {id:'MERCY_ALL',name:'The Gentle Hand',desc:'Spare every guardian who kneels to you, in one journey.',cat:'mercy'},
+ {id:'TAKE_ALL',name:'Every Ember',desc:'Take every flame offered to you, in one journey.',cat:'mercy'},
+ {id:'SIGILS_ALL',name:'Written in Fire',desc:'Find every Ember Sigil.',cat:'explore'},
+ {id:'LORE_ALL',name:'What the Ash Remembers',desc:'Read every piece of lore.',cat:'explore'},
+ {id:'WEAPONS_ALL',name:'Every Blade',desc:'Carry the Rusted Longsword, the Tollbreaker and Houndfang.',cat:'explore'},
+ {id:'ORE_MAX',name:'Tempered',desc:'Reinforce a weapon to +6.',cat:'explore'},
+ {id:'FLASK_MAX',name:'Ten Draughts',desc:'Carry ten Ember Draughts.',cat:'explore'},
+ {id:'LEVEL_20',name:'Kindled',desc:'Reach level 20.',cat:'explore'},
+ {id:'TALENT_CAP',name:'Mastery',desc:'Learn a capstone talent.',cat:'explore'},
+ {id:'PARRY_50',name:'Steady Hand',desc:'Parry 50 attacks.',cat:'combat'},
+ {id:'FLAWLESS',name:'Untouched',desc:'Defeat a guardian without being hit.',cat:'combat'},
+ {id:'NO_DRAUGHT',name:'Ember Enough',desc:'Finish the last fight without drinking an Ember Draught.',cat:'combat'},
+ {id:'DEATHS_50',name:'Again',desc:'Fall fifty times. The ash remembers the way back.',cat:'combat'},
+ {id:'NGPLUS',name:'From the Ash',desc:'Begin New Game+.',cat:'combat'}];
 // ================= LIFE: critters and reactive grass =================
 function floorSpots(r){if(r.floors)return r.floors;const out=[];for(let y=2;y<r.h;y++)for(let x=1;x<r.w-1;x++){if(r.t[y][x]==='#'&&r.t[y-1][x]==='.'&&r.t[y-2][x]==='.')out.push([(r.ox+x)*TILE,(r.oy+y)*TILE])}r.floors=out;return out}
 function spawnCritters(r){const A=r.area,F=floorSpots(r),C=[];const b=roomBounds(r),rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -4963,7 +5018,7 @@ G.respawnSafe=()=>{const p=G.player,sf=p.safe;G.fade=1;if(sf&&sf.room===G.room.i
 const INTRO_POSE={brann:['flock','bellshake'],sallow:['lullaby','lullaby'],ossian:['toll','bell'],gnasher:['howl','roar'],captain:['horn','horn'],
  morrow:['anchor','chain'],matron:['requiem','note'],elda:['beam','rise'],twins:['throw','thrust'],gullet:['lure','magic'],
  corvin:['whirl','chain'],shadow:['guard','parry'],aldren:['stance','bell']};
-function startBoss(){const b=G.boss,r=G.room;r.fight=true;SFX.boom();G.addShake(4);G.cine={b,t:0};G.bars=G.bars||0;Music.set(null);const p=G.player;p.vx=0;if(p.state!=='normal')p.state='normal'}
+function startBoss(){const b=G.boss,r=G.room;r.fight=true;G.fight={b,hurt:0,heals:0};SFX.boom();G.addShake(4);G.cine={b,t:0};G.bars=G.bars||0;Music.set(null);const p=G.player;p.vx=0;if(p.state!=='normal')p.state='normal'}
 function updateCine(dt){const c=G.cine,b=c.b;c.t+=dt;if(c.scene){c.scene(dt,c);return}
  if(c.t>.9&&!c.posed){c.posed=1;const pz=INTRO_POSE[b.id];if(pz){b.state=pz[0];b.t=0;b.hitDone=true;if(SFX[pz[1]])SFX[pz[1]]()}}
  if(c.t>1.7&&!c.carded){c.carded=1;G.card={name:b.D.name,title:b.D.title,t:0};SFX.roar();G.addShake(5)}
@@ -4976,7 +5031,7 @@ G.onBossKneel=b=>{const L=BOSSLINES[b.id].kneel;if(b.D.nomercy)return openUI(Dia
 function MercyMenu(b){const Rw=REWARDS[b.id];return Menu('Their flame is yours',()=>[
  {label:'Take the flame',sub:`Full power: ${Rw.take}`,act:()=>{closeUI();b.take()}},
  {label:'Spare them',sub:'They live. Your choice will be remembered.',act:()=>{closeUI();b.spare()}}],{sub:true,w:640,noBack:true,header:()=>'What remains of their fire waits for your hand.'})}
-G.onBossDefeated=(b,choice)=>{const s=G.save,Rw=REWARDS[b.id];s.bosses[b.id]=true;s.seen[b.id]=1;s.mercy[b.id]=choice;G.room.fight=false;G.boss=null;
+G.onBossDefeated=(b,choice)=>{const s=G.save,Rw=REWARDS[b.id];if(G.fight&&G.fight.b===b&&!G.fight.hurt)Ach.give('FLAWLESS');s.bosses[b.id]=true;s.seen[b.id]=1;s.mercy[b.id]=choice;G.room.fight=false;G.boss=null;
  G.addShards(choice==='take'?b.D.shards:Math.round(b.D.shards*.5),b.cx,b.cy);Rw.apply(s);s.ore=(s.ore||0)+1;if(choice==='take')Rw.takeApply(s);saveGame();
  if(choice==='spare'&&!NO_NPC.includes(b.id)){const nb=makeBoss(b.id,G.room.bossPos.x,G.room.bossPos.y);nb.kneel=!STANDING.includes(b.id);G.objs.push({kind:'npc',id:b.id,x:G.room.bossPos.x,y:G.room.bossPos.y,boss:nb})}
  G.white=.6;SFX.pickup();Parts.burst(G.player.cx,G.player.cy,40,{c:['#ffd080','#ff8a2a','#fff0c0'],sp0:30,sp1:140,l0:.4,l1:1.1,keep:1});
@@ -5057,7 +5112,7 @@ function FinalMenu(b){return Menu('His flame is yours',()=>[
 function finaleBeat(b,path){const p=G.player,kind=path==='take'?'tyrant':mercyMet(G.save)?'ash':'fall';
  scene((dt,c)=>{if(path==='take'){b.alpha=Math.max(.25,1-c.t/2);if(Math.random()<.7)Parts.add(b.cx+rand(-8,8),b.cy+rand(-14,14),{c:pick(['#fff0c0','#ffd080']),vx:(p.cx-b.cx)*1.6,vy:(p.cy-b.cy)*1.6-20,life:.6,s:1.5})}
   if(c.t>2.2){G.cine=null;finale(kind,path)}},midOf(b,p))}
-function finale(kind,path){const s=G.save,E=ENDINGS[kind];s.bosses.aldren=true;s.seen.aldren=1;s.mercy.aldren=path==='take'?'take':'spare';s.ending=kind;s.endings=s.endings||{};s.endings[kind]=1;s.cleared=(s.cleared||0)+1;saveGame();
+function finale(kind,path){const s=G.save,E=ENDINGS[kind];if(G.fight&&G.fight.b&&G.fight.b.id==='aldren'){if(!G.fight.heals)Ach.give('NO_DRAUGHT');if(path!=='lower'&&!G.fight.hurt)Ach.give('FLAWLESS')}s.bosses.aldren=true;s.seen.aldren=1;s.mercy.aldren=path==='take'?'take':'spare';s.ending=kind;s.endings=s.endings||{};s.endings[kind]=1;s.cleared=(s.cleared||0)+1;saveGame();
  openUI(Cutscene([...(E.pages[path]||[]),...E.pages.common,E.title,E.epilogue],()=>openUI(CreditsUI(kind)),{music:'ending',white:kind==='ash',big:[E.title]}))}
 // Credits: the maker, and thanks to whoever played. Then back into the world.
 const CRED_T=4.5;
@@ -5161,7 +5216,7 @@ function MapUI(){const s=G.save;return{update(){if(Input.pressed.map||Input.back
   txt('◆ Shrine    ☠ Guardian    ✕ Fallen    ◆ Your lost shards',UW/2,510,{align:'center',c:'#8a7a6a'})}}}
 
 // ---------- Field menu: Map, Talents and Journal in one screen. Q/E or the shoulder buttons switch sections. ----------
-const FIELD_TABS=[['Inventory',()=>InventoryUI()],['Map',()=>MapUI()],['Talents',()=>TalentUI(null,true)],['Journal',()=>JournalUI(null)]];
+const FIELD_TABS=[['Inventory',()=>InventoryUI()],['Map',()=>MapUI()],['Talents',()=>TalentUI(null,true)],['Journal',()=>JournalUI(null)],['Achievements',()=>AchUI(null)]];
 // ---------- Inventory: equip weapons, and see every tool, ember, keepsake and supply you carry ----------
 function invEntries(){const s=G.save,L=[];for(const cat of INV_ORDER)for(const a of ARMS){if(INV_CAT[a.id]!==cat||!a.have(s))continue;const W=WEAPONS[a.id];
   let sub='',body=fmtBinds(a.desc);if(W){const n=wlv(s,a.id);sub=(s.weapon===a.id?'Equipped':'Confirm to equip')+(n?`  ·  Reinforced +${n}`:'');body+=`\n\nDamage x${(1+WLV_DMG*n).toFixed(2)} from reinforcement.`}
@@ -5182,6 +5237,54 @@ function InventoryUI(){const s=G.save;return{sel:0,update(){const L=invEntries()
   const e=L[this.sel];if(!e)return;const bx=x+lw+70,bw=w-lw-110;uiRect(bx-24,104,1,390,'rgba(200,150,100,.25)');
   txt(e.name,bx,136,{size:24,c:'#ffcf8a',w:700});if(e.sub)txt(e.sub,bx,162,{c:e.on?'#e8a860':'#8a7a6a'});let yy=196;for(const l of wrapText(e.body,bw,16)){if(yy>490)break;txt(l,bx,yy,{c:'#e0d4c4'});yy+=22}
   txt(Input.usedPad?'A equip   B back':'Enter equip   Esc back',x+w-40,500,{align:'right',c:'#6a5a4a'})}}}
+// ---------- Achievements ----------
+// Earned once per player, across save slots: kept in localStorage, listed in the field menu and on the title screen,
+// and passed to Steam by the desktop shell when the game runs on Steam (desktop/main.js). Most are checked from the
+// save twice a second (ACH_TEST); a few are given at the moment they happen (Ach.give).
+const ACH_KEY='namelessflame_achievements_v1';
+const ACH_MERCY=['brann','sallow','ossian','gnasher','captain','morrow','matron','elda','twins','gullet','kerrin','stag','isolde','hroth','sentinel','corvin'];
+const ACH_TEST={STORY_NAME:s=>!!s.flags.revealed,END_ASH:s=>!!s.endings.ash,END_FALL:s=>!!s.endings.fall,END_TYRANT:s=>!!s.endings.tyrant,
+ END_ALL:s=>['ash','fall','tyrant'].every(k=>s.endings[k]),MERCY_FIRST:s=>ACH_MERCY.some(b=>s.mercy[b]==='spare'),
+ MERCY_ALL:s=>ACH_MERCY.every(b=>s.mercy[b]==='spare'),TAKE_ALL:s=>ACH_MERCY.every(b=>s.mercy[b]==='take'),
+ SIGILS_ALL:s=>ROOM_LIST.every(r=>r.itemList.every(it=>it.type!=='sigil'||s.items[it.id])),LORE_ALL:s=>ROOM_LIST.every(r=>r.loreList.every(l=>s.lore[l.id])),
+ WEAPONS_ALL:s=>['sword','greatsword','spear'].every(w=>s.weapons.includes(w)),ORE_MAX:s=>Object.values(s.wlv||{}).some(v=>v>=WLV_MAX),
+ FLASK_MAX:s=>s.maxFlasks>=10,LEVEL_20:s=>s.level>=20,TALENT_CAP:s=>['o5','c5','h5'].some(k=>s.talents[k]),
+ PARRY_50:()=>Ach.stats.parries>=50,DEATHS_50:s=>s.deaths>=50,NGPLUS:s=>s.ng>=1};
+for(const a of ACH)if(a.b)ACH_TEST[a.id]=s=>!!s.bosses[a.b];
+const ACH_COL={boss:'#d8584a',story:'#ffcf8a',mercy:'#8ab8e8',explore:'#9ad08a',combat:'#d8d0c0'};
+const Ach={got:{},stats:{parries:0},q:[],t:0,steam:false,
+ load(){try{const o=JSON.parse(localStorage.getItem(ACH_KEY)||'{}');this.got=o.got||{};this.stats=Object.assign({parries:0},o.stats||{})}catch(e){}
+  if(DESKTOP&&DESKTOP.steam)DESKTOP.steam().then(v=>{this.steam=!!v;if(v)this.sync(Object.keys(this.got))}).catch(()=>{})},
+ save(){try{localStorage.setItem(ACH_KEY,JSON.stringify({got:this.got,stats:this.stats}))}catch(e){}},
+ sync(ids){if(DESKTOP&&DESKTOP.achieve&&ids.length)DESKTOP.achieve(ids).catch(()=>{})},
+ give(id){if(this.got[id]||!ACH.some(a=>a.id===id))return;this.got[id]=Date.now();this.save();this.q.push({id,t:0});this.sync([id])},
+ check(){const s=G.save;if(!s||G.state!=='play')return;for(const a of ACH){const f=ACH_TEST[a.id];if(!this.got[a.id]&&f&&f(s))this.give(a.id)}},
+ count(){return ACH.filter(a=>this.got[a.id]).length},
+ update(dt){if(this.q.length){const q=this.q[0];q.d=this.q.length>2?2.4:4.6;q.t+=dt;if(q.t>q.d)this.q.shift()}this.t+=dt;if(this.t>.5){this.t=0;this.check()}}};
+Ach.load();
+// a small diamond badge in the achievement's colour (grey while locked)
+function achBadge(x,y,a,on,r=11){ctx.save();uiT();ctx.translate(x,y);ctx.rotate(Math.PI/4);const c=on?ACH_COL[a.cat]:'#4a4246';ctx.fillStyle='#120c0e';ctx.fillRect(-r-2,-r-2,(r+2)*2,(r+2)*2);ctx.fillStyle=c;ctx.fillRect(-r,-r,r*2,r*2);
+ ctx.fillStyle=on?'rgba(255,255,255,.35)':'rgba(255,255,255,.08)';ctx.fillRect(-r,-r,r*2,r*.5);ctx.fillStyle='#120c0e';ctx.fillRect(-r*.35,-r*.35,r*.7,r*.7);ctx.restore()}
+// the unlock pop-up, top right, over everything
+function drawAchPop(){const q=Ach.q[0];if(!q)return;const a=ACH.find(x=>x.id===q.id),k=q.t,al=k<.3?k/.3:k>(q.d||4.6)-.6?Math.max(0,((q.d||4.6)-k)/.6):1,w=330,x=UW-w-18+(1-Math.min(1,k/.3))*40,y=G.ui?UH-84:18;   // under an open menu it sits at the bottom, clear of the tabs
+ ctx.save();ctx.globalAlpha=al;panel(x,y,w,62,.96);achBadge(x+34,y+31,a,true,13);txt('ACHIEVEMENT UNLOCKED',x+62,y+24,{c:'#a89880'});txt(a.name,x+62,y+48,{size:20,c:'#ffcf8a',w:700});ctx.restore()}
+function AchUI(back){return{sel:0,scroll:0,
+ update(){const M=Input.menu,n=ACH.length,h=hover();if(M.up){this.sel=(this.sel+n-1)%n;SFX.menu()}if(M.down){this.sel=(this.sel+1)%n;SFX.menu()}
+  if(Input.mouse.wheel)this.sel=clamp(this.sel+Input.mouse.wheel,0,n-1);if(h&&typeof h==='object'){if(h.arow!=null&&Input.mouse.moved)this.sel=h.arow;if(Input.mouse.click&&h.back){closeUI();back&&back();return}}
+  if(Input.back()){closeUI();back&&back()}},
+ draw(){if(back)uiRect(0,0,UW,UH,'rgba(4,3,6,.85)');const w=Math.min(1000,UW-30),x=UW/2-w/2;if(back){panel(x,18,w,504,.97);txt('Achievements',UW/2,62,{size:26,align:'center',w:700,c:'#ffcf8a'})}
+  const lw=Math.min(380,w*.42),rowH=30,vis=12;if(this.sel<this.scroll)this.scroll=this.sel;if(this.sel>=this.scroll+vis)this.scroll=this.sel-vis+1;
+  for(let i=this.scroll;i<Math.min(ACH.length,this.scroll+vis);i++){const a=ACH[i],on=!!Ach.got[a.id],yy=112+(i-this.scroll)*rowH,sel=i===this.sel;hit(x+28,yy-20,lw,rowH-2,{arow:i});
+   if(sel)uiRect(x+28,yy-21,lw,rowH-3,'rgba(232,168,96,.14)');achBadge(x+44,yy-6,a,on,7);txt(a.hidden&&!on?'???':a.name,x+62,yy,{c:on?(sel?'#fff0d8':'#cfc2b0'):'#6a5f58'})}
+  if(this.scroll>0)txt('▲',x+28+lw/2,96,{align:'center',c:'#6a5a4a'});if(this.scroll+vis<ACH.length)txt('▼',x+28+lw/2,478,{align:'center',c:'#6a5a4a'});
+  const a=ACH[this.sel],on=!!Ach.got[a.id],bx=x+lw+70,bw=w-lw-110;uiRect(bx-24,96,1,390,'rgba(200,150,100,.25)');
+  achBadge(bx+22,150,a,on,20);const hid=a.hidden&&!on;txt(hid?'Hidden achievement':a.name,bx+60,148,{size:24,c:on?'#ffcf8a':'#8a7a6a',w:700});
+  let y=196;for(const l of wrapText(hid?'Keep going. This one stays a secret until it happens.':a.desc,bw,16)){txt(l,bx,y,{c:on?'#e0d4c4':'#8a7f76'});y+=22}
+  txt(on?'Unlocked '+new Date(Ach.got[a.id]).toLocaleDateString([], {year:'numeric',month:'short',day:'numeric'}):'Locked',bx,y+14,{c:on?'#9ad08a':'#6a5f58'});
+  if(a.id==='PARRY_50'&&!on)txt(`${Ach.stats.parries} / 50`,bx,y+40,{c:'#8a7a6a'});
+  txt(`${Ach.count()} / ${ACH.length} unlocked`+(Ach.steam?'   ·   Steam connected':''),x+44,500,{c:'#8a7a6a'});
+  hit(UW/2-60,500,120,26,{back:1});if(back)txt(Input.usedPad?'B back':'Esc back',x+w-40,500,{align:'right',c:'#6a5a4a'})}}}
+
 function FieldMenu(){const m={tab:G.fieldTab||0,kid:null,
  set(i){this.tab=(i+FIELD_TABS.length)%FIELD_TABS.length;G.fieldTab=this.tab;this.kid=FIELD_TABS[this.tab][1]()},
  update(dt){const pr=Input.padRaw,pp=Input.padPrevRaw,h=hover();let d=0;
@@ -5192,8 +5295,8 @@ function FieldMenu(){const m={tab:G.fieldTab||0,kid:null,
   if(Input.pressed.map){closeUI();return}
   this.kid.update(dt)},
  draw(){uiRect(0,0,UW,UH,'rgba(4,3,6,.78)');const w=Math.min(1000,UW-30),x=UW/2-w/2;panel(x,18,w,504,.97);
-  const n=FIELD_TABS.length,tw=170,bx=UW/2-n*tw/2;
-  FIELD_TABS.forEach(([name],i)=>{const tx=bx+i*tw,on=i===this.tab;hit(tx+8,34,tw-16,38,{ftab:i});txt(name,tx+tw/2,62,{size:26,align:'center',w:700,c:on?'#ffcf8a':'#6e6052'});
+  const n=FIELD_TABS.length,tw=Math.min(170,(w-120)/n),bx=UW/2-n*tw/2,fs=Math.max(16,Math.min(26,Math.floor(tw/8.4)));
+  FIELD_TABS.forEach(([name],i)=>{const tx=bx+i*tw,on=i===this.tab;hit(tx+8,34,tw-16,38,{ftab:i});txt(name,tx+tw/2,62,{size:fs,align:'center',w:700,c:on?'#ffcf8a':'#6e6052'});
    if(on){uiRect(tx+36,72,tw-72,2,'#e8a860');uiRect(tx+tw/2-3,70,6,6,'#e8a860')}});
   const [L,Rt]=Input.usedPad?({ps:['L1','R1'],nin:['L','R']}[Input.padType]||['LB','RB']):['Q','E'];
   txt('◀ '+L,bx-10,62,{align:'right',c:'#8a7a6a'});txt(Rt+' ▶',bx+n*tw+10,62,{c:'#8a7a6a'});
@@ -5353,7 +5456,7 @@ function buildTitleArt(){const W=VW,H=VH;const mk=()=>{const c=mkCanvas(W,H);ret
 const Title={sel:0,started:false,t:0,pre:0,
  items(){const m=readMeta(),last=m.last&&loadSlot(m.last)?m.last:([1,2,3].find(k=>loadSlot(k))||0);const any=[1,2,3].some(k=>loadSlot(k));const o=[];
   if(last)o.push({l:'Continue',a:()=>{Input.flush();continueGame(last)}});if(any)o.push({l:'Load Game',a:()=>openUI(SlotsUI('load'))});
-  o.push({l:'New Game',a:()=>openUI(SlotsUI('new'))});if([1,2,3].some(k=>{const s=loadSlot(k);return s&&s.cleared}))o.push({l:'New Game+',a:()=>openUI(SlotsUI('ng'))});o.push({l:'Options',a:()=>openUI(OptionsUI())});if(DESKTOP)o.push({l:'Quit',a:()=>DESKTOP.quit()});return o},
+  o.push({l:'New Game',a:()=>openUI(SlotsUI('new'))});if([1,2,3].some(k=>{const s=loadSlot(k);return s&&s.cleared}))o.push({l:'New Game+',a:()=>openUI(SlotsUI('ng'))});o.push({l:'Achievements',a:()=>openUI(AchUI(()=>{}))});o.push({l:'Options',a:()=>openUI(OptionsUI())});if(DESKTOP)o.push({l:'Quit',a:()=>DESKTOP.quit()});return o},
  update(dt){this.t+=dt;if(this.pre<ROOM_LIST.length){const r=ROOM_LIST[this.pre++];if(!r.canvas)renderRoom(r)}
   if(G.ui){G.ui.update(dt);return}
   if(!this.started){if(ACTIONS.some(a=>Input.pressed[a])||Input.menu.ok||Input.mouse.click){this.started=true;Snd.init();Music.set('title');SFX.ok();Input.flush()}return}
@@ -5394,7 +5497,7 @@ function ambient(dt){const r=G.room,A=AREAS[r.area],cx=G.cam.x,cy=G.cam.y;const 
  else if(k==='motes')Parts.add(cx+rand(0,VW),cy+rand(0,VH),{c:pick(['#b070ff','#7a4aa0']),vx:rand(-6,6),vy:rand(-10,0),life:rand(2,4),s:1});
  else if(k==='mist')Parts.add(cx+VW+4,cy+rand(VH*.5,VH),{c:'rgba(200,215,220,.25)',vx:rand(-30,-15),life:rand(6,12),s:2})}
 function snapPrev(){const p=G.player;if(p){p._px=p.x;p._py=p.y}for(const e of G.enemies){e._px=e.x;e._py=e.y}if(G.boss){G.boss._px=G.boss.x;G.boss._py=G.boss.y}G.cam._x=G.cam.x;G.cam._y=G.cam.y}
-function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+=rdt;
+function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+=rdt;Ach.update(rdt);
  if(G.fade>0){G.fade=Math.max(0,G.fade-rdt*(G.fadeSpd||3));if(!G.fade)G.fadeSpd=0}if(G.white>0)G.white=Math.max(0,G.white-rdt*1.2);
  for(const f of G.ftxt)f.t+=rdt;G.ftxt=G.ftxt.filter(f=>f.t<1.2);for(const q of G.perils)q.t+=rdt;G.perils=G.perils.filter(q=>q.t<.7);for(const q of G.fx)q.t+=rdt;G.fx=G.fx.filter(q=>q.t<.22);
  if(G.state==='title'){Amb.set(null);return Title.update(rdt)}
@@ -5447,10 +5550,10 @@ function withInterp(a,fn){const L=[G.player,...G.enemies];if(G.boss)L.push(G.bos
  for(const e of L){if(e._px!==undefined&&Math.abs(e.x-e._px)<40&&Math.abs(e.y-e._py)<40){e.x=lerp(e._px,e.x,a);e.y=lerp(e._py,e.y,a)}}
  try{fn()}finally{L.forEach((e,i)=>{e.x=saved[i][0];e.y=saved[i][1]})}}
 function draw(alpha){HITS=[];ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.imageSmoothingEnabled=false;ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
- if(G.state==='title'){Title.draw();if(G.ui)G.ui.draw();overlayFade();drawFps();return}
+ if(G.state==='title'){Title.draw();if(G.ui)G.ui.draw();overlayFade();drawAchPop();drawFps();return}
  withInterp(alpha,()=>drawWorld(alpha));
  if(G.bars>0){vT();const h=Math.round(VH*.12*G.bars*G.bars*(3-2*G.bars));ctx.fillStyle='#000';ctx.fillRect(0,0,VW,h);ctx.fillRect(0,VH-h,VW,h)}
- if(!G.cine)drawHUD();else drawCard();if(G.ui)G.ui.draw();overlayFade();drawFps()}
+ if(!G.cine)drawHUD();else drawCard();if(G.ui)G.ui.draw();overlayFade();drawAchPop();drawFps()}
 function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  const sh=G.shake>.3?G.shake:0,camx=lerp(G.cam._x,G.cam.x,alpha),camy=lerp(G.cam._y,G.cam.y,alpha);
  const cx=camx+(sh?rand(-sh,sh)*.6:0),cy=camy+(sh?rand(-sh,sh)*.6:0);
@@ -5537,6 +5640,6 @@ function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let
 requestAnimationFrame(frame);
 window.__G=G;window.__api={newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
  // drawing hooks for tools/gallery.js
- art:{setCtx(c){const p=ctx;ctx=c;return p},drawEnemy,drawPlayer,drawNPC,updateCape}};
+ art:{setCtx(c){const p=ctx;ctx=c;return p},drawEnemy,drawPlayer,drawNPC,updateCape,drawLore,weaponShape,drawOrb,glow},Ach,ACH};
 })();
 </script></body></html>

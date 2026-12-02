@@ -23,6 +23,7 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
     python3 tools/gen_ch3.py                     # regenerate the Chapter III room maps
     python3 tools/gen_ch4.py                     # regenerate the Chapter IV (Castle Varek) room maps; the bell-chamber's east gate is drawn in gen_ch3.py
     node tools/economy.js [--json out.json]      # progression budget along the route; expected saves for agent.js bosses (EXPECT=)
+    node tools/achievements.js                   # Steam achievement icons (steam/achievements/, 256px) and docs/STEAM_ACHIEVEMENTS.md
 
 `window.__api` and `window.__G` expose internals for the playtest; keep them.
 
@@ -65,3 +66,7 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
 - Keep everything working offline; no network requests, no external fonts.
 - Credits name only **SCreativeStudio** and thank the players; nothing about Claude or AI tools (owner's rule).
 - True ending (*Ash and Dawn*): Saint Elda and Lady Isolde spared and at least half of the other guardians (`mercyMet`).
+- Achievements: defined once in `ACH` (50_story.js; `id` is the Steam API name, `hidden` ones never spoil the twist), checked in
+  `ACH_TEST` or given with `Ach.give(id)` (60_game.js), stored per player in `namelessflame_achievements_v1`, shown in the field
+  menu and on the title. On Steam, `desktop/main.js` unlocks the same names through steamworks.js. After changing `ACH`, run
+  `node tools/achievements.js` and add any new ones in Steamworks (docs/STEAM_ACHIEVEMENTS.md).
