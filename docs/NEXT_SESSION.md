@@ -1,4 +1,4 @@
-# Handoff: where The Nameless Flame stands (v0.5, 2026-12-02)
+# Handoff: where The Nameless Flame stands (v0.8, 2026-12-02): the whole story is playable
 
 Read this, `CLAUDE.md` and `docs/DESIGN.md` before changing anything.
 
@@ -58,7 +58,7 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
 - **Chapter III** (14 rooms, `tools/gen_ch3.py`): wall climb (Penitent's Grip, from Abbot Kerrin), the ember shield (from the
   Rimehart Stag: melts ice walls `Y`, turns freezing wind `Z`), enemies Penitent, White Wolf, Rime Wraith, Dawnguard
   Pathfinder; bosses Kerrin, the Stag, Lady Isolde (key mercy; the third memory), optional Hroth and the Hollow
-  Sentinel; strong twist hints (never named); Agna's arc; the Chapter III ending points to Castle Varek (not built).
+  Sentinel; strong twist hints (never named); Agna's arc; the Chapter III ending points to Castle Varek (built in v0.8).
 - **Inventory** is the first field-menu tab: equip weapons there (the swap action is gone), see tools, embers,
   keepsakes, supplies. The journal's Arms tab moved into it.
 - **Three-phase bosses** (`phases:3` in BOSSDEF): Sallow, Captain Garran, Saint Elda, Lady Isolde change at 66% and
@@ -74,6 +74,30 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
   `node tools/economy.js --json expect.json`, then `EXPECT=expect.json node tools/agent.js bosses <saves> <boss> 20`.
   Brann is the reference (the bot never beats him and leaves him about 60% alive); the others are scaled to match.
 
+## v0.8 (Chapter IV, Castle Varek; the endings)
+- **Castle Varek** (10 rooms, `tools/gen_ch4.py`): from the bell-chamber's east gate (opens once Isolde is beaten) over
+  the Rope Bridge to the Castle Gate (shrine, Sister Agna's last visit, Loyalists kneeling "Highness"), the Outer
+  Bailey (the new Dawnguard Paladin: shield up, hammer slam with a shockwave, open while the hammer is down), the
+  optional Oubliette (sigil, ore, lore; climb the shaft out), the Ramparts, the Steward's Hall, the Portrait Gallery
+  (shrine; the covered portrait uncovers after the reveal), the Throne Room, the Wall Stair (shrine), the Broken Wall.
+- **Bosses:** Seneschal Corvin (two sabres, knives, a leaping cross-cut; once he calls a guard that never comes, later
+  the hearth answers with Ember Wisps). The Crowned Shadow (fights with the player's own moves and weapons, drinks
+  draughts you can spill; no mercy choice). Aldren, the Dawnblade: three phases (wings at 66%: blades in a line, homing
+  orbs, a dive, Dawnbreak; at 33%: a ring of blades) and a last stand at 10% ("Not yet!"). His fight has its own score
+  (`finale`, 170 bpm) that adds a layer per phase.
+- **The reveal:** after the Shadow, Aldren walks in, takes off his helm and says "Varek"; the fourth memory (he lowered
+  his sword on the wall). It replays on entering the throne room if it was ever cut short.
+- **Endings** (`ENDINGS` in 50_story.js): from Aldren's phase 2, after each Dawnbreak he is spent for a moment and you can
+  hold Interact to lower your sword: *Ash and Dawn* with enough mercy (Elda, Isolde and half the rest spared), else
+  *The Second Fall*. Beating him: Take → *The Tyrant Returns*; Spare → *Ash and Dawn* or *The Second Fall*.
+  Then the credits (SCreativeStudio, and thanks to the players; nothing else), then back to the Castle Gate shrine.
+  After *Ash and Dawn* Aldren sits on the wall with his helm off.
+- **New Game+** (title → New Game+, any slot marked ✦): keeps level, stats, talents, weapons and reinforcement; resets
+  guardians, abilities and items; bosses +50% HP, foes +40% HP, damage taken +30% per cycle.
+- **Difficulty** (bot, from economy.js's expected state, median boss HP left when the bot dies; it never wins):
+  Brann 61%, Isolde 40%, Hroth ~65%, Corvin 67%, the Shadow 72%, **Aldren 82%** (clearly the hardest; the bot
+  rarely sees his later phases).
+
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
   block Q, skill E, heal R, interact F, bow C, grapple G (or middle click), map Tab, pause Esc. Weapons are equipped from the Inventory.
@@ -85,7 +109,9 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
   which the left-hand layout covers.
 
 ## Next, in the owner's priority order
-1. **Boss and attack ideas from the owner's latest reference video** (a Death's Gambit fight against a winged,
+0. **A full playthrough by hand** of Chapters II–IV (the bot only fights bosses there), and the full-route bot run
+   for Chapters II–IV (it needs grapple, swim and climb pathing). Achievements for the Steam release.
+1. **Boss and attack ideas from the owner's latest reference video** (largely used for Aldren now) (a Death's Gambit fight against a winged,
    armoured knight; take the ideas, not the character):
    - Summoned spectral weapons: blades that appear, hover in a line or ring, then strike one after another.
    - A radiant aura or wings as a phase-2 transformation, with the boss taking to the air for part of the fight.
@@ -96,5 +122,4 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
 2. More attack animation variety per weapon (dash attack, directional variants, smear shapes per weapon).
 3. Gear (look, protection, weight classes) and charms, as new field-menu tabs.
 4. Steam demo pieces: end-of-demo screen, credits, achievements, Steam Deck check.
-5. Balance from the owner's hand-play (every boss is tuned to Brann's difficulty; see above).
-6. Chapter II: the Drowned Coast.
+5. Balance from the owner's hand-play (every boss is tuned to Brann's difficulty; Aldren clearly harder; see above).

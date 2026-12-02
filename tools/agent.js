@@ -43,7 +43,9 @@ const BOSS_ATK = { brann: ['sweep', 'sweep2', 'slam', 'leap', 'hook', 'rain', 'f
   morrow: ['cutlass', 'anchor', 'chain', 'hook', 'broadside', 'surge'], matron: ['hymn', 'requiem', 'choir', 'high', 'swoop'], elda: ['swing', 'slam', 'beam', 'flare', 'wick'],
   twins: ['throw', 'double', 'thrust'], gullet: ['bite', 'lure', 'gulp', 'spit', 'thrash'],
   kerrin: ['censer', 'spikes', 'hail', 'encase', 'shatter'], stag: ['sweep', 'charge', 'stamp', 'leap'], isolde: ['flurry', 'lunge', 'riposte', 'veil', 'knell', 'danse'],
-  hroth: ['fist', 'slam', 'boulder', 'breath'], sentinel: ['halberd', 'spin', 'charge', 'burst'] };
+  hroth: ['fist', 'slam', 'boulder', 'breath'], sentinel: ['halberd', 'spin', 'charge', 'burst'],
+  corvin: ['cuts', 'knives', 'lunge', 'crosscut', 'whirl', 'hearth'], shadow: ['combo', 'heavy', 'rise', 'airdash', 'bow', 'riposte', 'quake', 'hlunge'],
+  aldren: ['combo', 'dash', 'crescent', 'riposte', 'blades', 'orbs', 'dive', 'dawnbreak', 'ring'] };
 const E_TELL = ['windup', 'lungeW', 'snapW', 'kickW', 'bashW', 'sweepW', 'chargeW', 'attack', 'lunge', 'leap', 'snap', 'swoop', 'bash', 'sweep', 'charge', 'kick', 'flare'];
 H.brain = { t: 0, cdRoll: 0 };
 H.think = (focus) => { const p = G.player, b = G.boss && G.boss.active && !G.boss.kneel ? G.boss : null, B = H.brain, s = G.save; B.t++;

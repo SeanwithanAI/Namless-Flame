@@ -21,6 +21,7 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
     node tools/agent.js serve [port]             # headless game you drive over HTTP (/state, /act, /eval), for AI agents
     python3 tools/gen_ch2.py                     # regenerate the Chapter II room maps (REACH_ROOM=id node tools/reach.js shows what is reachable)
     python3 tools/gen_ch3.py                     # regenerate the Chapter III room maps
+    python3 tools/gen_ch4.py                     # regenerate the Chapter IV (Castle Varek) room maps; the bell-chamber's east gate is drawn in gen_ch3.py
     node tools/economy.js [--json out.json]      # progression budget along the route; expected saves for agent.js bosses (EXPECT=)
 
 `window.__api` and `window.__G` expose internals for the playtest; keep them.
@@ -38,17 +39,17 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
 | `10_world.js` | Room maps (ASCII), room parsing, collision (`tileAt`, `moveEntity`). |
 | `20_art.js` | Area palettes, parallax backgrounds, organic terrain prerender, lighting, sprite compositor (`sprite()` draws at 2× and outlines), humanoid rig, all character drawing. |
 | `30_entities.js` | Player (movement, combat, block/parry, talents), weapons, regular enemies, projectiles, hazards. |
-| `40_bosses.js` | Boss base class (kneel → mercy flow, parry stagger, two or three phases) and all fifteen bosses. |
-| `50_story.js` | All text: lore, NPC dialogue by story stage, journal data, boss lines, rewards, talents, intro, tutorial prompts. |
+| `40_bosses.js` | Boss base class (kneel → mercy flow, parry stagger, two or three phases) and all eighteen bosses (Aldren adds a last stand at 10%). New Game+ scaling: `BOSS_NG`, `ENEMY_NG`, `NG_DMG`. |
+| `50_story.js` | All text: lore, NPC dialogue by story stage, journal data, boss lines, rewards, talents, intro, tutorial prompts, the memories (`VISION`…`VISION4`), the three endings (`ENDINGS`) and the credits (`CREDITS`). |
 | `55_life.js` | Critters (fireflies, rats, birds, moths, bats) and reactive grass. |
-| `60_game.js` | Game state `G`, save slots, rooms/camera, boss flow, every UI screen (dialog, menus, options, talents, journal, map, slots, title), update/draw loop. |
+| `60_game.js` | Game state `G`, save slots, rooms/camera, boss flow, every UI screen (dialog, menus, options, talents, journal, map, slots, title), update/draw loop. The finale: `startReveal`, `G.lowerSword`, `finale`, `CreditsUI`, `afterEnding`, `newGamePlus`; per-boss fight music in `BOSS_MUSIC`. |
 | `shell_bot.html` | Closes the IIFE. |
 
 ## Conventions
 
 - World units: tiles are 16 px; the camera shows `VH` (200/234/270) virtual pixels of height.
   UI is drawn in UI units, 540 tall (`UH`), width `UW` follows the aspect ratio. Use `uiT()`.
-- Map legend is at the top of `10_world.js` (enemies: h husk, d hound, a archer, c crow, k Loyalist, g Fallen Dawnguard, w Toll-Warden, e Ember Wisp, s Drowned Deckhand, q Choir Acolyte, l Lamprey, u Dawnguard Sentry, m Penitent, f White Wolf, r Rime Wraith, x Dawnguard Pathfinder; ~ deep water, O grapple ring, Y ice wall, Z freezing wind). Gated ledges are 5+ tiles (double jump); normal steps are at most 3.
+- Map legend is at the top of `10_world.js` (enemies: h husk, d hound, a archer, c crow, k Loyalist, g Fallen Dawnguard, w Toll-Warden, e Ember Wisp, s Drowned Deckhand, q Choir Acolyte, l Lamprey, u Dawnguard Sentry, m Penitent, f White Wolf, r Rime Wraith, x Dawnguard Pathfinder, p Dawnguard Paladin; ~ deep water, O grapple ring, Y ice wall, Z freezing wind). Gated ledges are 5+ tiles (double jump); normal steps are at most 3.
   Single jump peaks at about 55 px and double jump at about 100 px. Re-run `tools/reach.js` after changing jump physics or maps.
 - Combat timings (roll length, cancel windows, stamina delay) are the named constants at the top of `30_entities.js`; the input buffer is `BUF_T` in `00a_core.js`.
   Assist settings live in `SET` (`dmgTaken`, `foeSpeed`, `parryWide`, `keepAsh`); enemies, bosses, projectiles and hazards run on `edt`, the player on real time.
@@ -62,3 +63,5 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
 - Saves: `namelessflame_slot_1..3` in localStorage; settings in `namelessflame_settings_v1`.
   New save fields must get defaults in `newSave()` (old saves are merged over it).
 - Keep everything working offline; no network requests, no external fonts.
+- Credits name only **SCreativeStudio** and thank the players; nothing about Claude or AI tools (owner's rule).
+- True ending (*Ash and Dawn*): Saint Elda and Lady Isolde spared and at least half of the other guardians (`mercyMet`).

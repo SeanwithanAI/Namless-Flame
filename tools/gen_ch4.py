@@ -108,10 +108,10 @@ r.put(9, 14, 'S'); r.put(3, 11, 'T')
 R.append(r)
 
 # ---- The Broken Wall: Aldren, in the rain, where it began
-r = Room('wall', 'The Broken Wall', 'wall', 1244, -84, 44, 17, extra=",boss:'aldren',lore:['wall_stone']")
+r = Room('wall', 'The Broken Wall', 'wall', 1244, -84, 44, 17, extra=",boss:'aldren',lore:['wall_stone'],npcs:['aldren_n']")
 r.rect(0, 15, 43, 16, '#'); side(r, 0, (11, 14)); side(r, 43, None); r.rect(1, 11, 1, 14, 'G')
 r.rect(40, 12, 42, 14, '#')                                   # the broken parapet
-r.put(30, 14, 'B'); r.put(6, 14, 'L')
+r.put(30, 14, 'B'); r.put(6, 14, 'L'); r.put(36, 14, 'n')   # after Ash and Dawn, Aldren sits here with his helm off
 R.append(r)
 
 src = open(W).read()

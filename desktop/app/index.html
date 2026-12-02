@@ -350,6 +350,10 @@ const INST={
 const P=(inst,v,seq,o={})=>Object.assign({inst,v,seq},o);
 // ---- the score. Leitmotif (the Nameless theme): D F E | D C D
 const DM=[50,53,57],BB=[46,50,53],GM=[43,46,50],AM=[45,49,52],CM=[48,52,55];
+// The final battle's chords (8 bars: Dm Bb C A | Dm Gm Bb A) and its galloping bass
+const FIN_CH=[[50,53,57,62],[46,50,53,58],[48,52,55,60],[45,49,52,57],[50,53,57,62],[43,46,50,55],[46,50,53,58],[45,49,52,57]];
+const FIN_BASS=['D2','Bb1','C2','A1','D2','G1','Bb1','A1'].map((n,i)=>{const hi=['D3','Bb2','C3','A2','D3','G2','Bb2','A2'][i];return repSeq(n+':1 '+n+':1 '+hi+':1 '+n+':1',4)}).join(' ');
+const FIN_CALL='A4:2 D5:2 E5:2 F5:10 | F5:4 E5:4 D5:8 | E5:2 G5:2 A5:2 G5:10 | E5:8 C#5:8 | A4:2 D5:2 E5:2 F5:10 | G5:4 F5:4 D5:8 | F5:4 E5:4 D5:4 C5:4 | C#5:8 A4:8';
 const SCORE={
  title:{bpm:58,parts:[
   P('drone',.05,'D2:128'),
@@ -465,14 +469,28 @@ const SCORE={
   P('organ',0.036,'D3+F3+A3:16 C3+E3+G3:16 Bb2+D3+F3:16 A2+C#3+E3:16',{verb:.85,lp:800}),
   P('musicbox',.035,'A5:4 r:4 F5:4 r:4 E5:8 r:8 | D5:4 r:4 C#5:4 r:4 D5:16',{every:2,off:1,verb:.85}),
   P('bell',0.03,'D4:4 r:60',{every:4,off:2,verb:.95})]},
- // Aldren: the boss score's drive, but heroic: the Dawnguard horn call over the Nameless motif, in D major
- finale:{bpm:158,parts:[
-  P('drum',.12,repSeq('X:4 r:2 X:2 X:4 X:4',8)),
-  P('strings',0.03,'D3+F#3+A3:16 B2+D3+F#3:16 G2+B2+D3:16 A2+C#3+E3:16',{a:.1}),
-  P('brass',.05,'D4:4 F#4:4 E4:8 | D4:4 C#4:4 D4:8 | A4:4 B4:4 A4:4 F#4:4 | E4:16',{verb:.4}),
-  P('bass',0.09,'D2:4 D2:4 D2:4 D2:4 B1:4 B1:4 B1:4 B1:4 G1:4 G1:4 G1:4 G1:4 A1:4 A1:4 A1:4 A1:4'),
-  P('choir',.028,'D3+A3+F#4:16 B2+F#3+D4:16 G2+D3+B3:16 A2+E3+C#4:16',{layer:2,verb:.6}),
-  P('tom',.11,repSeq('r:8 X:2 X:2 X:1 X:1 X:1 X:1',4),{layer:2})]},
+ // THE FINAL BATTLE: Aldren on the broken wall. Two themes at war: the Nameless motif (D F E | D C D) low in the brass,
+ // and the Dawnguard's horn call (A D E F) high above it. Faster than any other fight. Each phase adds a layer:
+ // 2 the wings (choir, toms, the call every time), 3 the ring of blades (the coronation bell, strings an octave up), 4 the last stand.
+ finale:{bpm:170,parts:[
+  P('taiko',.19,repSeq('X:4 r:2 X:2 X:4 X:2 X:2',7)+' X:2 X:2 X:2 X:2 X:1 X:1 X:1 X:1 X:1 X:1 X:1 X:1'),
+  P('snare',.085,repSeq('r:4 X:4 r:4 X:4',7)+' r:4 X:4 X:1 X:1 X:1 X:1 X:1 X:1 X:1 X:1'),
+  P('hat',.024,repSeq('X:1 X:1 X:2',32)),
+  P('bass',.115,FIN_BASS),
+  P('strings',.022,arpSeq(FIN_CH,[0,1,2,3,2,1,2,3,0,1,2,3,2,3,2,1],1),{a:.01,r:.06,lp:2800}),
+  P('brass',.052,'D3:4 F3:4 E3:8 | D3:4 C3:4 D3:8 | E3:4 G3:4 F3:8 | E3:4 C#3:4 A2:8 | D3:4 F3:4 E3:8 | D3:4 Bb2:4 G2:8 | Bb2:4 D3:4 C3:8 | A2:8 C#3:4 E3:4',{verb:.4}),
+  P('brass',.042,FIN_CALL,{every:2,off:1,verb:.45}),
+  P('choir',.02,'D3+A3+F4:16 Bb2+F3+D4:16 C3+G3+E4:16 A2+E3+C#4:16 D3+A3+F4:16 G2+D3+Bb3:16 Bb2+F3+D4:16 A2+E3+C#4:16',{verb:.6}),
+  P('brass',.042,FIN_CALL,{every:2,off:0,layer:2,verb:.45}),
+  P('choir',.022,'D4+F4+A4:16 D4+F4+Bb4:16 E4+G4+C5:16 E4+A4+C#5:16 D4+F4+A4:16 D4+G4+Bb4:16 D4+F4+Bb4:16 C#4+E4+A4:16',{layer:2,verb:.7}),
+  P('tom',.11,repSeq('r:8 X:2 X:2 X:1 X:1 X:1 X:1',8),{layer:2}),
+  P('taiko',.1,repSeq('X:2',64),{layer:2}),
+  P('bell',.05,'D5:16 Bb4:16 C5:16 A4:16 D5:16 G4:16 Bb4:16 A4:16',{layer:3,verb:.9}),
+  P('strings',.015,arpSeq(FIN_CH.map(c=>c.map(m=>m+24)),[0,1,2,1,0,1,2,1,3,2,1,2,3,2,1,2],1),{layer:3,a:.01,r:.05,lp:3400}),
+  P('snare',.06,repSeq('r:12 X:1 X:1 X:1 X:1',8),{layer:3}),
+  P('brass',.04,FIN_CALL.replace(/([A-G]#?)(\d)/g,(m,n,o)=>n+(o-1)),{layer:4,verb:.4}),
+  P('taiko',.15,repSeq('r:12 X:1 X:1 X:1 X:1',8),{layer:4}),
+  P('choir',.026,'D2+D3+A3:16 Bb1+Bb2+F3:16 C2+C3+G3:16 A1+A2+E3:16 D2+D3+A3:16 G1+G2+D3:16 Bb1+Bb2+F3:16 A1+A2+E3:16',{layer:4,verb:.6})]},
  // Endings and credits: the Nameless motif, at last in a major key, on choir, cello and bell
  ending:{bpm:52,parts:[
   P('choir',0.032,'D3+F#3+A3:32 B2+D3+F#3:32 G2+B2+D3:32 A2+C#3+E3:32',{verb:.95}),
@@ -1777,7 +1795,7 @@ const ROOM_DEFS=[
 ".........S..........",
 "####################",
 "####################"]},
-{id:'wall',name:'The Broken Wall',area:'wall',ox:1244,oy:-84,boss:'aldren',lore:['wall_stone'],map:[
+{id:'wall',name:'The Broken Wall',area:'wall',ox:1244,oy:-84,boss:'aldren',lore:['wall_stone'],npcs:['aldren_n'],map:[
 "#..........................................#",
 "#..........................................#",
 "#..........................................#",
@@ -1792,7 +1810,7 @@ const ROOM_DEFS=[
 ".G.........................................#",
 ".G......................................####",
 ".G......................................####",
-".G....L.......................B.........####",
+".G....L.......................B.....n...####",
 "############################################",
 "############################################"]}
 ];
@@ -1903,7 +1921,7 @@ const AREAS={
   pal:{ol:'#060404',deep:'#0e0a0a',dark:'#211a1c',base:'#383032',light:'#504648',hi:'#6a5e60',top:'#5e5a4a',top2:'#403c32',moss:'#4a4a3a',plank:'#4a3226'}},
  keep:{sky:['#0a0608','#2a1418'],fog:'#3a1e22',sil:'#080406',dark:.4,parts:'dust',music:'keep',ray:'rgba(255,190,120,.06)',
   pal:{ol:'#060405',deep:'#0e0a0c',dark:'#22181c',base:'#3a2a2e',light:'#544044',hi:'#6e585c',top:'#8a6a4a',top2:'#5e4a36',moss:'#5a4a3a',plank:'#4a3024'}},
- wall:{sky:['#08060a','#3a1418'],fog:'#4a2024',sil:'#060406',dark:.2,parts:'rain',music:'finale',ray:'rgba(255,150,100,.05)',
+ wall:{sky:['#08060a','#3a1418'],fog:'#4a2024',sil:'#060406',dark:.2,parts:'rain',music:'castle',ray:'rgba(255,150,100,.05)',
   pal:{ol:'#050404',deep:'#0c0a0a',dark:'#1e1a1c',base:'#342e30',light:'#4c4446',hi:'#665c5e',top:'#5a564a',top2:'#3e3a32',moss:'#46463a',plank:'#4a3226'}},
  light:{sky:['#05070e','#1e2a40'],fog:'#2a3650',sil:'#06080e',dark:.34,parts:'mist',music:'lighthouse',ray:'rgba(255,220,150,.06)',water:'rgba(30,50,70,.6)',
   pal:{ol:'#05060a',deep:'#0a0c14',dark:'#1a1e2a',base:'#2c3242',light:'#424a5e',hi:'#5c6478',top:'#6a7262',top2:'#4a5244',moss:'#4a5e52',plank:'#4a3a2c'}}
@@ -2649,6 +2667,13 @@ function drawLore(o,t){const k=(LORE_META[o.id]||['','sign'])[1];sprite(o.x,o.y,
  case 'posts':for(let i=0;i<4;i++){R(-11+i*7,-12+(i%2)*2,2,12-(i%2)*2,'#1e1412');R(-11+i*7,-9,2,1,'#d8ccb0')}R(-12,-8,24,1,'#2a1c16');break;
  case 'smallbell':ctx.fillStyle='#b8902a';ctx.beginPath();ctx.moveTo(-3,-1);ctx.quadraticCurveTo(-3,-7,0,-7);ctx.quadraticCurveTo(3,-7,3,-1);ctx.fill();R(-4,-1.5,8,1.5,'#d8b04a');R(-1,-9,2,2,'#7a1420');break;
  case 'portrait':ctx.save();ctx.rotate(-.18);R(-8,-20,14,19,'#6a4a20');R(-6.5,-18.5,11,16,'#3a2a2a');circ(-2.5,-13,2,'#c8a888');R(-4,-11,3,6,'#5a4a3a');R(1,-14,3,9,'#1a1418');R(1.2,-16,2.6,3,'#0a0808');ctx.restore();break;
+ // a painting on an easel in the gallery: the royal family, and one still under its cloth (until the reveal)
+ case 'easel':{const cov=o.id==='gallery_portrait'&&!G.save.flags.revealed,fam=o.id==='gallery_family',w=fam?22:14,h=fam?14:20,x=-w/2,y=-4-h;
+  R(-7,-4,1.6,4,'#3a2a1c');R(5.4,-4,1.6,4,'#3a2a1c');R(x-1.5,y-1.5,w+3,h+3,'#b8902a');R(x,y,w,h,'#2a2026');
+  if(cov){blob([x-2,y-2,x+w+2,y-2,x+w+2.6,y+h*.6,x+w-1,y+h+2,x+w*.5,y+h+.6,x+1,y+h+2.4,x-2.6,y+h*.5],'#c8c0b0');strand(x+w*.3,y-1,.1,h,1.2,'#a8a090',.1,4);strand(x+w*.7,y-1,-.05,h+1,1.2,'#a8a090',-.1,4)}
+  else if(fam){for(const [fx,sk,hair,sc] of [[x+5,'#d8c0a8','#b8b8b8',1],[x+11,'#d8c0a8','#1a1418',.7],[x+17,'#e0c8b0','#6a4a2a',1]]){circ(fx,y+5,2*sc,sk);R(fx-2*sc,y+7,4*sc,6,fx<x+8?'#5a1418':'#2a3a6a');R(fx-2*sc,y+3,4*sc,1.4,hair)}R(x+3,y+1.6,4,1,'#c8a03a')}
+  else{circ(0,y+7,3.4,'#d8c0a8');blob([-3.8,y+7,-4,y+3,0,y+1.6,4,y+3,3.8,y+7,2,y+4.4,-2,y+4.4],'#1a1418');R(-3.4,y+2,6.8,1.2,'#c8a03a');for(let i=0;i<3;i++)poly([-2.8+i*2.4,y+2,-2.2+i*2.4,y,-1.6+i*2.4,y+2],'#c8a03a');R(-4,y+11,8,8,'#5a1418')}
+  break}
  case 'toy':ctx.save();ctx.rotate(1.3);R(-2,-8,4,7,'#a8845a');circ(0,-9,2,'#a8845a');R(1.5,-6,3,3,'#d9b45a');ctx.restore();break;
  case 'collar':ctx.strokeStyle='#3a2a1c';ctx.lineWidth=2.2;ctx.beginPath();ctx.ellipse(0,-2.5,9,2.5,0,0,7);ctx.stroke();for(let i=0;i<6;i++)R(-8+i*3,-3.5,1,1,'#8a8a8a');R(-1.5,-1,3,2,'#c8a040');break;
  case 'bones':for(let i=0;i<4;i++){ctx.save();ctx.translate(-8+i*5,-2);ctx.rotate(hash2(i,3)*3);R(-3,-.5,6,1.2,'#d8d0b8');ctx.restore()}circ(4,-3,2.2,'#d8d0b8');R(3,-3.5,.8,.8,'#1a1410');R(4.8,-3.5,.8,.8,'#1a1410');
@@ -3271,9 +3296,9 @@ const BOSSDEF={
  hroth:{name:'HROTH',title:'The Frost-Giant',w:44,h:84,hp:9000,shards:1700,dm:7.0},
  sentinel:{name:'THE HOLLOW SENTINEL',title:'Keeper of the Reliquary',w:22,h:54,hp:5300,shards:1700,dm:3.9},
  // Chapter IV
- corvin:{name:'SENESCHAL CORVIN',title:'The Last Loyalist',w:18,h:46,hp:8800,shards:2600,dm:5.4},
+ corvin:{name:'SENESCHAL CORVIN',title:'The Last Loyalist',w:18,h:46,hp:9400,shards:2600,dm:6.0},
  shadow:{name:'THE CROWNED SHADOW',title:'Who Sits the Empty Throne',w:12,h:34,hp:8000,shards:3200,dm:5.6,nomercy:true},
- aldren:{name:'ALDREN',title:'The Dawnblade',w:20,h:48,hp:16000,shards:5000,dm:6.5,phases:3}
+ aldren:{name:'ALDREN',title:'The Dawnblade',w:20,h:48,hp:16000,shards:5000,dm:7.8,phases:3}
 };
 class Boss{
  constructor(id,x,y){const D=BOSSDEF[id];Object.assign(this,{id,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,active:false,dead:false,deathT:0,
@@ -4211,7 +4236,7 @@ class Aldren extends Boss{
   if(!this.last&&this.phase===3){const m=this.stunT>0?1.5:1;if(this.hp-dmg*m<=this.maxHp*.1){const r=super.hurt(Math.max(0,(this.hp-this.maxHp*.1+1)/m),dir,Object.assign({},o,{noStagger:1}));this.lastStand();return r}}
   return super.hurt(dmg,dir,o)}
  lastStand(){this.last=1;this.spd=.6;this.stunT=0;this.noGrav=false;this.dv=0;this.go('laststand');G.slowT=Math.max(G.slowT,.6);G.addShake(12);if(SET.flash)G.white=Math.max(G.white,.7);SFX.roar();SFX.bell();
-  G.ftxt.push({x:this.cx,y:this.y-12,text:'Not yet!',t:0,c:'#fff0c0'});G.haz.push({kind:'ring',col:'g',x:this.cx,y:this.cy,r:6,spd:200,max:360,dmg:20,t:0});this.dbT=4}
+  G.ftxt.push({x:this.cx,y:this.y-12,text:'Not yet!',t:0,c:'#fff0c0'});Music.intensity=4;G.haz.push({kind:'ring',col:'g',x:this.cx,y:this.cy,r:6,spd:200,max:360,dmg:20,t:0});this.dbT=4}
  ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room),fy=floorY();
   if(this.last&&Math.random()<.5)Parts.add(this.cx+rand(-12,12),this.by-rand(0,this.h),{c:pick(['#fff0c0','#ffd080']),vy:-rand(20,60),life:.5,s:1.5});
   switch(this.state){
@@ -4272,7 +4297,7 @@ class Aldren extends Boss{
  end(){this.go('walk');this.noGrav=false;this.cool=this.last?rand(0,.14):this.phase>2?rand(.04,.24):this.phase>1?rand(.1,.34):rand(.3,.6)}
  onPhase2(){SFX.bell();G.addShake(8);if(SET.flash)G.white=Math.max(G.white,.6);this.dbT=0;G.ftxt.push({x:this.cx,y:this.y-12,text:'Then I won\'t hold back. I never could, with you.',t:0,c:'#fff0c0'});
   Parts.burst(this.cx,this.cy-10,40,{c:['#fff0c0','#ffd080','#ffffff'],sp0:40,sp1:180,l0:.4,l1:1})}
- onPhase3(){SFX.bell();this.dbT=Math.min(this.dbT,3);G.ftxt.push({x:this.cx,y:this.y-12,text:'I buried you once. Don\'t make me do it twice.',t:0,c:'#fff0c0'})}
+ onPhase3(){SFX.bell();Music.intensity=3;this.dbT=Math.min(this.dbT,3);G.ftxt.push({x:this.cx,y:this.y-12,text:'I buried you once. Don\'t make me do it twice.',t:0,c:'#fff0c0'})}
  draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel,ph2=b.phase>1&&!kn&&b.active||s==='held';
   // the mark on the stones under a dive
   if(s==='dive'&&b.dv===2){const fy=floorY(),q=(b.t-b.d0)/(.8*k);ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,230,160,${.25+q*.5})`;ctx.beginPath();ctx.ellipse(b.mx,fy-1,22-q*10,3,0,0,7);ctx.fill();
@@ -4774,7 +4799,7 @@ Object.assign(LORE,{
  oubliette_names:['The oubliette under the bailey. The walls are covered in names, scratched with a spoon.','At the bottom of the list, newer than the rest: "Oren of Wenhollow. I came to ask him to stop. He listened. He said he could not."'],
  wall_stone:['The broken wall above the sea. A Dawnguard spear is still wedged in the stones where it fell, three years rusted.','There is a dark stain on the rock that the rain has never washed away. Two sets of bootprints, cut into the moss, face each other.']});
 Object.assign(LORE_META,{bridge_rope:['The Rope Bridge','sign'],gate_banner:['The Cut Banner','sign'],bailey_orders:['Orders at the Gate','sign'],rampart_view:['The View of Corran','tablet'],hall_table:['A Place Laid for One','tablet'],
- steward_book:["The Steward's Daybook",'book'],gallery_portrait:['The Covered Portrait','sign'],gallery_family:['The Royal Family','sign'],throne_crown:['The Empty Throne','tablet'],oubliette_names:['Names in the Dark','tablet'],wall_stone:['The Broken Wall','tablet']});
+ steward_book:["The Steward's Daybook",'book'],gallery_portrait:['The Covered Portrait','easel'],gallery_family:['The Royal Family','easel'],throne_crown:['The Empty Throne','tablet'],oubliette_names:['Names in the Dark','tablet'],wall_stone:['The Broken Wall','tablet']});
 // after the reveal the covered portrait can be read again: the cloth has slipped
 const PORTRAIT_AFTER=['The dust-sheet has slipped from the portrait. A young man in a crown, nineteen, dark-haired, not smiling.','You know the face. You have only ever seen it from the inside.','He looks so tired, for someone so young.'];
 Object.assign(NPCNAME,{agna_k:'Sister Agna',kneel_a:'Loyalist',kneel_b:'Loyalist',kneel_c:'Loyalist',corvin:'Seneschal Corvin',aldren_n:'Aldren'});
@@ -4830,7 +4855,7 @@ const ENDINGS={
    common:['You walk back through the castle. In the bailey the Loyalists kneel, and this time you let them.','You sit the throne. The crown fits. It always did.','Below the wall, Corran burns on. You find that you do not mind the light it gives.']},
   epilogue:'The March of Elmorra was a land of wheat and bells. Then Prince Varek came back.'}};
 // The credits: the maker, and thanks to the players. Nothing else.
-const CREDITS=['THE NAMELESS FLAME','A game by\nSeanwithanAI','Thank you for playing.','For every flame you gave back, and every one you kept:\nthank you for carrying it this far.'];
+const CREDITS=['THE NAMELESS FLAME','A game by\nSCreativeStudio','Thank you for playing.','For every flame you gave back, and every one you kept:\nthank you for carrying it this far.'];
 // ================= LIFE: critters and reactive grass =================
 function floorSpots(r){if(r.floors)return r.floors;const out=[];for(let y=2;y<r.h;y++)for(let x=1;x<r.w-1;x++){if(r.t[y][x]==='#'&&r.t[y-1][x]==='.'&&r.t[y-2][x]==='.')out.push([(r.ox+x)*TILE,(r.oy+y)*TILE])}r.floors=out;return out}
 function spawnCritters(r){const A=r.area,F=floorSpots(r),C=[];const b=roomBounds(r),rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -4909,7 +4934,7 @@ function enterRoom(r,quiet){const s=G.save,prev=G.room,first=!s.visited[r.id];G.
  if(s.echo&&s.echo.room===r.id)G.objs.push({kind:'echo',x:s.echo.x,y:s.echo.y});
  if(r.boss){if(!s.bosses[r.boss])G.boss=makeBoss(r.boss,r.bossPos.x,r.bossPos.y);
   else if(s.mercy[r.boss]==='spare'&&!NO_NPC.includes(r.boss)){const b=makeBoss(r.boss,r.bossPos.x,r.bossPos.y);b.kneel=!STANDING.includes(r.boss);G.objs.push({kind:'npc',id:r.boss,x:r.bossPos.x,y:r.bossPos.y,boss:b})}}
- Music.set(AREAS[r.area].music);Amb.set(r.area);spawnCritters(r);
+ Music.set(AREAS[r.area].music);Amb.set(r.area);spawnCritters(r);if(r.boss==='shadow'&&s.bosses.shadow&&!s.flags.revealed&&G.player)startReveal();
  if(!quiet){if(first||!prev||prev.area!==r.area)G.banner={text:r.name,t:0};G.fade=Math.max(G.fade,.5);if(first&&TIPS[r.id])showTip(r.id)}
  if(G.player&&prev&&prev!==r)G.player.safe=null;
  for(const o of ROOM_LIST)if(!o.canvas&&Math.abs(o.ox+o.w/2-(r.ox+r.w/2))<r.w/2+o.w/2+30&&Math.abs(o.oy+o.h/2-(r.oy+r.h/2))<r.h/2+o.h/2+20)renderRoom(o)}
@@ -4943,7 +4968,8 @@ function updateCine(dt){const c=G.cine,b=c.b;c.t+=dt;if(c.scene){c.scene(dt,c);r
  if(c.t>.9&&!c.posed){c.posed=1;const pz=INTRO_POSE[b.id];if(pz){b.state=pz[0];b.t=0;b.hitDone=true;if(SFX[pz[1]])SFX[pz[1]]()}}
  if(c.t>1.7&&!c.carded){c.carded=1;G.card={name:b.D.name,title:b.D.title,t:0};SFX.roar();G.addShake(5)}
  if(c.t>3.6||(c.t>.4&&(Input.confirm()||Input.pressed.attack))){Input.flush();if(!c.carded)G.card={name:b.D.name,title:b.D.title,t:0};
-  openUI(Dialog(BOSSLINES[b.id].intro,()=>{G.cine=null;b.state=b.D.fly?'float':'walk';if(b.id==='gullet')b.state='swim';b.t=0;b.hitDone=false;b.active=true;b.cool=1;Music.set('boss')}))}}
+  openUI(Dialog(BOSSLINES[b.id].intro,()=>{G.cine=null;b.state=b.D.fly?'float':'walk';if(b.id==='gullet')b.state='swim';b.t=0;b.hitDone=false;b.active=true;b.cool=1;Music.set(BOSS_MUSIC[b.id]||'boss')}))}}
+const BOSS_MUSIC={aldren:'finale'};
 function startBossNow(){const b=G.boss;G.cine=null;b.active=true;b.cool=1}
 G.onBossKneel=b=>{const L=BOSSLINES[b.id].kneel;if(b.D.nomercy)return openUI(Dialog(L,()=>b.take()));   // the Shadow: no choice, it comes home
  if(b.id==='aldren')return openUI(Dialog(L,()=>openUI(FinalMenu(b))));openUI(Dialog(L,()=>openUI(MercyMenu(b))))};
@@ -5001,7 +5027,7 @@ function chapterEnd3(){const s=G.save,sp=Object.values(s.mercy).filter(v=>v==='s
 function chapterEnd(){const s=G.save,left=['ossian','gnasher','captain'].filter(b=>!s.bosses[b]).length,sp=Object.values(s.mercy).filter(v=>v==='spare').length;
  return['CHAPTER I: THE CINDER MARCH\nComplete','The Shepherd and the Witch are fallen. Their flames burn in you now, and you are more yourself than you have been since Corran.',
   `You have shown mercy ${sp} time${sp===1?'':'s'}. The March will remember.`,'East lies the Drowned Coast. Beyond it, the Prince\'s castle. And somewhere on that road, a stranger in golden armour wears your colours.\n\nYou follow.',
-  left?`Chapters II and III are not yet written.\nYou may keep exploring the March. ${left===2?'Two hidden guardians still wait':'One hidden guardian still waits'} for you.`:'Chapters II and III are not yet written.\nEvery guardian of the March has fallen.']}
+  left?`The coast road opens past the mill.\n${left===2?'Two hidden guardians still wait':'One hidden guardian still waits'} in the March.`:'The coast road opens past the mill.\nEvery guardian of the March has fallen.']}
 
 // ---------- Chapter IV: the reveal, the wall, the endings ----------
 // The true ending needs Saint Elda and Lady Isolde spared, and at least half of the other guardians you defeated.
@@ -5039,7 +5065,7 @@ function CreditsUI(kind){const end=CREDITS.length*CRED_T;return{t:0,update(dt){t
   if(this.t>end+1.5&&go){closeUI();afterEnding(kind)}else if(this.t>1&&this.t<end&&(go||Input.back()))this.t=Math.ceil(this.t/CRED_T)*CRED_T},
  draw(){uiRect(0,0,UW,UH,'#050306');const i=Math.floor(this.t/CRED_T),k=(this.t%CRED_T)/CRED_T;
   for(let j=0;j<30;j++){const x=(hash2(j,1)*UW+G.time*8*(hash2(j,2)-.5)+UW)%UW,yy=UH-((G.time*18*hash2(j,3)+hash2(j,4)*UH)%(UH+20));uiRect(x,yy,2,2,'rgba(255,150,70,.45)')}
-  if(i<CREDITS.length){const a=k<.2?k/.2:k>.82?Math.max(0,(1-k)/.18):1,ls=CREDITS[i].split('\n');let y=275-ls.length*22;for(const l of ls){const name=l==='SeanwithanAI';txt(l,UW/2,y,{size:i===0?34:name?32:20,align:'center',a,w:i===0||name?700:400,c:i===0||name?'#ffcf8a':'#e8dcc8'});y+=46}}
+  if(i<CREDITS.length){const a=k<.2?k/.2:k>.82?Math.max(0,(1-k)/.18):1,ls=CREDITS[i].split('\n');let y=275-ls.length*22;for(const l of ls){const name=i===1&&l!=='A game by';txt(l,UW/2,y,{size:i===0?34:name?32:20,align:'center',a,w:i===0||name?700:400,c:i===0||name?'#ffcf8a':'#e8dcc8'});y+=46}}
   else{const a=Math.min(1,(this.t-end)*1.2);txt(ENDINGS[kind].title,UW/2,220,{size:24,align:'center',a,w:700,c:'#ffcf8a'});txt('Your story is saved.',UW/2,276,{align:'center',a,c:'#d8cbb8'});
    txt('New Game+ waits on the title screen, whenever you want it.',UW/2,306,{align:'center',a,c:'#a89880'});if(this.t>end+1.5)txt('Press any button to return to the March',UW/2,400,{align:'center',a:.6+Math.sin(G.time*3)*.3,c:'#ffe0b0'})}}}}
 function afterEnding(kind){const s=G.save;s.shrine={room:'castlegate'};s.killed={};s.lockedHeal=false;s.flasks=s.maxFlasks;s.echo=null;saveGame();unsealArenas();G.boss=null;
@@ -5323,7 +5349,7 @@ function buildTitleArt(){const W=VW,H=VH;const mk=()=>{const c=mkCanvas(W,H);ret
  q.strokeStyle='#050203';q.lineWidth=2;branch(q,W*.05,H*.82,.25,H*.16,3,4,99,'#050203',null);
  // a soft smoke puff, so rising smoke never draws hard rings over the moon
  const puff=mkCanvas(64,64),pc=puff.getContext('2d'),pg=pc.createRadialGradient(32,32,0,32,32,32);pg.addColorStop(0,'rgba(30,12,14,1)');pg.addColorStop(.55,'rgba(30,12,14,.55)');pg.addColorStop(1,'rgba(30,12,14,0)');pc.fillStyle=pg;pc.fillRect(0,0,64,64);
- TART={W,H,sky,far,cas,mid,fg,wins,knight:[W*.14,H*.85],moon,mx,my,mr,puff}}
+ TART={W,H,sky,far,cas,mid,fg,wins,knight:[W*.245,H*.895],moon,mx,my,mr,puff}}
 const Title={sel:0,started:false,t:0,pre:0,
  items(){const m=readMeta(),last=m.last&&loadSlot(m.last)?m.last:([1,2,3].find(k=>loadSlot(k))||0);const any=[1,2,3].some(k=>loadSlot(k));const o=[];
   if(last)o.push({l:'Continue',a:()=>{Input.flush();continueGame(last)}});if(any)o.push({l:'Load Game',a:()=>openUI(SlotsUI('load'))});
@@ -5352,9 +5378,9 @@ const Title={sel:0,started:false,t:0,pre:0,
   for(let i=0;i<14;i++){const x=(hash2(i,11)*A.W*1.4-t*(12+hash2(i,12)*14))%(A.W*1.4),y=((t*(10+hash2(i,13)*10)+hash2(i,14)*A.H)%A.H);R((x+A.W*1.4)%(A.W*1.4)-A.W*.2,y,2,1,hash2(i,15)<.5?'#7a1420':'#b0262c')}
   const v=ctx.createRadialGradient(A.W/2,A.H/2,A.H*.3,A.W/2,A.H/2,A.W*.7);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.6)');ctx.fillStyle=v;ctx.fillRect(0,0,A.W,A.H);
   const a=Math.min(1,t/1.5),L=Math.max(40,UW*.05);txt('THE NAMELESS',L,96,{size:60,w:900,c:'#f0d0a0',shc:'#2a0a04',a});txt('FLAME',L,160,{size:60,w:900,c:'#f0d0a0',shc:'#2a0a04',a});
-  txt('CHAPTER I  ·  THE CINDER MARCH',L+4,196,{c:'#c88a5a',a});txt('What does the ash remember?',L+4,224,{c:'#9a7a6a',a:a*.9});
+  txt('What does the ash remember?',L+4,200,{c:'#c88a5a',a:a*.9});
   if(!this.started){if(Math.floor(t*2)%2)txt('Press any key or button',L+4,300,{c:'#eadfcf'})}
-  else this.items().forEach((it,i)=>{const s=i===this.sel,yy=284+i*36;hit(L-10,yy-24,300,32,i);txt((s?'◆ ':'')+it.l,L+4,yy,{size:22,c:s?'#ffcf8a':'#b8a090'})});
+  else this.items().forEach((it,i)=>{const s=i===this.sel,yy=266+i*34;hit(L-10,yy-24,300,30,i);txt((s?'◆ ':'')+it.l,L+4,yy,{size:22,c:s?'#ffcf8a':'#b8a090'})});
   txt('F11 / Alt+Enter: fullscreen',UW-20,UH-14,{align:'right',c:'#5a4a3a'})}};
 // ---------- Update ----------
 function ambient(dt){const r=G.room,A=AREAS[r.area],cx=G.cam.x,cy=G.cam.y;const k=A.parts;if(Math.random()>dt*26*(VW/480))return;
@@ -5509,7 +5535,7 @@ function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let
  fT+=dt;if(fT>=1){G.fps=fc;fc=0;fT=0}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__G=G;window.__api={FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
+window.__G=G;window.__api={newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
  // drawing hooks for tools/gallery.js
  art:{setCtx(c){const p=ctx;ctx=c;return p},drawEnemy,drawPlayer,drawNPC,updateCape}};
 })();

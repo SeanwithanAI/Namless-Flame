@@ -41,7 +41,7 @@ function enterRoom(r,quiet){const s=G.save,prev=G.room,first=!s.visited[r.id];G.
  if(s.echo&&s.echo.room===r.id)G.objs.push({kind:'echo',x:s.echo.x,y:s.echo.y});
  if(r.boss){if(!s.bosses[r.boss])G.boss=makeBoss(r.boss,r.bossPos.x,r.bossPos.y);
   else if(s.mercy[r.boss]==='spare'&&!NO_NPC.includes(r.boss)){const b=makeBoss(r.boss,r.bossPos.x,r.bossPos.y);b.kneel=!STANDING.includes(r.boss);G.objs.push({kind:'npc',id:r.boss,x:r.bossPos.x,y:r.bossPos.y,boss:b})}}
- Music.set(AREAS[r.area].music);Amb.set(r.area);spawnCritters(r);
+ Music.set(AREAS[r.area].music);Amb.set(r.area);spawnCritters(r);if(r.boss==='shadow'&&s.bosses.shadow&&!s.flags.revealed&&G.player)startReveal();
  if(!quiet){if(first||!prev||prev.area!==r.area)G.banner={text:r.name,t:0};G.fade=Math.max(G.fade,.5);if(first&&TIPS[r.id])showTip(r.id)}
  if(G.player&&prev&&prev!==r)G.player.safe=null;
  for(const o of ROOM_LIST)if(!o.canvas&&Math.abs(o.ox+o.w/2-(r.ox+r.w/2))<r.w/2+o.w/2+30&&Math.abs(o.oy+o.h/2-(r.oy+r.h/2))<r.h/2+o.h/2+20)renderRoom(o)}
@@ -75,7 +75,8 @@ function updateCine(dt){const c=G.cine,b=c.b;c.t+=dt;if(c.scene){c.scene(dt,c);r
  if(c.t>.9&&!c.posed){c.posed=1;const pz=INTRO_POSE[b.id];if(pz){b.state=pz[0];b.t=0;b.hitDone=true;if(SFX[pz[1]])SFX[pz[1]]()}}
  if(c.t>1.7&&!c.carded){c.carded=1;G.card={name:b.D.name,title:b.D.title,t:0};SFX.roar();G.addShake(5)}
  if(c.t>3.6||(c.t>.4&&(Input.confirm()||Input.pressed.attack))){Input.flush();if(!c.carded)G.card={name:b.D.name,title:b.D.title,t:0};
-  openUI(Dialog(BOSSLINES[b.id].intro,()=>{G.cine=null;b.state=b.D.fly?'float':'walk';if(b.id==='gullet')b.state='swim';b.t=0;b.hitDone=false;b.active=true;b.cool=1;Music.set('boss')}))}}
+  openUI(Dialog(BOSSLINES[b.id].intro,()=>{G.cine=null;b.state=b.D.fly?'float':'walk';if(b.id==='gullet')b.state='swim';b.t=0;b.hitDone=false;b.active=true;b.cool=1;Music.set(BOSS_MUSIC[b.id]||'boss')}))}}
+const BOSS_MUSIC={aldren:'finale'};
 function startBossNow(){const b=G.boss;G.cine=null;b.active=true;b.cool=1}
 G.onBossKneel=b=>{const L=BOSSLINES[b.id].kneel;if(b.D.nomercy)return openUI(Dialog(L,()=>b.take()));   // the Shadow: no choice, it comes home
  if(b.id==='aldren')return openUI(Dialog(L,()=>openUI(FinalMenu(b))));openUI(Dialog(L,()=>openUI(MercyMenu(b))))};
@@ -133,7 +134,7 @@ function chapterEnd3(){const s=G.save,sp=Object.values(s.mercy).filter(v=>v==='s
 function chapterEnd(){const s=G.save,left=['ossian','gnasher','captain'].filter(b=>!s.bosses[b]).length,sp=Object.values(s.mercy).filter(v=>v==='spare').length;
  return['CHAPTER I: THE CINDER MARCH\nComplete','The Shepherd and the Witch are fallen. Their flames burn in you now, and you are more yourself than you have been since Corran.',
   `You have shown mercy ${sp} time${sp===1?'':'s'}. The March will remember.`,'East lies the Drowned Coast. Beyond it, the Prince\'s castle. And somewhere on that road, a stranger in golden armour wears your colours.\n\nYou follow.',
-  left?`Chapters II and III are not yet written.\nYou may keep exploring the March. ${left===2?'Two hidden guardians still wait':'One hidden guardian still waits'} for you.`:'Chapters II and III are not yet written.\nEvery guardian of the March has fallen.']}
+  left?`The coast road opens past the mill.\n${left===2?'Two hidden guardians still wait':'One hidden guardian still waits'} in the March.`:'The coast road opens past the mill.\nEvery guardian of the March has fallen.']}
 
 // ---------- Chapter IV: the reveal, the wall, the endings ----------
 // The true ending needs Saint Elda and Lady Isolde spared, and at least half of the other guardians you defeated.
@@ -171,7 +172,7 @@ function CreditsUI(kind){const end=CREDITS.length*CRED_T;return{t:0,update(dt){t
   if(this.t>end+1.5&&go){closeUI();afterEnding(kind)}else if(this.t>1&&this.t<end&&(go||Input.back()))this.t=Math.ceil(this.t/CRED_T)*CRED_T},
  draw(){uiRect(0,0,UW,UH,'#050306');const i=Math.floor(this.t/CRED_T),k=(this.t%CRED_T)/CRED_T;
   for(let j=0;j<30;j++){const x=(hash2(j,1)*UW+G.time*8*(hash2(j,2)-.5)+UW)%UW,yy=UH-((G.time*18*hash2(j,3)+hash2(j,4)*UH)%(UH+20));uiRect(x,yy,2,2,'rgba(255,150,70,.45)')}
-  if(i<CREDITS.length){const a=k<.2?k/.2:k>.82?Math.max(0,(1-k)/.18):1,ls=CREDITS[i].split('\n');let y=275-ls.length*22;for(const l of ls){const name=l==='SeanwithanAI';txt(l,UW/2,y,{size:i===0?34:name?32:20,align:'center',a,w:i===0||name?700:400,c:i===0||name?'#ffcf8a':'#e8dcc8'});y+=46}}
+  if(i<CREDITS.length){const a=k<.2?k/.2:k>.82?Math.max(0,(1-k)/.18):1,ls=CREDITS[i].split('\n');let y=275-ls.length*22;for(const l of ls){const name=i===1&&l!=='A game by';txt(l,UW/2,y,{size:i===0?34:name?32:20,align:'center',a,w:i===0||name?700:400,c:i===0||name?'#ffcf8a':'#e8dcc8'});y+=46}}
   else{const a=Math.min(1,(this.t-end)*1.2);txt(ENDINGS[kind].title,UW/2,220,{size:24,align:'center',a,w:700,c:'#ffcf8a'});txt('Your story is saved.',UW/2,276,{align:'center',a,c:'#d8cbb8'});
    txt('New Game+ waits on the title screen, whenever you want it.',UW/2,306,{align:'center',a,c:'#a89880'});if(this.t>end+1.5)txt('Press any button to return to the March',UW/2,400,{align:'center',a:.6+Math.sin(G.time*3)*.3,c:'#ffe0b0'})}}}}
 function afterEnding(kind){const s=G.save;s.shrine={room:'castlegate'};s.killed={};s.lockedHeal=false;s.flasks=s.maxFlasks;s.echo=null;saveGame();unsealArenas();G.boss=null;
@@ -455,7 +456,7 @@ function buildTitleArt(){const W=VW,H=VH;const mk=()=>{const c=mkCanvas(W,H);ret
  q.strokeStyle='#050203';q.lineWidth=2;branch(q,W*.05,H*.82,.25,H*.16,3,4,99,'#050203',null);
  // a soft smoke puff, so rising smoke never draws hard rings over the moon
  const puff=mkCanvas(64,64),pc=puff.getContext('2d'),pg=pc.createRadialGradient(32,32,0,32,32,32);pg.addColorStop(0,'rgba(30,12,14,1)');pg.addColorStop(.55,'rgba(30,12,14,.55)');pg.addColorStop(1,'rgba(30,12,14,0)');pc.fillStyle=pg;pc.fillRect(0,0,64,64);
- TART={W,H,sky,far,cas,mid,fg,wins,knight:[W*.14,H*.85],moon,mx,my,mr,puff}}
+ TART={W,H,sky,far,cas,mid,fg,wins,knight:[W*.245,H*.895],moon,mx,my,mr,puff}}
 const Title={sel:0,started:false,t:0,pre:0,
  items(){const m=readMeta(),last=m.last&&loadSlot(m.last)?m.last:([1,2,3].find(k=>loadSlot(k))||0);const any=[1,2,3].some(k=>loadSlot(k));const o=[];
   if(last)o.push({l:'Continue',a:()=>{Input.flush();continueGame(last)}});if(any)o.push({l:'Load Game',a:()=>openUI(SlotsUI('load'))});
@@ -484,9 +485,9 @@ const Title={sel:0,started:false,t:0,pre:0,
   for(let i=0;i<14;i++){const x=(hash2(i,11)*A.W*1.4-t*(12+hash2(i,12)*14))%(A.W*1.4),y=((t*(10+hash2(i,13)*10)+hash2(i,14)*A.H)%A.H);R((x+A.W*1.4)%(A.W*1.4)-A.W*.2,y,2,1,hash2(i,15)<.5?'#7a1420':'#b0262c')}
   const v=ctx.createRadialGradient(A.W/2,A.H/2,A.H*.3,A.W/2,A.H/2,A.W*.7);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.6)');ctx.fillStyle=v;ctx.fillRect(0,0,A.W,A.H);
   const a=Math.min(1,t/1.5),L=Math.max(40,UW*.05);txt('THE NAMELESS',L,96,{size:60,w:900,c:'#f0d0a0',shc:'#2a0a04',a});txt('FLAME',L,160,{size:60,w:900,c:'#f0d0a0',shc:'#2a0a04',a});
-  txt('CHAPTER I  ·  THE CINDER MARCH',L+4,196,{c:'#c88a5a',a});txt('What does the ash remember?',L+4,224,{c:'#9a7a6a',a:a*.9});
+  txt('What does the ash remember?',L+4,200,{c:'#c88a5a',a:a*.9});
   if(!this.started){if(Math.floor(t*2)%2)txt('Press any key or button',L+4,300,{c:'#eadfcf'})}
-  else this.items().forEach((it,i)=>{const s=i===this.sel,yy=284+i*36;hit(L-10,yy-24,300,32,i);txt((s?'◆ ':'')+it.l,L+4,yy,{size:22,c:s?'#ffcf8a':'#b8a090'})});
+  else this.items().forEach((it,i)=>{const s=i===this.sel,yy=266+i*34;hit(L-10,yy-24,300,30,i);txt((s?'◆ ':'')+it.l,L+4,yy,{size:22,c:s?'#ffcf8a':'#b8a090'})});
   txt('F11 / Alt+Enter: fullscreen',UW-20,UH-14,{align:'right',c:'#5a4a3a'})}};
 // ---------- Update ----------
 function ambient(dt){const r=G.room,A=AREAS[r.area],cx=G.cam.x,cy=G.cam.y;const k=A.parts;if(Math.random()>dt*26*(VW/480))return;
@@ -641,6 +642,6 @@ function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let
  fT+=dt;if(fT>=1){G.fps=fc;fc=0;fT=0}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__G=G;window.__api={FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
+window.__G=G;window.__api={newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
  // drawing hooks for tools/gallery.js
  art:{setCtx(c){const p=ctx;ctx=c;return p},drawEnemy,drawPlayer,drawNPC,updateCape}};

@@ -3,8 +3,9 @@
 A 2D soulslike metroidvania in the spirit of Death's Gambit. You wake in a nameless tomb,
 believing you are the fallen hero returning to finish the war. The March remembers otherwise.
 
-**Status:** Chapter I, *The Cinder March* (about a quarter of the planned 10–15 hour game).
-Five bosses (three optional), mercy choices, a talent tree, 41 pieces of lore, three save slots, 20 rooms.
+**Status:** the whole story is playable, from the Nameless Tomb to Castle Varek: four chapters, 60 rooms,
+18 bosses (seven optional), mercy choices that decide between three endings, New Game+, a talent tree,
+weapon reinforcement, 83 pieces of lore and three save slots.
 
 ## Download and play (Windows)
 

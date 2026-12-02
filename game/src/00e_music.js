@@ -57,6 +57,10 @@ const INST={
 const P=(inst,v,seq,o={})=>Object.assign({inst,v,seq},o);
 // ---- the score. Leitmotif (the Nameless theme): D F E | D C D
 const DM=[50,53,57],BB=[46,50,53],GM=[43,46,50],AM=[45,49,52],CM=[48,52,55];
+// The final battle's chords (8 bars: Dm Bb C A | Dm Gm Bb A) and its galloping bass
+const FIN_CH=[[50,53,57,62],[46,50,53,58],[48,52,55,60],[45,49,52,57],[50,53,57,62],[43,46,50,55],[46,50,53,58],[45,49,52,57]];
+const FIN_BASS=['D2','Bb1','C2','A1','D2','G1','Bb1','A1'].map((n,i)=>{const hi=['D3','Bb2','C3','A2','D3','G2','Bb2','A2'][i];return repSeq(n+':1 '+n+':1 '+hi+':1 '+n+':1',4)}).join(' ');
+const FIN_CALL='A4:2 D5:2 E5:2 F5:10 | F5:4 E5:4 D5:8 | E5:2 G5:2 A5:2 G5:10 | E5:8 C#5:8 | A4:2 D5:2 E5:2 F5:10 | G5:4 F5:4 D5:8 | F5:4 E5:4 D5:4 C5:4 | C#5:8 A4:8';
 const SCORE={
  title:{bpm:58,parts:[
   P('drone',.05,'D2:128'),
@@ -172,14 +176,28 @@ const SCORE={
   P('organ',0.036,'D3+F3+A3:16 C3+E3+G3:16 Bb2+D3+F3:16 A2+C#3+E3:16',{verb:.85,lp:800}),
   P('musicbox',.035,'A5:4 r:4 F5:4 r:4 E5:8 r:8 | D5:4 r:4 C#5:4 r:4 D5:16',{every:2,off:1,verb:.85}),
   P('bell',0.03,'D4:4 r:60',{every:4,off:2,verb:.95})]},
- // Aldren: the boss score's drive, but heroic: the Dawnguard horn call over the Nameless motif, in D major
- finale:{bpm:158,parts:[
-  P('drum',.12,repSeq('X:4 r:2 X:2 X:4 X:4',8)),
-  P('strings',0.03,'D3+F#3+A3:16 B2+D3+F#3:16 G2+B2+D3:16 A2+C#3+E3:16',{a:.1}),
-  P('brass',.05,'D4:4 F#4:4 E4:8 | D4:4 C#4:4 D4:8 | A4:4 B4:4 A4:4 F#4:4 | E4:16',{verb:.4}),
-  P('bass',0.09,'D2:4 D2:4 D2:4 D2:4 B1:4 B1:4 B1:4 B1:4 G1:4 G1:4 G1:4 G1:4 A1:4 A1:4 A1:4 A1:4'),
-  P('choir',.028,'D3+A3+F#4:16 B2+F#3+D4:16 G2+D3+B3:16 A2+E3+C#4:16',{layer:2,verb:.6}),
-  P('tom',.11,repSeq('r:8 X:2 X:2 X:1 X:1 X:1 X:1',4),{layer:2})]},
+ // THE FINAL BATTLE: Aldren on the broken wall. Two themes at war: the Nameless motif (D F E | D C D) low in the brass,
+ // and the Dawnguard's horn call (A D E F) high above it. Faster than any other fight. Each phase adds a layer:
+ // 2 the wings (choir, toms, the call every time), 3 the ring of blades (the coronation bell, strings an octave up), 4 the last stand.
+ finale:{bpm:170,parts:[
+  P('taiko',.19,repSeq('X:4 r:2 X:2 X:4 X:2 X:2',7)+' X:2 X:2 X:2 X:2 X:1 X:1 X:1 X:1 X:1 X:1 X:1 X:1'),
+  P('snare',.085,repSeq('r:4 X:4 r:4 X:4',7)+' r:4 X:4 X:1 X:1 X:1 X:1 X:1 X:1 X:1 X:1'),
+  P('hat',.024,repSeq('X:1 X:1 X:2',32)),
+  P('bass',.115,FIN_BASS),
+  P('strings',.022,arpSeq(FIN_CH,[0,1,2,3,2,1,2,3,0,1,2,3,2,3,2,1],1),{a:.01,r:.06,lp:2800}),
+  P('brass',.052,'D3:4 F3:4 E3:8 | D3:4 C3:4 D3:8 | E3:4 G3:4 F3:8 | E3:4 C#3:4 A2:8 | D3:4 F3:4 E3:8 | D3:4 Bb2:4 G2:8 | Bb2:4 D3:4 C3:8 | A2:8 C#3:4 E3:4',{verb:.4}),
+  P('brass',.042,FIN_CALL,{every:2,off:1,verb:.45}),
+  P('choir',.02,'D3+A3+F4:16 Bb2+F3+D4:16 C3+G3+E4:16 A2+E3+C#4:16 D3+A3+F4:16 G2+D3+Bb3:16 Bb2+F3+D4:16 A2+E3+C#4:16',{verb:.6}),
+  P('brass',.042,FIN_CALL,{every:2,off:0,layer:2,verb:.45}),
+  P('choir',.022,'D4+F4+A4:16 D4+F4+Bb4:16 E4+G4+C5:16 E4+A4+C#5:16 D4+F4+A4:16 D4+G4+Bb4:16 D4+F4+Bb4:16 C#4+E4+A4:16',{layer:2,verb:.7}),
+  P('tom',.11,repSeq('r:8 X:2 X:2 X:1 X:1 X:1 X:1',8),{layer:2}),
+  P('taiko',.1,repSeq('X:2',64),{layer:2}),
+  P('bell',.05,'D5:16 Bb4:16 C5:16 A4:16 D5:16 G4:16 Bb4:16 A4:16',{layer:3,verb:.9}),
+  P('strings',.015,arpSeq(FIN_CH.map(c=>c.map(m=>m+24)),[0,1,2,1,0,1,2,1,3,2,1,2,3,2,1,2],1),{layer:3,a:.01,r:.05,lp:3400}),
+  P('snare',.06,repSeq('r:12 X:1 X:1 X:1 X:1',8),{layer:3}),
+  P('brass',.04,FIN_CALL.replace(/([A-G]#?)(\d)/g,(m,n,o)=>n+(o-1)),{layer:4,verb:.4}),
+  P('taiko',.15,repSeq('r:12 X:1 X:1 X:1 X:1',8),{layer:4}),
+  P('choir',.026,'D2+D3+A3:16 Bb1+Bb2+F3:16 C2+C3+G3:16 A1+A2+E3:16 D2+D3+A3:16 G1+G2+D3:16 Bb1+Bb2+F3:16 A1+A2+E3:16',{layer:4,verb:.6})]},
  // Endings and credits: the Nameless motif, at last in a major key, on choir, cello and bell
  ending:{bpm:52,parts:[
   P('choir',0.032,'D3+F#3+A3:32 B2+D3+F#3:32 G2+B2+D3:32 A2+C#3+E3:32',{verb:.95}),

@@ -460,7 +460,7 @@ Object.assign(LORE,{
  oubliette_names:['The oubliette under the bailey. The walls are covered in names, scratched with a spoon.','At the bottom of the list, newer than the rest: "Oren of Wenhollow. I came to ask him to stop. He listened. He said he could not."'],
  wall_stone:['The broken wall above the sea. A Dawnguard spear is still wedged in the stones where it fell, three years rusted.','There is a dark stain on the rock that the rain has never washed away. Two sets of bootprints, cut into the moss, face each other.']});
 Object.assign(LORE_META,{bridge_rope:['The Rope Bridge','sign'],gate_banner:['The Cut Banner','sign'],bailey_orders:['Orders at the Gate','sign'],rampart_view:['The View of Corran','tablet'],hall_table:['A Place Laid for One','tablet'],
- steward_book:["The Steward's Daybook",'book'],gallery_portrait:['The Covered Portrait','sign'],gallery_family:['The Royal Family','sign'],throne_crown:['The Empty Throne','tablet'],oubliette_names:['Names in the Dark','tablet'],wall_stone:['The Broken Wall','tablet']});
+ steward_book:["The Steward's Daybook",'book'],gallery_portrait:['The Covered Portrait','easel'],gallery_family:['The Royal Family','easel'],throne_crown:['The Empty Throne','tablet'],oubliette_names:['Names in the Dark','tablet'],wall_stone:['The Broken Wall','tablet']});
 // after the reveal the covered portrait can be read again: the cloth has slipped
 const PORTRAIT_AFTER=['The dust-sheet has slipped from the portrait. A young man in a crown, nineteen, dark-haired, not smiling.','You know the face. You have only ever seen it from the inside.','He looks so tired, for someone so young.'];
 Object.assign(NPCNAME,{agna_k:'Sister Agna',kneel_a:'Loyalist',kneel_b:'Loyalist',kneel_c:'Loyalist',corvin:'Seneschal Corvin',aldren_n:'Aldren'});
@@ -516,4 +516,4 @@ const ENDINGS={
    common:['You walk back through the castle. In the bailey the Loyalists kneel, and this time you let them.','You sit the throne. The crown fits. It always did.','Below the wall, Corran burns on. You find that you do not mind the light it gives.']},
   epilogue:'The March of Elmorra was a land of wheat and bells. Then Prince Varek came back.'}};
 // The credits: the maker, and thanks to the players. Nothing else.
-const CREDITS=['THE NAMELESS FLAME','A game by\nSeanwithanAI','Thank you for playing.','For every flame you gave back, and every one you kept:\nthank you for carrying it this far.'];
+const CREDITS=['THE NAMELESS FLAME','A game by\nSCreativeStudio','Thank you for playing.','For every flame you gave back, and every one you kept:\nthank you for carrying it this far.'];

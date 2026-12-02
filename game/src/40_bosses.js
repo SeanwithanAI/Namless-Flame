@@ -20,9 +20,9 @@ const BOSSDEF={
  hroth:{name:'HROTH',title:'The Frost-Giant',w:44,h:84,hp:9000,shards:1700,dm:7.0},
  sentinel:{name:'THE HOLLOW SENTINEL',title:'Keeper of the Reliquary',w:22,h:54,hp:5300,shards:1700,dm:3.9},
  // Chapter IV
- corvin:{name:'SENESCHAL CORVIN',title:'The Last Loyalist',w:18,h:46,hp:8800,shards:2600,dm:5.4},
+ corvin:{name:'SENESCHAL CORVIN',title:'The Last Loyalist',w:18,h:46,hp:9400,shards:2600,dm:6.0},
  shadow:{name:'THE CROWNED SHADOW',title:'Who Sits the Empty Throne',w:12,h:34,hp:8000,shards:3200,dm:5.6,nomercy:true},
- aldren:{name:'ALDREN',title:'The Dawnblade',w:20,h:48,hp:16000,shards:5000,dm:6.5,phases:3}
+ aldren:{name:'ALDREN',title:'The Dawnblade',w:20,h:48,hp:16000,shards:5000,dm:7.8,phases:3}
 };
 class Boss{
  constructor(id,x,y){const D=BOSSDEF[id];Object.assign(this,{id,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,active:false,dead:false,deathT:0,
@@ -960,7 +960,7 @@ class Aldren extends Boss{
   if(!this.last&&this.phase===3){const m=this.stunT>0?1.5:1;if(this.hp-dmg*m<=this.maxHp*.1){const r=super.hurt(Math.max(0,(this.hp-this.maxHp*.1+1)/m),dir,Object.assign({},o,{noStagger:1}));this.lastStand();return r}}
   return super.hurt(dmg,dir,o)}
  lastStand(){this.last=1;this.spd=.6;this.stunT=0;this.noGrav=false;this.dv=0;this.go('laststand');G.slowT=Math.max(G.slowT,.6);G.addShake(12);if(SET.flash)G.white=Math.max(G.white,.7);SFX.roar();SFX.bell();
-  G.ftxt.push({x:this.cx,y:this.y-12,text:'Not yet!',t:0,c:'#fff0c0'});G.haz.push({kind:'ring',col:'g',x:this.cx,y:this.cy,r:6,spd:200,max:360,dmg:20,t:0});this.dbT=4}
+  G.ftxt.push({x:this.cx,y:this.y-12,text:'Not yet!',t:0,c:'#fff0c0'});Music.intensity=4;G.haz.push({kind:'ring',col:'g',x:this.cx,y:this.cy,r:6,spd:200,max:360,dmg:20,t:0});this.dbT=4}
  ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room),fy=floorY();
   if(this.last&&Math.random()<.5)Parts.add(this.cx+rand(-12,12),this.by-rand(0,this.h),{c:pick(['#fff0c0','#ffd080']),vy:-rand(20,60),life:.5,s:1.5});
   switch(this.state){
@@ -1021,7 +1021,7 @@ class Aldren extends Boss{
  end(){this.go('walk');this.noGrav=false;this.cool=this.last?rand(0,.14):this.phase>2?rand(.04,.24):this.phase>1?rand(.1,.34):rand(.3,.6)}
  onPhase2(){SFX.bell();G.addShake(8);if(SET.flash)G.white=Math.max(G.white,.6);this.dbT=0;G.ftxt.push({x:this.cx,y:this.y-12,text:'Then I won\'t hold back. I never could, with you.',t:0,c:'#fff0c0'});
   Parts.burst(this.cx,this.cy-10,40,{c:['#fff0c0','#ffd080','#ffffff'],sp0:40,sp1:180,l0:.4,l1:1})}
- onPhase3(){SFX.bell();this.dbT=Math.min(this.dbT,3);G.ftxt.push({x:this.cx,y:this.y-12,text:'I buried you once. Don\'t make me do it twice.',t:0,c:'#fff0c0'})}
+ onPhase3(){SFX.bell();Music.intensity=3;this.dbT=Math.min(this.dbT,3);G.ftxt.push({x:this.cx,y:this.y-12,text:'I buried you once. Don\'t make me do it twice.',t:0,c:'#fff0c0'})}
  draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel,ph2=b.phase>1&&!kn&&b.active||s==='held';
   // the mark on the stones under a dive
   if(s==='dive'&&b.dv===2){const fy=floorY(),q=(b.t-b.d0)/(.8*k);ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,230,160,${.25+q*.5})`;ctx.beginPath();ctx.ellipse(b.mx,fy-1,22-q*10,3,0,0,7);ctx.fill();

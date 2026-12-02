@@ -19,12 +19,14 @@ const lvCost = L => Math.round(60 + 30 * L + 1.6 * L * L), WLV = .06, FORGE_ASH 
 const ROUTE = ['crypt', 'catacombs', 'village', 'well', 'chapel', 'fields1', 'fields2', 'brann', 'undercroft', 'tower', 'belfry', 'camp', 'bridge', 'tollgate',
   'millroad', 'mill', 'sallow', 'kennels', 'pit', 'roadsend',
   'strand', 'saltgate', 'docks', 'fleet', 'flagship', 'cliffs', 'nave', 'loft', 'drowned', 'tide', 'grotto', 'harbour', 'lair', 'seagate', 'stair', 'lantern',
-  'frozenstair', 'highpass', 'abbeygate', 'cloister', 'cellars', 'icefall', 'penance', 'shaft', 'whitewood', 'hollow', 'reliquary', 'glacierheart', 'belltower', 'bellchamber'];
+  'frozenstair', 'highpass', 'abbeygate', 'cloister', 'cellars', 'icefall', 'penance', 'shaft', 'whitewood', 'hollow', 'reliquary', 'glacierheart', 'belltower', 'bellchamber',
+  'ropebridge', 'castlegate', 'bailey', 'oubliette', 'ramparts', 'hall', 'gallery', 'throne', 'wallstair', 'wall'];
 // what Taking each boss gives beyond Ash and ore (REWARDS in 50_story.js)
 const TAKE = { brann: { bonusHp: 20 }, sallow: { bonusSt: 15, bonusDmg: .08 }, ossian: { flask: 1 }, gnasher: { bonusHp: 25 }, captain: { bonusHp: 20, bonusDmg: .08 },
   morrow: { bonusHp: 20 }, matron: { bonusSt: 15, bonusDmg: .08 }, elda: { bonusHp: 25, flask: 1 }, twins: { bonusDmg: .1, tp: 1 }, gullet: { bonusHp: 20, flask: 1 },
-  kerrin: { bonusHp: 25 }, stag: { bonusSt: 20, bonusDmg: .08 }, isolde: { bonusHp: 30, flask: 1, tp: 1 }, hroth: { bonusHp: 30, flask: 1 }, sentinel: { bonusDmg: .1, tp: 1 } };
-const STORY = ['brann', 'sallow', 'morrow', 'matron', 'elda', 'kerrin', 'stag', 'isolde'], TALENT_ORDER = ['o1', 'c1', 'h1', 'o2', 'h2', 'c2', 'o3', 'h3', 'c3', 'o4', 'h4', 'c4', 'o5', 'h5', 'c5'];
+  kerrin: { bonusHp: 25 }, stag: { bonusSt: 20, bonusDmg: .08 }, isolde: { bonusHp: 30, flask: 1, tp: 1 }, hroth: { bonusHp: 30, flask: 1 }, sentinel: { bonusDmg: .1, tp: 1 },
+  corvin: { bonusHp: 30, bonusDmg: .08, flask: 1 }, shadow: { bonusHp: 40, bonusDmg: .1, flask: 1, tp: 1 } };
+const STORY = ['brann', 'sallow', 'morrow', 'matron', 'elda', 'kerrin', 'stag', 'isolde', 'corvin', 'shadow'], TALENT_ORDER = ['o1', 'c1', 'h1', 'o2', 'h2', 'c2', 'o3', 'h3', 'c3', 'o4', 'h4', 'c4', 'o5', 'h5', 'c5'];
 const st = { ash: 0, level: 1, vit: 0, end: 0, might: 0, ore: 0, wl: 0, tp: 0, maxFlasks: 3, bonusHp: 0, bonusSt: 0, bonusDmg: 0, bought: {}, talents: {}, bosses: {} };
 const addF = () => { if (st.maxFlasks < 10) st.maxFlasks++; else st.flaskPow = (st.flaskPow || 0) + 1 };   // FLASK_CAP in 60_game.js
 const stage = () => STORY.filter(b => st.bosses[b]).length;

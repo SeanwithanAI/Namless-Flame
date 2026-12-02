@@ -40,7 +40,7 @@ const AREAS={
   pal:{ol:'#060404',deep:'#0e0a0a',dark:'#211a1c',base:'#383032',light:'#504648',hi:'#6a5e60',top:'#5e5a4a',top2:'#403c32',moss:'#4a4a3a',plank:'#4a3226'}},
  keep:{sky:['#0a0608','#2a1418'],fog:'#3a1e22',sil:'#080406',dark:.4,parts:'dust',music:'keep',ray:'rgba(255,190,120,.06)',
   pal:{ol:'#060405',deep:'#0e0a0c',dark:'#22181c',base:'#3a2a2e',light:'#544044',hi:'#6e585c',top:'#8a6a4a',top2:'#5e4a36',moss:'#5a4a3a',plank:'#4a3024'}},
- wall:{sky:['#08060a','#3a1418'],fog:'#4a2024',sil:'#060406',dark:.2,parts:'rain',music:'finale',ray:'rgba(255,150,100,.05)',
+ wall:{sky:['#08060a','#3a1418'],fog:'#4a2024',sil:'#060406',dark:.2,parts:'rain',music:'castle',ray:'rgba(255,150,100,.05)',
   pal:{ol:'#050404',deep:'#0c0a0a',dark:'#1e1a1c',base:'#342e30',light:'#4c4446',hi:'#665c5e',top:'#5a564a',top2:'#3e3a32',moss:'#46463a',plank:'#4a3226'}},
  light:{sky:['#05070e','#1e2a40'],fog:'#2a3650',sil:'#06080e',dark:.34,parts:'mist',music:'lighthouse',ray:'rgba(255,220,150,.06)',water:'rgba(30,50,70,.6)',
   pal:{ol:'#05060a',deep:'#0a0c14',dark:'#1a1e2a',base:'#2c3242',light:'#424a5e',hi:'#5c6478',top:'#6a7262',top2:'#4a5244',moss:'#4a5e52',plank:'#4a3a2c'}}
@@ -786,6 +786,13 @@ function drawLore(o,t){const k=(LORE_META[o.id]||['','sign'])[1];sprite(o.x,o.y,
  case 'posts':for(let i=0;i<4;i++){R(-11+i*7,-12+(i%2)*2,2,12-(i%2)*2,'#1e1412');R(-11+i*7,-9,2,1,'#d8ccb0')}R(-12,-8,24,1,'#2a1c16');break;
  case 'smallbell':ctx.fillStyle='#b8902a';ctx.beginPath();ctx.moveTo(-3,-1);ctx.quadraticCurveTo(-3,-7,0,-7);ctx.quadraticCurveTo(3,-7,3,-1);ctx.fill();R(-4,-1.5,8,1.5,'#d8b04a');R(-1,-9,2,2,'#7a1420');break;
  case 'portrait':ctx.save();ctx.rotate(-.18);R(-8,-20,14,19,'#6a4a20');R(-6.5,-18.5,11,16,'#3a2a2a');circ(-2.5,-13,2,'#c8a888');R(-4,-11,3,6,'#5a4a3a');R(1,-14,3,9,'#1a1418');R(1.2,-16,2.6,3,'#0a0808');ctx.restore();break;
+ // a painting on an easel in the gallery: the royal family, and one still under its cloth (until the reveal)
+ case 'easel':{const cov=o.id==='gallery_portrait'&&!G.save.flags.revealed,fam=o.id==='gallery_family',w=fam?22:14,h=fam?14:20,x=-w/2,y=-4-h;
+  R(-7,-4,1.6,4,'#3a2a1c');R(5.4,-4,1.6,4,'#3a2a1c');R(x-1.5,y-1.5,w+3,h+3,'#b8902a');R(x,y,w,h,'#2a2026');
+  if(cov){blob([x-2,y-2,x+w+2,y-2,x+w+2.6,y+h*.6,x+w-1,y+h+2,x+w*.5,y+h+.6,x+1,y+h+2.4,x-2.6,y+h*.5],'#c8c0b0');strand(x+w*.3,y-1,.1,h,1.2,'#a8a090',.1,4);strand(x+w*.7,y-1,-.05,h+1,1.2,'#a8a090',-.1,4)}
+  else if(fam){for(const [fx,sk,hair,sc] of [[x+5,'#d8c0a8','#b8b8b8',1],[x+11,'#d8c0a8','#1a1418',.7],[x+17,'#e0c8b0','#6a4a2a',1]]){circ(fx,y+5,2*sc,sk);R(fx-2*sc,y+7,4*sc,6,fx<x+8?'#5a1418':'#2a3a6a');R(fx-2*sc,y+3,4*sc,1.4,hair)}R(x+3,y+1.6,4,1,'#c8a03a')}
+  else{circ(0,y+7,3.4,'#d8c0a8');blob([-3.8,y+7,-4,y+3,0,y+1.6,4,y+3,3.8,y+7,2,y+4.4,-2,y+4.4],'#1a1418');R(-3.4,y+2,6.8,1.2,'#c8a03a');for(let i=0;i<3;i++)poly([-2.8+i*2.4,y+2,-2.2+i*2.4,y,-1.6+i*2.4,y+2],'#c8a03a');R(-4,y+11,8,8,'#5a1418')}
+  break}
  case 'toy':ctx.save();ctx.rotate(1.3);R(-2,-8,4,7,'#a8845a');circ(0,-9,2,'#a8845a');R(1.5,-6,3,3,'#d9b45a');ctx.restore();break;
  case 'collar':ctx.strokeStyle='#3a2a1c';ctx.lineWidth=2.2;ctx.beginPath();ctx.ellipse(0,-2.5,9,2.5,0,0,7);ctx.stroke();for(let i=0;i<6;i++)R(-8+i*3,-3.5,1,1,'#8a8a8a');R(-1.5,-1,3,2,'#c8a040');break;
  case 'bones':for(let i=0;i<4;i++){ctx.save();ctx.translate(-8+i*5,-2);ctx.rotate(hash2(i,3)*3);R(-3,-.5,6,1.2,'#d8d0b8');ctx.restore()}circ(4,-3,2.2,'#d8d0b8');R(3,-3.5,.8,.8,'#1a1410');R(4.8,-3.5,.8,.8,'#1a1410');

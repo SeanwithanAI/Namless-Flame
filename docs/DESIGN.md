@@ -254,7 +254,7 @@ monastery choir). Tobin stays at the lighthouse and sends a letter up with a Daw
 portrait in the reliquary with the face scraped out but the hair left: dark. The Pathfinders' new orders. The third
 memory: the night before Corran, a confession you cannot hear, and your own hands, dark-haired, on the altar rail.
 
-### 4. Castle Varek (~2 h)
+### 4. Castle Varek (~2 h) — BUILT (v0.8)
 **The final scene (owner's request, 2026-12-02): lowering the sword.** Built on the in-engine cutscene system
 (letterbox bars, scripted camera, posed characters; `G.cine` in `60_game.js`).
 1. In phase 2 of the Aldren fight, after his first *Dawnbreak* (a full-screen white flash), a prompt appears under
@@ -276,7 +276,7 @@ Boss intros already use this system: every boss gets bars, a camera pan, its sig
 - **FINAL:** Aldren, the Dawnblade
 
 **Owner's decisions (2026-12-02).** True ending needs Elda *and* Isolde spared *and* at least half of the other
-bosses you defeated. After an ending: credits (only "SeanwithanAI", and a thank-you to the players), then back
+bosses you defeated. After an ending: credits (only "SCreativeStudio", and a thank-you to the players), then back
 into the world at the castle shrine; New Game+ from the title screen for a finished save. The Crowned Shadow is
 the pact's last vessel. Aldren is the hardest fight in the game: three phases and a last stand at 10%.
 
