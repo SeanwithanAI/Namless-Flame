@@ -35,6 +35,13 @@ const AREAS={
   pal:{ol:'#060508',deep:'#0e0c12',dark:'#211e28',base:'#36323e',light:'#4e4858',hi:'#686274',top:'#c8ccd6',top2:'#8a8e9a',moss:'#7a8290',plank:'#4a3626'}},
  glacier:{sky:['#040a14','#16324a'],fog:'#24485e',sil:'#040a12',dark:.38,parts:'snow',music:'glacier',ray:'rgba(170,220,255,.07)',
   pal:{ol:'#03070c',deep:'#08121c',dark:'#14283a',base:'#21405a',light:'#335c7c',hi:'#4c7c9e',top:'#cfe6f6',top2:'#8ab4d0',moss:'#9ac8e0',plank:'#3a3428'}},
+ // Chapter IV: Castle Varek. A red moon, Corran burning below, rain on the walls
+ castle:{sky:['#0c0608','#4a1a1c'],fog:'#5a2a28',sil:'#0a0506',dark:.22,parts:'rain',music:'castle',ray:'rgba(255,120,90,.05)',
+  pal:{ol:'#060404',deep:'#0e0a0a',dark:'#211a1c',base:'#383032',light:'#504648',hi:'#6a5e60',top:'#5e5a4a',top2:'#403c32',moss:'#4a4a3a',plank:'#4a3226'}},
+ keep:{sky:['#0a0608','#2a1418'],fog:'#3a1e22',sil:'#080406',dark:.4,parts:'dust',music:'keep',ray:'rgba(255,190,120,.06)',
+  pal:{ol:'#060405',deep:'#0e0a0c',dark:'#22181c',base:'#3a2a2e',light:'#544044',hi:'#6e585c',top:'#8a6a4a',top2:'#5e4a36',moss:'#5a4a3a',plank:'#4a3024'}},
+ wall:{sky:['#08060a','#3a1418'],fog:'#4a2024',sil:'#060406',dark:.2,parts:'rain',music:'finale',ray:'rgba(255,150,100,.05)',
+  pal:{ol:'#050404',deep:'#0c0a0a',dark:'#1e1a1c',base:'#342e30',light:'#4c4446',hi:'#665c5e',top:'#5a564a',top2:'#3e3a32',moss:'#46463a',plank:'#4a3226'}},
  light:{sky:['#05070e','#1e2a40'],fog:'#2a3650',sil:'#06080e',dark:.34,parts:'mist',music:'lighthouse',ray:'rgba(255,220,150,.06)',water:'rgba(30,50,70,.6)',
   pal:{ol:'#05060a',deep:'#0a0c14',dark:'#1a1e2a',base:'#2c3242',light:'#424a5e',hi:'#5c6478',top:'#6a7262',top2:'#4a5244',moss:'#4a5e52',plank:'#4a3a2c'}}
 };
@@ -175,6 +182,23 @@ function buildBG(area){if(BG[area])return BG[area];const A=AREAS[area],W=1024,H=
    for(let i=0;i<8;i++){const x=hash2(i,97)*W,y=120+hash2(i,98)*120;g.fillStyle='rgba(20,40,60,.5)';g.beginPath();g.ellipse(x,y,6,12,hash2(i,99)-.5,0,7);g.fill();g.beginPath();g.arc(x,y-14,4,0,7);g.fill()}});
   layer(.26,.55,(g,c)=>{g.fillStyle=c;for(let x=0;x<W;x+=9){const h=hash2(x,100)<.4?30+hash2(x,101)*120:8+hash2(x,102)*20;g.beginPath();g.moveTo(x,0);g.lineTo(x+9,0);g.lineTo(x+4.5,h);g.fill()}g.fillStyle='rgba(200,240,255,.18)';for(let i=0;i<20;i++)g.fillRect(hash2(i,103)*W,0,1+hash2(i,104)*3,60+hash2(i,105)*100)});
   layer(.55,.25,(g,c)=>{g.fillStyle=c;for(let i=0;i<6;i++){const x=hash2(i,106)*W;g.beginPath();g.moveTo(x-30,H);g.lineTo(x-8,180+hash2(i,107)*60);g.lineTo(x+12,H);g.fill()}});
+ }else if(area==='castle'||area==='wall'){
+  // the red moon, the castle's towers, and far below the city of Corran still burning
+  const wl=area==='wall';
+  layer(.03,.86,(g,c)=>{g.fillStyle='#d8584a';g.beginPath();g.arc(760,90,34,0,7);g.fill();g.fillStyle='rgba(255,120,100,.15)';g.beginPath();g.arc(760,90,60,0,7);g.fill();
+   g.fillStyle=c;for(let i=0;i<4;i++){g.globalAlpha=.5;g.beginPath();g.ellipse(hash2(i,120)*W,50+hash2(i,121)*60,160,22,0,0,7);g.fill()}g.globalAlpha=1;
+   if(!wl)castleSil(g,180,300,2.4,mixC(c,S,.2),'#ffb070')});
+  layer(.12,.62,(g,c)=>{g.fillStyle=c;g.fillRect(0,262,W,H);for(let i=0;i<34;i++){const x=hash2(i,122)*W,h=8+hash2(i,123)*40;g.fillRect(x,262-h,10+hash2(i,124)*16,h)}
+   g.save();g.globalCompositeOperation='lighter';for(let i=0;i<26;i++){const x=hash2(i,125)*W,y=262-hash2(i,126)*30;const gr=g.createRadialGradient(x,y,0,x,y,26);gr.addColorStop(0,'rgba(255,130,50,.45)');gr.addColorStop(1,'rgba(255,80,30,0)');g.fillStyle=gr;g.fillRect(x-26,y-26,52,52)}
+   for(let i=0;i<8;i++){const x=hash2(i,127)*W;g.fillStyle='rgba(60,40,40,.35)';for(let k=0;k<20;k++){g.beginPath();g.arc(x+Math.sin(k*.6)*10+k*2,250-k*10,6+k,0,7);g.fill()}}g.restore()});
+  layer(.4,.35,(g,c)=>{g.fillStyle=c;for(let i=0;i<5;i++){const x=i*210+hash2(i,128)*40;g.fillRect(x,120,40,H);for(let k=0;k<4;k++)g.fillRect(x-4+k*12,110,8,12);g.fillStyle='rgba(255,170,90,.5)';g.fillRect(x+16,160,6,10);g.fillStyle=c}
+   if(wl){g.fillRect(0,300,W,40);for(let i=0;i<W;i+=40)if(hash2(i,129)<.6)g.fillRect(i,288,26,14)}});
+ }else if(area==='keep'){
+  // the keep: tall red banners with the horned crown, portraits, candles, a cold hearth
+  layer(.08,.8,(g,c)=>{g.fillStyle=c;g.fillRect(0,0,W,H);g.fillStyle=mixC(c,'#000',.35);for(let i=0;i<6;i++){const x=i*170+40;g.fillRect(x,60,90,240);g.fillStyle=mixC(c,'#ffb070',.08);g.fillRect(x+6,66,78,228);g.fillStyle=mixC(c,'#000',.35)}});
+  layer(.24,.5,(g,c)=>{for(let i=0;i<5;i++){const x=i*205+60;g.fillStyle='#5a1418';g.fillRect(x,40,44,170);g.beginPath();g.moveTo(x,210);g.lineTo(x+22,196);g.lineTo(x+44,210);g.fill();g.fillStyle='#c8a050';g.fillRect(x+18,90,8,22);
+    g.beginPath();g.moveTo(x+10,92);g.lineTo(x+14,78);g.lineTo(x+18,90);g.moveTo(x+26,90);g.lineTo(x+30,78);g.lineTo(x+34,92);g.fill();g.fillStyle=c;g.fillRect(x-10,30,64,10)}});
+  layer(.5,.25,(g,c)=>{g.fillStyle=c;for(let i=0;i<4;i++){const x=hash2(i,130)*W;g.fillRect(x,0,30,H)}g.fillStyle='rgba(255,190,110,.55)';for(let i=0;i<14;i++){const x=hash2(i,131)*W;g.fillRect(x,290+hash2(i,132)*20,2,6);g.fillRect(x,288+hash2(i,132)*20,2,2)}});
  }else if(area==='light'){
   // the lighthouse cliff at night: a storm sea far below, the beam sweeping the clouds
   layer(.03,.86,(g,c)=>{g.fillStyle='#c8cbe0';for(let s=0;s<40;s++)g.fillRect(hash2(s,80)*W,hash2(s,81)*140,1,1);g.fillStyle=c;g.globalAlpha=.6;for(let i=0;i<6;i++){g.beginPath();g.ellipse(hash2(i,82)*W,60+hash2(i,83)*90,140,26,0,0,7);g.fill()}g.globalAlpha=1;

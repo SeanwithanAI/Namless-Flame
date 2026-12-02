@@ -441,6 +441,7 @@ function ambient(dt){const r=G.room,A=AREAS[r.area],cx=G.cam.x,cy=G.cam.y;const 
  if(k==='embers'&&Math.random()<.25)Parts.add(cx+rand(0,VW+60),cy-4,{c:pick(['#7a1420','#b0262c']),vx:rand(-22,-6),vy:rand(12,24),life:rand(6,10),s:2});
  if(k==='embers')Parts.add(cx+rand(0,VW),cy+VH+4,{c:pick(['#ff8a2a','#ffb060','#ff5a1a']),vx:rand(-10,10),vy:rand(-40,-15),life:rand(3,6),s:1});
  else if(k==='ash'){Parts.add(cx+rand(0,VW+60),cy-4,{c:pick(['#8a7a70','#5a4c46','#ff7a2a']),vx:rand(-20,-6),vy:rand(8,22),life:rand(6,10),s:1});if(Math.random()<.35)Parts.add(cx+rand(0,VW+60),cy-4,{c:pick(['#7a1420','#b0262c','#4a0c12']),vx:rand(-26,-8),vy:rand(12,26),life:rand(6,10),s:2})}
+ else if(k==='rain'){for(let i=0;i<3;i++)Parts.add(cx+rand(0,VW+60),cy-4,{c:'rgba(170,180,200,.55)',vx:-60,vy:rand(360,440),life:.8,s:1})}
  else if(k==='snow'){Parts.add(cx+rand(0,VW+80),cy-4,{c:pick(['#ffffff','#e8f0f8','#cfd8e6']),vx:rand(-34,-10),vy:rand(14,30),life:rand(6,10),s:pick([1,1,2])})}
  else if(k==='dust')Parts.add(cx+rand(0,VW),cy+rand(0,VH),{c:'rgba(200,190,220,.5)',vx:rand(-4,4),vy:rand(-4,4),life:rand(2,4),s:1});
  else if(k==='drip'){if(Math.random()<.4)Parts.add(cx+rand(0,VW),cy,{c:'#6ab0a8',vy:120,g:200,life:1.2,s:1})}

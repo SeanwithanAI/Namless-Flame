@@ -275,6 +275,33 @@ Boss intros already use this system: every boss gets bars, a camera pan, its sig
 - The Crowned Shadow (false victory)
 - **FINAL:** Aldren, the Dawnblade
 
+**Owner's decisions (2026-12-02).** True ending needs Elda *and* Isolde spared *and* at least half of the other
+bosses you defeated. After an ending: credits (only "SeanwithanAI", and a thank-you to the players), then back
+into the world at the castle shrine; New Game+ from the title screen for a finished save. The Crowned Shadow is
+the pact's last vessel. Aldren is the hardest fight in the game: three phases and a last stand at 10%.
+
+**The road.** From Isolde's bell-chamber a rope bridge crosses to the castle on its cliff above the sea, under the
+red moon of the title screen. Corran, the city below, is still burning. The Dawnguard are storming the castle;
+the old Loyalists inside **kneel** as you pass ("Highness"), and the Dawnguard fight you.
+Rooms: Rope Bridge → Castle Gate (shrine; Sister Agna's last visit) → Outer Bailey → Ramparts → the Steward's Hall
+(Corvin) → the Portrait Gallery (a portrait under a cloth) → the Throne Room (the Crowned Shadow) → the Broken Wall
+(Aldren), plus the Oubliette under the bailey (optional: a sigil, ore, lore).
+- **Seneschal Corvin** (crimson and black): the steward who has kept the throne room swept and the fire lit for
+  three years. Two sabres, thrown knives, a leaping cross-cut, and he calls the household guard. At the kneel his
+  old eyes clear: "Highness? No... forgive me. I am old."
+- **The Crowned Shadow** (black and ember): the last ember of the pact, grown into the Prince's shape, wearing his
+  crown. It fights with *your* moves (combo, heavy, rising slash, roll, air dash, Ember Rise) and its hair is dark.
+  No mercy choice: when it falls, the last flame comes home to you, whole. Then Aldren walks in, takes off his helm,
+  and says your name. **The fourth memory** plays: the wall, the rain, his blade. You are Varek.
+- **Aldren, the Dawnblade** (gold and white): on the broken wall in the rain, where it began. Phase 1 sword-work
+  (combo, dash-slash with a trail, crescent wave, parry stance). Phase 2 (66%) radiant wings: spectral blades that
+  hover in a line and strike one after another, homing orbs with a warning arrow, a dive from the air, and
+  *Dawnbreak* (a full-screen flash, then a burst). Phase 3 (33%) faster, a ring of blades around you.
+  Last stand (10%): "Not yet!", constant aura, everything faster and harder.
+  From phase 2 on, after each Dawnbreak, *hold {interact}: lower your sword*.
+- **Endings.** Lower your sword: with enough mercy → *Ash and Dawn*; without → *The Second Fall*. Beat him: Take
+  his flame → *The Tyrant Returns*; Spare him → *Ash and Dawn* with enough mercy, otherwise *The Second Fall*.
+
 **Heroic rematches:** harder versions with new moves, unlocked at shrines after each region. They give unique charms. (Not built yet.)
 
 ## Build status (v0.5, in progress)

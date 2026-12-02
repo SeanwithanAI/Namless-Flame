@@ -454,6 +454,30 @@ const SCORE={
   P('drone',.05,'D2:64 C2:64'),
   P('musicbox',.04,'D6:8 F6:8 E6:16 | D6:8 C6:8 D6:16',{every:2,off:1,verb:.95}),
   P('strings',0.018,'D3+A3+F4:32 C3+G3+E4:32')]},
+ // Castle Varek: a slow march on low brass and drums, the Nameless motif in the bass, rain in the strings
+ castle:{bpm:60,parts:[
+  P('strings',0.024,'D3+F3+A3:16 Bb2+D3+F3:16 C3+E3+G3:16 A2+C#3+E3:16',{a:.6}),
+  P('brass',.04,'D3:4 F3:4 E3:8 | D3:4 C3:4 D3:8',{every:2,off:1,verb:.6}),
+  P('drone',.04,'D2:64 A1:64'),
+  P('bass',0.07,'D2:8 D2:8 Bb1:16 C2:16 A1:16')]},
+ // The keep: a cold organ and a music box playing the coronation hymn too slowly
+ keep:{bpm:48,parts:[
+  P('organ',0.036,'D3+F3+A3:16 C3+E3+G3:16 Bb2+D3+F3:16 A2+C#3+E3:16',{verb:.85,lp:800}),
+  P('musicbox',.035,'A5:4 r:4 F5:4 r:4 E5:8 r:8 | D5:4 r:4 C#5:4 r:4 D5:16',{every:2,off:1,verb:.85}),
+  P('bell',0.03,'D4:4 r:60',{every:4,off:2,verb:.95})]},
+ // Aldren: the boss score's drive, but heroic: the Dawnguard horn call over the Nameless motif, in D major
+ finale:{bpm:158,parts:[
+  P('drum',.12,repSeq('X:4 r:2 X:2 X:4 X:4',8)),
+  P('strings',0.03,'D3+F#3+A3:16 B2+D3+F#3:16 G2+B2+D3:16 A2+C#3+E3:16',{a:.1}),
+  P('brass',.05,'D4:4 F#4:4 E4:8 | D4:4 C#4:4 D4:8 | A4:4 B4:4 A4:4 F#4:4 | E4:16',{verb:.4}),
+  P('bass',0.09,'D2:4 D2:4 D2:4 D2:4 B1:4 B1:4 B1:4 B1:4 G1:4 G1:4 G1:4 G1:4 A1:4 A1:4 A1:4 A1:4'),
+  P('choir',.028,'D3+A3+F#4:16 B2+F#3+D4:16 G2+D3+B3:16 A2+E3+C#4:16',{layer:2,verb:.6}),
+  P('tom',.11,repSeq('r:8 X:2 X:2 X:1 X:1 X:1 X:1',4),{layer:2})]},
+ // Endings and credits: the Nameless motif, at last in a major key, on choir, cello and bell
+ ending:{bpm:52,parts:[
+  P('choir',0.032,'D3+F#3+A3:32 B2+D3+F#3:32 G2+B2+D3:32 A2+C#3+E3:32',{verb:.95}),
+  P('cello',0.06,'D4:8 F#4:8 E4:16 | D4:8 C#4:8 D4:16',{every:2,off:1,verb:.7}),
+  P('bell',0.05,'D5:8 F#5:8 E5:16 r:32',{every:2,off:0,verb:.95})]},
  // Boss: fast and driving. The Nameless motif on brass every bar; phase 2 (layer 2) adds choir, toms, a high brass line and double-time drums.
  boss:{bpm:152,parts:[
   P('taiko',.17,repSeq('X:4 X:2 X:2 X:4 X:4',3)+' X:2 X:2 X:2 X:2 X:1 X:1 X:1 X:1 X:2 X:2'),
@@ -495,6 +519,7 @@ const AMB={chapel:{f:220,q:.7,ty:'lowpass',v:.04,shots:['drip','crackle','scrape
  bridge:{f:900,q:.4,ty:'bandpass',v:.08,wind:1,shots:['creak','crow','howl']},crypt:{f:180,q:.7,ty:'lowpass',v:.05,shots:['drip','scrape','drip']},village:{f:700,q:.4,ty:'bandpass',v:.03,shots:['crackle','crackle','crow']},
  fields:{f:520,q:.6,ty:'bandpass',v:.06,wind:1,shots:['crow','howl','crackle']},tower:{f:3200,q:.3,ty:'highpass',v:.05,shots:['thunder','drip']},
  well:{f:240,q:.8,ty:'lowpass',v:.04,shots:['drip','drip','drip','howl']},mill:{f:400,q:.6,ty:'bandpass',v:.04,wind:1,shots:['creak','creak','crow']},road:{f:380,q:.5,ty:'lowpass',v:.07,wave:1,shots:['gull','gull']},
+ castle:{f:500,q:.4,ty:'bandpass',v:.08,wind:1,shots:['thunder','crow','crackle']},keep:{f:240,q:.7,ty:'lowpass',v:.04,shots:['crackle','scrape','bell']},wall:{f:600,q:.4,ty:'bandpass',v:.1,wind:1,shots:['thunder','thunder','crackle']},
  snow:{f:900,q:.4,ty:'bandpass',v:.09,wind:1,shots:['howl','creak']},abbey:{f:260,q:.7,ty:'lowpass',v:.04,shots:['bell','choirhum','scrape']},glacier:{f:300,q:.8,ty:'lowpass',v:.05,wind:1,shots:['drip','creak','howl']},
  coast:{f:420,q:.5,ty:'lowpass',v:.08,wave:1,shots:['gull','creak','gull','bell']},deep:{f:200,q:.8,ty:'lowpass',v:.05,shots:['drip','drip','choirhum']},
  tide:{f:160,q:.9,ty:'lowpass',v:.06,wave:1,shots:['drip','drip','howl']},light:{f:700,q:.4,ty:'bandpass',v:.09,wind:1,wave:1,shots:['thunder','gull','creak']}};
@@ -513,7 +538,7 @@ const Amb={cur:null,src:null,g:null,f:null,t:0,
   else if(k==='scrape'){S.noise(1.2,{ft:'bandpass',f:300,fs:180,q:3,v:.04,a:.3,verb:.6})}
   else if(k==='creak'){S.tone(rand(90,140),.9,{type:'sawtooth',v:.02,slide:rand(-40,40),a:.2,verb:.4})}
   else if(k==='gull'){S.tone(rand(1200,1500),.25,{type:'sine',v:.03,slide:-500,verb:.7});S.tone(rand(1100,1400),.3,{type:'sine',v:.025,slide:-400,at:.3,verb:.7})}
-  else if(k==='thunder'){S.noise(2.6,{f:300,fs:60,v:.2,a:.05,verb:.6});if(G&&G.room&&(G.room.area==='tower'||G.room.area==='light')){G.lightning=1}}
+  else if(k==='thunder'){S.noise(2.6,{f:300,fs:60,v:.2,a:.05,verb:.6});if(G&&G.room&&['tower','light','castle','wall'].includes(G.room.area)){G.lightning=1}}
   else if(k==='bell'){S.tone(rand(180,220),3,{type:'sine',v:.025,verb:.95,a:.01});S.tone(rand(460,540),2,{type:'sine',v:.012,verb:.95})}
   else if(k==='choirhum'){const f=pick([196,220,247]);S.tone(f,3.5,{type:'triangle',v:.012,a:1.2,verb:.95});S.tone(f*1.5,3.5,{type:'sine',v:.008,a:1.4,verb:.95})}}
 };
@@ -1693,6 +1718,13 @@ const AREAS={
   pal:{ol:'#060508',deep:'#0e0c12',dark:'#211e28',base:'#36323e',light:'#4e4858',hi:'#686274',top:'#c8ccd6',top2:'#8a8e9a',moss:'#7a8290',plank:'#4a3626'}},
  glacier:{sky:['#040a14','#16324a'],fog:'#24485e',sil:'#040a12',dark:.38,parts:'snow',music:'glacier',ray:'rgba(170,220,255,.07)',
   pal:{ol:'#03070c',deep:'#08121c',dark:'#14283a',base:'#21405a',light:'#335c7c',hi:'#4c7c9e',top:'#cfe6f6',top2:'#8ab4d0',moss:'#9ac8e0',plank:'#3a3428'}},
+ // Chapter IV: Castle Varek. A red moon, Corran burning below, rain on the walls
+ castle:{sky:['#0c0608','#4a1a1c'],fog:'#5a2a28',sil:'#0a0506',dark:.22,parts:'rain',music:'castle',ray:'rgba(255,120,90,.05)',
+  pal:{ol:'#060404',deep:'#0e0a0a',dark:'#211a1c',base:'#383032',light:'#504648',hi:'#6a5e60',top:'#5e5a4a',top2:'#403c32',moss:'#4a4a3a',plank:'#4a3226'}},
+ keep:{sky:['#0a0608','#2a1418'],fog:'#3a1e22',sil:'#080406',dark:.4,parts:'dust',music:'keep',ray:'rgba(255,190,120,.06)',
+  pal:{ol:'#060405',deep:'#0e0a0c',dark:'#22181c',base:'#3a2a2e',light:'#544044',hi:'#6e585c',top:'#8a6a4a',top2:'#5e4a36',moss:'#5a4a3a',plank:'#4a3024'}},
+ wall:{sky:['#08060a','#3a1418'],fog:'#4a2024',sil:'#060406',dark:.2,parts:'rain',music:'finale',ray:'rgba(255,150,100,.05)',
+  pal:{ol:'#050404',deep:'#0c0a0a',dark:'#1e1a1c',base:'#342e30',light:'#4c4446',hi:'#665c5e',top:'#5a564a',top2:'#3e3a32',moss:'#46463a',plank:'#4a3226'}},
  light:{sky:['#05070e','#1e2a40'],fog:'#2a3650',sil:'#06080e',dark:.34,parts:'mist',music:'lighthouse',ray:'rgba(255,220,150,.06)',water:'rgba(30,50,70,.6)',
   pal:{ol:'#05060a',deep:'#0a0c14',dark:'#1a1e2a',base:'#2c3242',light:'#424a5e',hi:'#5c6478',top:'#6a7262',top2:'#4a5244',moss:'#4a5e52',plank:'#4a3a2c'}}
 };
@@ -1833,6 +1865,23 @@ function buildBG(area){if(BG[area])return BG[area];const A=AREAS[area],W=1024,H=
    for(let i=0;i<8;i++){const x=hash2(i,97)*W,y=120+hash2(i,98)*120;g.fillStyle='rgba(20,40,60,.5)';g.beginPath();g.ellipse(x,y,6,12,hash2(i,99)-.5,0,7);g.fill();g.beginPath();g.arc(x,y-14,4,0,7);g.fill()}});
   layer(.26,.55,(g,c)=>{g.fillStyle=c;for(let x=0;x<W;x+=9){const h=hash2(x,100)<.4?30+hash2(x,101)*120:8+hash2(x,102)*20;g.beginPath();g.moveTo(x,0);g.lineTo(x+9,0);g.lineTo(x+4.5,h);g.fill()}g.fillStyle='rgba(200,240,255,.18)';for(let i=0;i<20;i++)g.fillRect(hash2(i,103)*W,0,1+hash2(i,104)*3,60+hash2(i,105)*100)});
   layer(.55,.25,(g,c)=>{g.fillStyle=c;for(let i=0;i<6;i++){const x=hash2(i,106)*W;g.beginPath();g.moveTo(x-30,H);g.lineTo(x-8,180+hash2(i,107)*60);g.lineTo(x+12,H);g.fill()}});
+ }else if(area==='castle'||area==='wall'){
+  // the red moon, the castle's towers, and far below the city of Corran still burning
+  const wl=area==='wall';
+  layer(.03,.86,(g,c)=>{g.fillStyle='#d8584a';g.beginPath();g.arc(760,90,34,0,7);g.fill();g.fillStyle='rgba(255,120,100,.15)';g.beginPath();g.arc(760,90,60,0,7);g.fill();
+   g.fillStyle=c;for(let i=0;i<4;i++){g.globalAlpha=.5;g.beginPath();g.ellipse(hash2(i,120)*W,50+hash2(i,121)*60,160,22,0,0,7);g.fill()}g.globalAlpha=1;
+   if(!wl)castleSil(g,180,300,2.4,mixC(c,S,.2),'#ffb070')});
+  layer(.12,.62,(g,c)=>{g.fillStyle=c;g.fillRect(0,262,W,H);for(let i=0;i<34;i++){const x=hash2(i,122)*W,h=8+hash2(i,123)*40;g.fillRect(x,262-h,10+hash2(i,124)*16,h)}
+   g.save();g.globalCompositeOperation='lighter';for(let i=0;i<26;i++){const x=hash2(i,125)*W,y=262-hash2(i,126)*30;const gr=g.createRadialGradient(x,y,0,x,y,26);gr.addColorStop(0,'rgba(255,130,50,.45)');gr.addColorStop(1,'rgba(255,80,30,0)');g.fillStyle=gr;g.fillRect(x-26,y-26,52,52)}
+   for(let i=0;i<8;i++){const x=hash2(i,127)*W;g.fillStyle='rgba(60,40,40,.35)';for(let k=0;k<20;k++){g.beginPath();g.arc(x+Math.sin(k*.6)*10+k*2,250-k*10,6+k,0,7);g.fill()}}g.restore()});
+  layer(.4,.35,(g,c)=>{g.fillStyle=c;for(let i=0;i<5;i++){const x=i*210+hash2(i,128)*40;g.fillRect(x,120,40,H);for(let k=0;k<4;k++)g.fillRect(x-4+k*12,110,8,12);g.fillStyle='rgba(255,170,90,.5)';g.fillRect(x+16,160,6,10);g.fillStyle=c}
+   if(wl){g.fillRect(0,300,W,40);for(let i=0;i<W;i+=40)if(hash2(i,129)<.6)g.fillRect(i,288,26,14)}});
+ }else if(area==='keep'){
+  // the keep: tall red banners with the horned crown, portraits, candles, a cold hearth
+  layer(.08,.8,(g,c)=>{g.fillStyle=c;g.fillRect(0,0,W,H);g.fillStyle=mixC(c,'#000',.35);for(let i=0;i<6;i++){const x=i*170+40;g.fillRect(x,60,90,240);g.fillStyle=mixC(c,'#ffb070',.08);g.fillRect(x+6,66,78,228);g.fillStyle=mixC(c,'#000',.35)}});
+  layer(.24,.5,(g,c)=>{for(let i=0;i<5;i++){const x=i*205+60;g.fillStyle='#5a1418';g.fillRect(x,40,44,170);g.beginPath();g.moveTo(x,210);g.lineTo(x+22,196);g.lineTo(x+44,210);g.fill();g.fillStyle='#c8a050';g.fillRect(x+18,90,8,22);
+    g.beginPath();g.moveTo(x+10,92);g.lineTo(x+14,78);g.lineTo(x+18,90);g.moveTo(x+26,90);g.lineTo(x+30,78);g.lineTo(x+34,92);g.fill();g.fillStyle=c;g.fillRect(x-10,30,64,10)}});
+  layer(.5,.25,(g,c)=>{g.fillStyle=c;for(let i=0;i<4;i++){const x=hash2(i,130)*W;g.fillRect(x,0,30,H)}g.fillStyle='rgba(255,190,110,.55)';for(let i=0;i<14;i++){const x=hash2(i,131)*W;g.fillRect(x,290+hash2(i,132)*20,2,6);g.fillRect(x,288+hash2(i,132)*20,2,2)}});
  }else if(area==='light'){
   // the lighthouse cliff at night: a storm sea far below, the beam sweeping the clouds
   layer(.03,.86,(g,c)=>{g.fillStyle='#c8cbe0';for(let s=0;s<40;s++)g.fillRect(hash2(s,80)*W,hash2(s,81)*140,1,1);g.fillStyle=c;g.globalAlpha=.6;for(let i=0;i<6;i++){g.beginPath();g.ellipse(hash2(i,82)*W,60+hash2(i,83)*90,140,26,0,0,7);g.fill()}g.globalAlpha=1;
@@ -4683,6 +4732,7 @@ function ambient(dt){const r=G.room,A=AREAS[r.area],cx=G.cam.x,cy=G.cam.y;const 
  if(k==='embers'&&Math.random()<.25)Parts.add(cx+rand(0,VW+60),cy-4,{c:pick(['#7a1420','#b0262c']),vx:rand(-22,-6),vy:rand(12,24),life:rand(6,10),s:2});
  if(k==='embers')Parts.add(cx+rand(0,VW),cy+VH+4,{c:pick(['#ff8a2a','#ffb060','#ff5a1a']),vx:rand(-10,10),vy:rand(-40,-15),life:rand(3,6),s:1});
  else if(k==='ash'){Parts.add(cx+rand(0,VW+60),cy-4,{c:pick(['#8a7a70','#5a4c46','#ff7a2a']),vx:rand(-20,-6),vy:rand(8,22),life:rand(6,10),s:1});if(Math.random()<.35)Parts.add(cx+rand(0,VW+60),cy-4,{c:pick(['#7a1420','#b0262c','#4a0c12']),vx:rand(-26,-8),vy:rand(12,26),life:rand(6,10),s:2})}
+ else if(k==='rain'){for(let i=0;i<3;i++)Parts.add(cx+rand(0,VW+60),cy-4,{c:'rgba(170,180,200,.55)',vx:-60,vy:rand(360,440),life:.8,s:1})}
  else if(k==='snow'){Parts.add(cx+rand(0,VW+80),cy-4,{c:pick(['#ffffff','#e8f0f8','#cfd8e6']),vx:rand(-34,-10),vy:rand(14,30),life:rand(6,10),s:pick([1,1,2])})}
  else if(k==='dust')Parts.add(cx+rand(0,VW),cy+rand(0,VH),{c:'rgba(200,190,220,.5)',vx:rand(-4,4),vy:rand(-4,4),life:rand(2,4),s:1});
  else if(k==='drip'){if(Math.random()<.4)Parts.add(cx+rand(0,VW),cy,{c:'#6ab0a8',vy:120,g:200,life:1.2,s:1})}
