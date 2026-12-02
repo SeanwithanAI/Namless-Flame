@@ -469,6 +469,7 @@ function initRooms(){
       else if('TFb+'.includes(c))r.decor.push({k:c,x:wx,y:wy});
     }r.t.push(row)}
     for(const [id,col] of (EXTRA_LORE[r.id]||[])){for(let y=r.h-2;y>=1;y--){if(r.t[y][col]==='.'&&r.t[y-1][col]==='.'&&'#-'.includes(r.t[y+1][col])){r.loreList.push({id,x:(r.ox+col)*TILE+8,y:(r.oy+y+1)*TILE});break}}}
+    const XI=typeof EXTRA_ITEMS!=='undefined'?EXTRA_ITEMS:{};for(const [id,col,row] of (XI[r.id]||[]))r.itemList.push({id,type:'sigil',x:(r.ox+col)*TILE+8,y:(r.oy+row+1)*TILE});
     ROOMS[r.id]=r;ROOM_LIST.push(r);
   }
 }

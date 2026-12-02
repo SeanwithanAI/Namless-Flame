@@ -64,7 +64,7 @@ After each boss: **Take** their flame (full power) or **Spare** them (half the A
 - **Commitment ("committed but fair"):** attack wind-ups commit you. Recovery can be cancelled into a roll, block or jump; a light hit into a roll or air dash; a roll's tail into another roll, a block or an attack. Presses are buffered for 0.2 s, and the buffer pauses during hit-stop. Slow-motion slows the world, never the player. The timings are named constants at the top of `30_entities.js`.
 - **Roll:** a real forward roll: dip, a tucked tumble over the shoulder (hair and scarf whip around), rise.
 - **Perfect dodge:** rolling through an attack briefly slows time.
-- **Talents:** 12, in three branches (Oath, Cinder, Hunt). Talent points come only from guardians: each boss grants one, whether its flame is taken or spared. Levelling up at a shrine raises stats only.
+- **Talents:** 12, in three branches (Oath, Cinder, Hunt). Talent points come from Ember Sigils hidden around the map (7 in Chapter I: Old Well, belltower, Blackwheat Rise, Sallow Road, chapel balcony, Undercroft, Edmar's Bridge; two need no abilities). Levelling up raises stats only. Talents can be reset for free at any shrine.
 - **Weapons:** sword, bow, greatsword (Ossian), spear (Gnasher).
 - **Death cost:** you drop your Ash Shards and one Ember Draught stays locked until you reclaim them.
 - **Traversal abilities, in order:** double jump → air dash → grapple → dive → wall climb/jump → ember shield.

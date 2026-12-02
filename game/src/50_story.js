@@ -53,6 +53,9 @@ const LORE_META={chapel_hymn:['The Open Hymnal','book'],chapel_hearth:['Altar of
 const EXTRA_LORE={crypt:[['crypt_offering',8],['crypt_epitaph',27]],catacombs:[['cata_hearth',5],['cata_ledger',43]],village:[['vil_board',14],['vil_chair',25],['vil_memorial',58]],
  tower:[['tower_portrait',16]],belfry:[['belfry_bell',6]],well:[['well_toy',12]],kennels:[['kennel_collar',46]],pit:[['pit_bones',8]],fields1:[['fields_scarecrow',33],['fields_cart',52]],
  fields2:[['fields_pen',8],['loyalist_oath',22]],brann:[['brann_bell',6]],millroad:[['road_vanguard',7],['warden_mask',27],['road_sign',46]],mill:[['mill_loft',6],['mill_contract',28]],sallow:[['sallow_lullaby',6]],roadsend:[['road_boat',10]]};
+// Ember Sigils: each grants one talent point. [id, column, stand row] in that room.
+const EXTRA_ITEMS={well:[['sigil_well',14,2]],tower:[['sigil_tower',4,12]],fields2:[['sigil_rise',14,25]],millroad:[['sigil_road',37,8]],
+ chapel:[['sigil_chapel',30,8]],undercroft:[['sigil_under',27,7]],bridge:[['sigil_bridge',10,19]]};
 const NPCNAME={agna:'Sister Agna',captain:'Captain Garran',halvard:'Brother Halvard',maren:'Maren',tobin:'Tobin',dace:'Sergeant Dace',pell:'Pell the Peddler',wynn:'Corporal Wynn',brann:'Brann',ossian:'Ser Ossian',gnasher:''};
 // Each stage: [first conversation, repeat 1, repeat 2, ...]. Repeats cycle.
 const NPCTALK={
@@ -221,7 +224,7 @@ const TIPS={
  soul:'Hits fill your Soul. Spend it on your weapon skill: {skill}',
  drop:'Hold {down} and press {jump} to drop through planks.',
  peril:'A red ! means the attack cannot be blocked. Roll through it or get clear.',
- talent:'Defeating a guardian earned you a talent point. Spend it at a shrine, or under Talents in {map}.'
+ talent:'An Ember Sigil gave you a talent point. Spend it at a shrine, or under Talents in {map}. Shrines can also reset your talents.'
 };
 // On-screen tutorial prompts in the first areas: [tile column, text with {action} glyphs]
 const TUTORIAL={

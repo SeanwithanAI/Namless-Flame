@@ -1,6 +1,7 @@
 const fs=require('fs');const src=fs.readFileSync(__dirname+'/../game/src/10_world.js','utf8');
 const TILE=16;const G={save:{bosses:{}}};const EXTRA_LORE={};
-eval(src+';globalThis.init=initRooms;globalThis.RL=ROOM_LIST;globalThis.raw=rawTile;globalThis.roomAt=roomAt;globalThis.ROOMS=ROOMS');
+const story=fs.readFileSync(__dirname+'/../game/src/50_story.js','utf8');const XI=story.match(/const EXTRA_ITEMS=(\{[\s\S]*?\});/);
+eval((XI?'const EXTRA_ITEMS='+XI[1]+';':'')+src+';globalThis.init=initRooms;globalThis.RL=ROOM_LIST;globalThis.raw=rawTile;globalThis.roomAt=roomAt;globalThis.ROOMS=ROOMS');
 init();
 function run(dj,dash,hOpen){
  const solid=(x,y)=>{const c=raw(x,y);return c==='#'||c==='H'&&!hOpen||c==='V'&&!dash};
