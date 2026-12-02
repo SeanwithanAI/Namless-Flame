@@ -412,7 +412,7 @@ function ambient(dt){const r=G.room,A=AREAS[r.area],cx=G.cam.x,cy=G.cam.y;const 
  else if(k==='mist')Parts.add(cx+VW+4,cy+rand(VH*.5,VH),{c:'rgba(200,215,220,.25)',vx:rand(-30,-15),life:rand(6,12),s:2})}
 function snapPrev(){const p=G.player;if(p){p._px=p.x;p._py=p.y}for(const e of G.enemies){e._px=e.x;e._py=e.y}if(G.boss){G.boss._px=G.boss.x;G.boss._py=G.boss.y}G.cam._x=G.cam.x;G.cam._y=G.cam.y}
 function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+=rdt;
- if(G.fade>0)G.fade=Math.max(0,G.fade-rdt*3);if(G.white>0)G.white=Math.max(0,G.white-rdt*1.2);
+ if(G.fade>0){G.fade=Math.max(0,G.fade-rdt*(G.fadeSpd||3));if(!G.fade)G.fadeSpd=0}if(G.white>0)G.white=Math.max(0,G.white-rdt*1.2);
  for(const f of G.ftxt)f.t+=rdt;G.ftxt=G.ftxt.filter(f=>f.t<1.2);for(const q of G.perils)q.t+=rdt;G.perils=G.perils.filter(q=>q.t<.7);for(const q of G.fx)q.t+=rdt;G.fx=G.fx.filter(q=>q.t<.22);
  if(G.state==='title'){Amb.set(null);return Title.update(rdt)}
  Amb.update(rdt);if(G.lightning>0)G.lightning=Math.max(0,G.lightning-rdt*2.5);

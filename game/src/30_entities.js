@@ -37,7 +37,7 @@ class Player{
  get cx(){return this.x+this.w/2} get by(){return this.y+this.h} get cy(){return this.y+this.h/2}
  shadow(){return this.state==='dash'||(this.state==='roll'&&G.save.hasDash)||this.inVeil}
  rollIF(){return this.state==='roll'&&this.t>0.02&&this.t<(T('h1')?ROLL_IF_H1:ROLL_IF)}
- isInv(){return this.inv>0||this.rollIF()||this.state==='dash'||(this.state==='swimdash'&&this.t<.18)||(this.state==='skill'&&this.skillInv)}
+ isInv(){return this.state==='spiked'||this.inv>0||this.rollIF()||this.state==='dash'||(this.state==='swimdash'&&this.t<.18)||(this.state==='skill'&&this.skillInv)}
  canAct(){return this.st>0}
  useSt(n){this.st-=n;this.stCd=ST_DELAY}
  update(dt){const I=Input,s=G.save;this.anim+=dt;this.t+=dt;
@@ -70,6 +70,8 @@ class Player{
   else if(st==='heal'){this.vx=approach(this.vx,0,1200*dt);if(!this.healed&&this.t>=0.4){this.healed=true;s.flasks--;this.hp=Math.min(this.maxHp(),Math.round(this.hp+this.maxHp()*(T('c3')?0.56:0.45)));SFX.heal();
     Parts.burst(this.cx,this.cy,22,{c:['#ffd080','#ff9a4a','#fff0c0'],sp0:10,sp1:50,l0:.4,l1:.9,g:-60,s:1.5})}
    if(this.t>=0.7)this.state='normal';else if(this.healed&&this.t>=0.5)this.cancelInto()}
+  // caught on spikes: hold still while the screen goes dark, then back to the last safe ground
+  else if(st==='spiked'){this.vx=0;this.vy=0;G.fade=Math.max(G.fade,Math.min(1,this.t/.8));if(this.t>=1.2){G.respawnSafe();G.fadeSpd=1.4}}
   else if(st==='hurt'){this.vx=approach(this.vx,0,320*dt);if(this.t>=this.hurtDur)this.state='normal';else if(this.hurtDur<0.5&&this.t>=HURT_ESC)this.cancelInto(true)}
   else if(st==='skill')this.skillUpd(dt);
   else if(st==='plunge'){this.vx=approach(this.vx,0,900*dt);this.vy=Math.max(this.vy,420);const P=WEAPONS[s.weapon].plunge;this.doHits({},{x:this.cx-9,y:this.by-10,w:18,h:16},P.d*this.dmgMul());
@@ -80,13 +82,13 @@ class Player{
     G.proj.push({x:this.cx+this.face*8,y:this.y+8,w:8,h:2,vx:this.face*360,vy:-12,g:110,dmg:13*this.dmgMul()*(T('h2')?1.3:1),life:1.2,friendly:true,kind:'arrow',hits:new Set()})}
    if(this.t>=0.28)this.state='normal';else if(this.fired&&this.t>=0.18)this.cancelInto()}
   // gravity: snappy arcs with a little hang at the apex
-  if(this.state!=='dash'&&this.state!=='grapple'&&this.state!=='swimdash'&&!this.noGrav&&!this.swim){let g=this.vy>0?G_DOWN:(this.jumping?G_UP:G_CUT);if(this.jumping&&Math.abs(this.vy)<45)g*=.5;this.vy=Math.min(this.vy+g*dt,MAXFALL)}
+  if(this.state!=='dash'&&this.state!=='grapple'&&this.state!=='swimdash'&&this.state!=='spiked'&&!this.noGrav&&!this.swim){let g=this.vy>0?G_DOWN:(this.jumping?G_UP:G_CUT);if(this.jumping&&Math.abs(this.vy)<45)g*=.5;this.vy=Math.min(this.vy+g*dt,MAXFALL)}
   if(this.jumping&&(!I.held.jump||this.vy>=0))this.jumping=false;
   const vyB=this.vy,wasG=this.onGround;
   moveEntity(this,dt);
   if(this.onGround&&!wasG){this.squash=Math.min(.22,vyB/1900);if(vyB>200){SFX.land();Parts.burst(this.cx,this.by,7,{c:'#8a7a6a',sp0:15,sp1:50,a0:Math.PI,a1:Math.PI*2,l0:.2,l1:.4})}}
   if(this.onGround&&Math.abs(this.vx)>10)this.runPh+=Math.abs(this.vx)*dt*.125;
-  if(overlapsTile(this,'^',3)&&!this.dead)this.spiked();
+  if(overlapsTile(this,'^',3)&&!this.dead&&this.state!=='spiked')this.spiked();
   if(this.onGround&&this.state==='normal')this.updateSafe();
   updateCape(this,dt)}
  // Underwater (with Dive): swim in any direction; attacks use the ground moves; Roll is a swimming burst.
@@ -219,7 +221,7 @@ class Player{
   if(this.hp<=0){this.hp=0;this.die()}return 'hit'}
  die(){this.dead=true;this.deadT=0;this.state='dead';SFX.die();G.addShake(8);Parts.burst(this.cx,this.cy,40,{c:['#ff8a2a','#ffd080','#3a0e18'],sp0:20,sp1:90,g:-40,l0:.6,l1:1.4,s:1.5,keep:1})}
  spiked(){this.hp-=Math.round(22*SET.dmgTaken/100);SFX.hurt();G.addShake(6);Parts.burst(this.cx,this.by,14,{c:['#b02028','#ff8a2a'],sp0:30,sp1:100,g:300});
-  if(this.hp<=0){this.hp=0;this.die();return}G.respawnSafe()}
+  if(this.hp<=0){this.hp=0;this.die();return}this.state='spiked';this.t=0;this.vx=0;this.vy=0;this.jumping=false}
  updateSafe(){const ty=Math.floor((this.by+1)/TILE);const a=tileAt(Math.floor(this.x/TILE),ty),b=tileAt(Math.floor((this.x+this.w-1)/TILE),ty);
   if(a!=='#'||b!=='#'||(G.room&&G.room.fight))return;for(let dx=-2;dx<=2;dx++)if(rawTile(Math.floor(this.cx/TILE)+dx,ty)==='^'||rawTile(Math.floor(this.cx/TILE)+dx,ty-1)==='^')return;
   this.safe={x:this.x,y:this.y,room:G.room.id}}

@@ -313,7 +313,7 @@ function slashFx(kind,k,big){ctx.save();ctx.globalCompositeOperation='lighter';c
   ctx.beginPath();ctx.arc(3,cy,r,a0b,a1,sw<0);ctx.arc(9,cy,r-th,a1,a0b,sw>0);ctx.closePath();const g=ctx.createRadialGradient(3,cy,r-th,3,cy,r);g.addColorStop(0,`rgba(255,150,70,${.15*al})`);g.addColorStop(.5,`rgba(255,236,215,${.75*al})`);g.addColorStop(1,`rgba(255,255,255,${al})`);ctx.fillStyle=g;ctx.fill();
   ctx.strokeStyle=`rgba(255,255,255,${al})`;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(3,cy,r-1,a0+sw*Math.max(0,e-.35),a1,sw<0);ctx.stroke()}
  ctx.restore()}
-function playerPose(p){const st=p.state,t=p.anim,P={k:1,bob:0,lean:.06,legF:[.12,.15],legB:[-.12,.15],armF:[.35,.55],armB:[-.15,.7],wa:1.2,headTilt:0,shieldFront:false};
+function playerPose(p){const st=p.state==='spiked'?'hurt':p.state,t=p.anim,P={k:1,bob:0,lean:.06,legF:[.12,.15],legB:[-.12,.15],armF:[.35,.55],armB:[-.15,.7],wa:1.2,headTilt:0,shieldFront:false};
  const run=p.onGround&&Math.abs(p.vx)>14&&(st==='normal'||st==='block');
  if(run){const ph=p.runPh,k=Math.min(1,Math.abs(p.vx)/RUN);P.legF=[Math.sin(ph)*.8*k,(Math.max(0,-Math.cos(ph))*1.3+.15)*k];P.legB=[Math.sin(ph+Math.PI)*.8*k,(Math.max(0,-Math.cos(ph+Math.PI))*1.3+.15)*k];
   P.bob=-Math.abs(Math.sin(ph))*1.4*k+.6;P.lean=.24*k;P.armB=[-Math.sin(ph)*.7*k,.8];P.armF=[Math.sin(ph)*.5*k+.4,.9];P.wa=.4;P.headTilt=-.1}
