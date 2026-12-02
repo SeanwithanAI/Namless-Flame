@@ -20,7 +20,16 @@ const AREAS={
  bridge:{sky:['#0e141e','#5a6a7e'],fog:'#6a7684',sil:'#0c1016',dark:.15,parts:'mist',music:'bridge',ray:'rgba(200,220,255,.06)',
   pal:{ol:'#06080a',deep:'#0c1014',dark:'#1c232c',base:'#2e3844',light:'#46525e',hi:'#626e7a',top:'#6a7a6a',top2:'#4a5a4c',moss:'#4e6a52',plank:'#4a3e30'}},
  road:{sky:['#1a2833','#a8b4b0'],fog:'#7f9294',sil:'#1a2228',dark:.04,parts:'mist',music:'road',ray:'rgba(255,240,220,.06)',
-  pal:{ol:'#070a0b',deep:'#0e1314',dark:'#202a2b',base:'#36433f',light:'#4f615a',hi:'#6a8076',top:'#6a8a5a',top2:'#4a6a44',moss:'#5a7a52',plank:'#4a3e30'}}
+  pal:{ol:'#070a0b',deep:'#0e1314',dark:'#202a2b',base:'#36433f',light:'#4f615a',hi:'#6a8076',top:'#6a8a5a',top2:'#4a6a44',moss:'#5a7a52',plank:'#4a3e30'}},
+ // Chapter II: the Drowned Coast
+ coast:{sky:['#1c2630','#9aa8a4'],fog:'#6f8486',sil:'#141c22',dark:.1,parts:'mist',music:'coast',ray:'rgba(230,240,230,.06)',water:'rgba(46,84,96,.55)',
+  pal:{ol:'#06090b',deep:'#0c1216',dark:'#1c262c',base:'#2e3c42',light:'#465a5e',hi:'#62787a',top:'#7a8a6a',top2:'#56644c',moss:'#4e6a5a',plank:'#4e3e30'}},
+ deep:{sky:['#040c12','#13404a'],fog:'#1a4a52',sil:'#05121a',dark:.42,parts:'drip',music:'cathedral',ray:'rgba(120,220,230,.07)',water:'rgba(20,70,84,.6)',
+  pal:{ol:'#03080b',deep:'#081218',dark:'#14262e',base:'#223c46',light:'#335660',hi:'#4a7480',top:'#5a8a86',top2:'#3a6464',moss:'#3e7a6e',plank:'#3a3428'}},
+ tide:{sky:['#03070a','#0c2230'],fog:'#12343e',sil:'#030a0e',dark:.55,parts:'drip',music:'tide',ray:'rgba(80,230,220,.05)',water:'rgba(16,56,70,.62)',
+  pal:{ol:'#02060a',deep:'#060e14',dark:'#101e26',base:'#1c303a',light:'#2a4652',hi:'#3c6070',top:'#3a7a72',top2:'#285a56',moss:'#2e8a7a',plank:'#3a3026'}},
+ light:{sky:['#05070e','#1e2a40'],fog:'#2a3650',sil:'#06080e',dark:.34,parts:'mist',music:'lighthouse',ray:'rgba(255,220,150,.06)',water:'rgba(30,50,70,.6)',
+  pal:{ol:'#05060a',deep:'#0a0c14',dark:'#1a1e2a',base:'#2c3242',light:'#424a5e',hi:'#5c6478',top:'#6a7262',top2:'#4a5244',moss:'#4a5e52',plank:'#4a3a2c'}}
 };
 function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function hexRGB(h){const n=parseInt(h.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255]}
@@ -115,6 +124,38 @@ function buildBG(area){if(BG[area])return BG[area];const A=AREAS[area],W=1024,H=
   layer(.05,.85,(g,c)=>{ridge(g,W,230,110,140,c,17);g.fillStyle=mixC(F,'#ffffff',.2);g.globalAlpha=.5;g.fillRect(0,300,W,40);g.globalAlpha=1;for(let i=0;i<3;i++){const x=hash2(i,18)*W;g.fillStyle=mixC(F,'#ffffff',.35);g.fillRect(x,120,3,190)}});
   layer(.2,.6,(g,c)=>{g.fillStyle=c;g.fillRect(0,150,W,12);for(let i=0;i<5;i++){const x=i*205;g.fillRect(x+80,150,26,H);g.beginPath();g.moveTo(x,162);g.quadraticCurveTo(x+40,230,x+80,162);g.lineTo(x+80,170);g.quadraticCurveTo(x+40,236,x,170);g.fill()}});
   layer(.45,.3,(g,c)=>{g.fillStyle=c;for(let i=0;i<4;i++){const x=hash2(i,21)*W;g.fillRect(x,0,8,H);g.fillRect(x-16,0,40,24)}g.strokeStyle=c;g.lineWidth=2;for(let i=0;i<6;i++){const x=hash2(i,22)*W;g.beginPath();g.moveTo(x,0);g.quadraticCurveTo(x+40,90,x+80,0);g.stroke()}});
+ }else if(area==='coast'){
+  // the drowned harbour at dawn: grey sea, the sunken cathedral's spires, masts of the scuttled fleet, the lighthouse on its cliff
+  layer(.04,.86,(g,c)=>{g.fillStyle=mixC(F,'#ffffff',.18);g.fillRect(0,236,W,H);g.fillStyle=c;g.beginPath();g.moveTo(820,236);g.lineTo(860,150);g.lineTo(940,120);g.lineTo(1000,236);g.fill();
+   g.fillRect(902,60,14,64);g.fillStyle='rgba(255,220,150,.75)';g.fillRect(904,66,10,8);g.fillStyle=c;g.beginPath();g.moveTo(898,60);g.lineTo(909,46);g.lineTo(920,60);g.fill();
+   for(let i=0;i<3;i++){const x=300+i*60,h=60+i*24;g.fillRect(x,236-h,10,h);g.beginPath();g.moveTo(x-3,236-h);g.lineTo(x+5,236-h-30);g.lineTo(x+13,236-h);g.fill()}});
+  layer(.16,.66,(g,c)=>{g.fillStyle=c;for(let i=0;i<7;i++){const x=hash2(i,40)*W,h=90+hash2(i,41)*70,tilt=(hash2(i,42)-.5)*.5;g.save();g.translate(x,262);g.rotate(tilt);g.fillRect(-2,-h,4,h);g.fillRect(-22,-h*.7,44,3);g.fillRect(-16,-h*.4,32,2);
+    g.strokeStyle=c;g.lineWidth=1;g.beginPath();g.moveTo(0,-h);g.lineTo(26,-h*.2);g.moveTo(0,-h);g.lineTo(-24,-h*.25);g.stroke();g.restore()}
+   g.fillStyle=mixC(F,'#ffffff',.3);for(let i=0;i<40;i++)g.fillRect(hash2(i,43)*W,262+hash2(i,44)*70,10+hash2(i,45)*40,1)});
+  layer(.38,.42,(g,c)=>{g.fillStyle=c;for(let i=0;i<5;i++){const x=i*210+30+hash2(i,46)*60,w=70+hash2(i,47)*40,h=50+hash2(i,48)*30,b=320;g.fillRect(x,b-h,w,h);g.beginPath();g.moveTo(x-6,b-h);g.lineTo(x+w/2,b-h-28);g.lineTo(x+w+6,b-h);g.fill();
+    g.fillStyle=mixC(c,'#000',.4);g.fillRect(x+10,b-h+14,8,10);g.fillRect(x+w-20,b-h+14,8,10);g.fillStyle=c}g.fillRect(0,318,W,22)});
+  layer(.66,.12,(g,c)=>{g.fillStyle=c;for(let i=0;i<8;i++){const x=hash2(i,49)*W;g.fillRect(x,250,7,H);g.fillRect(x-3,248,13,4)}g.strokeStyle=c;g.lineWidth=1.5;for(let i=0;i<5;i++){const x=hash2(i,50)*W;g.beginPath();g.moveTo(x,0);g.quadraticCurveTo(x+30,60,x+70,40);g.stroke()}});
+ }else if(area==='deep'){
+  // the sunken cathedral: a great rose window, columns standing in green water, chains and drowned banners
+  layer(.06,.82,(g,c)=>{g.fillStyle=c;g.fillRect(0,0,W,H);g.globalCompositeOperation='destination-out';g.beginPath();g.arc(512,120,90,0,7);g.fill();for(let i=0;i<2;i++){const x=i===0?170:770;g.beginPath();g.moveTo(x,310);g.lineTo(x,120);g.quadraticCurveTo(x+45,30,x+90,120);g.lineTo(x+90,310);g.fill()}
+   g.globalCompositeOperation='source-over';const gr=g.createRadialGradient(512,120,10,512,120,95);gr.addColorStop(0,'rgba(150,240,230,.5)');gr.addColorStop(1,'rgba(30,90,100,.2)');g.fillStyle=gr;g.beginPath();g.arc(512,120,90,0,7);g.fill();
+   g.strokeStyle=c;g.lineWidth=4;for(let k=0;k<12;k++){const a=k*Math.PI/6;g.beginPath();g.moveTo(512,120);g.lineTo(512+Math.cos(a)*90,120+Math.sin(a)*90);g.stroke()}g.beginPath();g.arc(512,120,40,0,7);g.stroke();
+   for(const x of[170,770]){const gg=g.createLinearGradient(0,40,0,310);gg.addColorStop(0,'rgba(120,220,220,.35)');gg.addColorStop(1,'rgba(20,60,70,.1)');g.fillStyle=gg;g.beginPath();g.moveTo(x,310);g.lineTo(x,120);g.quadraticCurveTo(x+45,30,x+90,120);g.lineTo(x+90,310);g.fill()}});
+  layer(.24,.52,(g,c)=>{g.fillStyle=c;for(let i=0;i<5;i++){const x=i*205+60;g.fillRect(x,0,36,H);g.fillRect(x-10,40,56,10);g.beginPath();g.moveTo(x,50);g.quadraticCurveTo(x+100,120,x+205,50);g.lineTo(x+205,40);g.quadraticCurveTo(x+100,100,x,40);g.fill()}});
+  layer(.5,.25,(g,c)=>{g.strokeStyle=c;g.fillStyle=c;for(let i=0;i<6;i++){const x=hash2(i,51)*W,l=50+hash2(i,52)*140;g.lineWidth=1.5;g.beginPath();g.moveTo(x,0);for(let y=0;y<l;y+=6)g.lineTo(x+Math.sin(y/9+i)*1.5,y);g.stroke();if(i%2){g.fillRect(x-7,l,14,22);g.beginPath();g.moveTo(x-7,l+22);g.lineTo(x,l+30);g.lineTo(x+7,l+22);g.fill()}}});
+  layer(.7,.1,(g,c)=>{g.fillStyle=c;for(let i=0;i<3;i++){const x=hash2(i,53)*W;g.fillRect(x,180,30,H);g.fillRect(x-6,176,42,8)}});
+ }else if(area==='tide'){
+  // sea caves: teeth of rock, kelp, and anemones that glow in the dark water
+  layer(.08,.82,(g,c)=>{g.fillStyle=c;g.fillRect(0,0,W,H);g.globalCompositeOperation='destination-out';for(let i=0;i<4;i++){g.beginPath();g.ellipse(hash2(i,60)*W,190,150,100,0,0,7);g.fill()}g.globalCompositeOperation='source-over'});
+  layer(.26,.56,(g,c)=>{g.fillStyle=c;for(let x=0;x<W;x+=7){const h=hash2(x,61)<.35?30+hash2(x,62)*100:5+hash2(x,63)*20;g.beginPath();g.moveTo(x,0);g.lineTo(x+7,0);g.lineTo(x+3.5,h);g.fill();const b=hash2(x,64)<.3?20+hash2(x,65)*70:4;g.beginPath();g.moveTo(x,H);g.lineTo(x+7,H);g.lineTo(x+3.5,H-b);g.fill()}});
+  layer(.5,.3,(g,c)=>{g.strokeStyle=c;for(let i=0;i<14;i++){const x=hash2(i,66)*W,l=60+hash2(i,67)*150;g.lineWidth=2+hash2(i,68)*2;g.beginPath();g.moveTo(x,H);for(let y=0;y<l;y+=8)g.lineTo(x+Math.sin(y/16+i)*6,H-y);g.stroke()}
+   g.save();g.globalCompositeOperation='lighter';for(let i=0;i<26;i++){const x=hash2(i,69)*W,y=H-10-hash2(i,70)*80;g.fillStyle='rgba(80,230,210,.35)';g.beginPath();g.arc(x,y,2+hash2(i,71)*3,0,7);g.fill();g.fillStyle='rgba(255,140,200,.25)';g.beginPath();g.arc(x+6,y+3,1.5,0,7);g.fill()}g.restore()});
+ }else if(area==='light'){
+  // the lighthouse cliff at night: a storm sea far below, the beam sweeping the clouds
+  layer(.03,.86,(g,c)=>{g.fillStyle='#c8cbe0';for(let s=0;s<40;s++)g.fillRect(hash2(s,80)*W,hash2(s,81)*140,1,1);g.fillStyle=c;g.globalAlpha=.6;for(let i=0;i<6;i++){g.beginPath();g.ellipse(hash2(i,82)*W,60+hash2(i,83)*90,140,26,0,0,7);g.fill()}g.globalAlpha=1;
+   g.fillStyle=mixC(F,'#000',.2);g.fillRect(0,270,W,H);g.fillStyle=mixC(F,'#ffffff',.15);for(let i=0;i<50;i++)g.fillRect(hash2(i,84)*W,272+hash2(i,85)*60,8+hash2(i,86)*30,1)});
+  layer(.2,.6,(g,c)=>{ridge(g,W,280,60,100,c,20)});
+  layer(.48,.3,(g,c)=>{g.fillStyle=c;for(let i=0;i<4;i++){const x=hash2(i,87)*W;g.fillRect(x,180,6,H);g.beginPath();g.moveTo(x-14,186);g.lineTo(x+3,170);g.lineTo(x+20,186);g.fill()}});
  }
  BG[area]={layers:L};return BG[area]}
 const SKY={};
@@ -278,6 +319,8 @@ function playerPose(p){const st=p.state,t=p.anim,P={k:1,bob:0,lean:.06,legF:[.12
   P.bob=-Math.abs(Math.sin(ph))*1.4*k+.6;P.lean=.24*k;P.armB=[-Math.sin(ph)*.7*k,.8];P.armF=[Math.sin(ph)*.5*k+.4,.9];P.wa=.4;P.headTilt=-.1}
  else if(!p.onGround){if(p.vy<-60){P.legF=[.9,1.5];P.legB=[-.1,.7];P.armB=[-1,.5];P.armF=[1.1,.8];P.wa=-.2}else{P.legF=[.45,.5];P.legB=[-.35,.4];P.armB=[-1.4,.4];P.armF=[1.3,.5];P.wa=.2}P.lean=.12}
  else{P.bob=Math.sin(t*2.4)*.5;P.armF=[.35+Math.sin(t*2.4)*.04,.6]}
+ if(p.swim&&(st==='normal'||st==='swimdash')){const k=Math.sin(t*(st==='swimdash'?16:7));P.lean=Math.abs(p.vx)>20||st==='swimdash'?.75:.25;P.legF=[.5+k*.35,.4];P.legB=[-.2-k*.35,.4];P.armF=[1.2+k*.3,.3];P.armB=[-1.1-k*.3,.3];P.bob=Math.sin(t*2)*1;P.wa=.5}
+ if(st==='grapple'){P.armF=[2.2,.1];P.armB=[-.6,.6];P.legF=[.6,.9];P.legB=[-.3,.6];P.lean=.2}
  if(st==='block'){P.shieldFront=true;P.armB=[1.45,.3];P.legF=[.35,.55];P.legB=[-.35,.4];P.bob+=1;P.lean=.12;P.armF=[.1,1.2];P.wa=1.5}
  if(st==='attack'){const d=p.atk,tt=p.t,w=d.w,a=d.a,arc=d.arc;const q=tt<w?0:tt<w+a?(tt-w)/a:1,e=1-(1-q)**3,pre=Math.min(1,tt/Math.max(.01,w));
   P.legF=[.55,.4];P.legB=[-.55,.25];P.bob=1;
@@ -350,6 +393,14 @@ function drawPlayerBody(p){const C=PC;const P=playerPose(p);const W=G.save.weapo
   {limb:C.pants,limbDk:C.pantsDk,shin:C.boot,shinDk:shade(C.boot,-.2),body:C.tunic,bodyDk:C.tunicDk,bodyHi:C.tunicHi,belt:C.belt,buckle:C.ember,boot:'#1e1612',
    fore:C.wrap,foreDk:C.wrapDk,hand:C.skin,armUp:C.tunic,armUpDk:C.tunicDk,scarf:C.cape,scarfDk:C.capeDk});
  ctx.restore()}
+// Iron grapple ring on a bracket; it glints when it is the one the grapple would take.
+function drawAnchor(a,t,hot){const x=a.x,y=a.y;ctx.fillStyle='#2a2622';ctx.fillRect(x-1,y-10,2,6);ctx.strokeStyle=hot?'#ffe0a0':'#8a8478';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,4.5,0,7);ctx.stroke();
+ ctx.strokeStyle='#3a342c';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.stroke();if(hot){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,200,120,${.25+Math.sin(t*6)*.1})`;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();ctx.restore()}}
+// Water: a translucent body with a moving surface line and drifting light.
+function drawWater(r,t,cx,cy){const A=AREAS[r.area],col=A.water||'rgba(40,90,110,.5)',x0=Math.max(r.ox,Math.floor(cx/TILE)),x1=Math.min(r.ox+r.w-1,Math.floor((cx+VW)/TILE)),y0=Math.max(r.oy,Math.floor(cy/TILE)),y1=Math.min(r.oy+r.h-1,Math.floor((cy+VH)/TILE));
+ ctx.fillStyle=col;for(let ty=y0;ty<=y1;ty++){const row=r.t[ty-r.oy];for(let tx=x0;tx<=x1;tx++){if(row[tx-r.ox]!=='~')continue;const surf=rawTile(tx,ty-1)!=='~'&&rawTile(tx,ty-1)!=='#';
+   if(surf){const w=Math.sin(t*2+tx*.9)*1.2;ctx.fillRect(tx*TILE,ty*TILE+3+w,TILE,TILE-3-w);ctx.fillStyle='rgba(210,235,240,.55)';ctx.fillRect(tx*TILE,ty*TILE+3+w,TILE,1);ctx.fillStyle=col}else ctx.fillRect(tx*TILE,ty*TILE,TILE,TILE)}}
+ ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(150,210,230,.06)';for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){if(r.t[ty-r.oy][tx-r.ox]!=='~')continue;const h=hash2(tx,ty);if(h<.7)continue;const k=(t*.3+h*7)%1;ctx.fillRect(tx*TILE+h*12,ty*TILE+16-k*16,1,2)}ctx.restore()}
 function drawPlayer(p){if(p.inv>0&&!p.dead&&p.state!=='roll'&&p.state!=='dash'&&p.state!=='hurt'&&Math.floor(p.inv*16)%2===0)return;
  if(p.state==='dash'){for(let i=1;i<4;i++){ctx.globalAlpha=.3/i;sprite(p.cx-p.face*i*9,p.by,60,56,()=>drawPlayerBody(p),{ol:'#2a0e3a'});}ctx.globalAlpha=1}
  if(!p.dead)sprite(p.cx,p.by,60,56,()=>{drawCapeWorld(p);drawHairWorld(p)},{ol:'#07050a'});
@@ -462,6 +513,47 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
   ctx.globalCompositeOperation='lighter';for(let i=0;i<5;i++){const a=Math.PI+Math.sin(T0*6+i*1.3)*.5+(i-2)*.25;strand(0,1,a,7+Math.sin(T0*9+i)*2+k2*4,4.4-i*.3,i%2?'#ff6a1a':'#ffa040',Math.sin(T0*5+i)*.5,4)}
   circ(0,0,r+3,`rgba(255,120,40,${.25+k2*.3})`);circ(0,0,r,fl&&Math.floor(T0*20)%2?'#fff4e0':'#ffb050');circ(0,-.4,r*.55,'#fff0c8');ctx.globalCompositeOperation='source-over';
   R(-1.6,-1.2,1,1.3,'#5a1a08');R(.8,-1.2,1,1.3,'#5a1a08');if(fl)R(-.8,1,1.6,.8,'#5a1a08');break}
+ // ---- Chapter II ----
+ // Drowned Deckhand: sea-grey skin, a rag bandana, barnacles, a notched cutlass; water drips from him
+ case 'deckhand':{const w=Math.abs(e.vx)>4,ph=t*6.5,cw=st==='chopW',chop=st==='chop',up=wind||cw,sw=st==='attack'||chop;
+  const P={k:1.1,bob:w?-Math.abs(Math.sin(ph))*.8:Math.sin(t*1.3)*.4,lean:cw?.4:chop?.7:up?.1:sw?.6:.3,
+   legF:cw?[.9,1]:w?[Math.sin(ph)*.5,.5+Math.max(0,-Math.cos(ph))*.6]:[.3,.35],legB:cw?[-.6,.5]:w?[Math.sin(ph+3.1)*.5,.5]:[-.3,.35],
+   armF:up?[e.step?2.6:3.1,.4]:sw?[e.step?.3:1.5,.1]:[.6+Math.sin(t*1.6)*.1,.5],armB:up?[-.9,.8]:[-.4,.6],headTilt:up?-.15:.25,
+   head:()=>{blob([-2.6,-1,-2.9,-5.4,0,-7.4,3.1,-6.4,3.9,-3.6,3.2,-2.2,2.6,-.6],'#7a8a84');blob([-2.6,-1,-2.9,-5.4,-1,-6.8,-.6,-1.6],'#4e5c58');
+    circ(2,-4,1.1,'#10181a');glow(2,-4,1.1+(up?1:0),.8,'120,230,210');R(.8,-1.4,2.6,.7,'#2a3432');
+    blob([-3.2,-5,-2.8,-8,.6,-8.6,3.8,-7.2,3.4,-5.6,0,-6.2],'#6a2a26');strand(-3,-6.4,-1.9+Math.sin(T0*3)*.2,4,1.4,'#5a221e',.3,4);
+    circ(-1.6,-2.4,.7,'#b8b49c');circ(-.6,-1.6,.5,'#a8a48c')},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);weaponShape('sword',up?-.4:sw?0:.9,13);ctx.restore()}};
+  const H=humanoid(P,{limb:'#6a7a74',limbDk:'#4a5652',body:'#3e4a52',bodyDk:'#2a3238',bodyHi:'#6a7a84',belt:'#2a2018',hand:'#7a8a84',fore:'#6a7a74',shin:'#3a3a34',boot:'#1e2224'});
+  for(let i=0;i<3;i++)strand(H.hip[0]-2+i*1.8,H.hip[1]-.4,-.1+i*.1+Math.sin(T0*2.6+i)*.1,5.4-(i%2),2.2,i%2?'#3a4648':'#2a3438',.12,4);
+  if(Math.random()<.08)Parts.add(e.cx+rand(-4,4),e.y+rand(4,18),{c:'#9ac8d8',vy:30,g:300,life:.4,s:1});break}
+ // Choir Acolyte: a drowned chorister in a waterlogged surplice; the mouth glows cold blue as it sings
+ case 'acolyte':{const sing=st==='sing',hw=st==='hymnW',hy=st==='hymn',k2=sing?Math.min(1,e.t/.7):hw?Math.min(1,e.t/.6):hy?1:0,bob=Math.sin(T0*2+e.x)*1;
+  ctx.translate(0,bob-1);
+  blob([-5.5,0,-4.6,-9,-3.4,-14,0,-16,3.4,-14,4.8,-9,5.8,0],'#b8c2c4');blob([-5.5,0,-4.6,-9,-3.4,-14,-1,-15,-1.6,-6,-2.6,0],'#8a9698');
+  for(let i=0;i<5;i++)strand(-5+i*2.5,-.5,Math.sin(T0*2.2+i)*.18,3+hash2(i,e.x|0)*2,2.2,i%2?'#a8b2b4':'#94a0a2',.2,3);
+  blob([-3.6,-13,-2.2,-16.4,2.6,-16.4,3.8,-13,0,-12],'#2a3640');
+  ctx.save();ctx.translate(.4,-16);npcFace('#a8b4b8','#7a868a',{closed:!(sing||hw||hy)});ctx.restore();
+  circ(2.6,-17.4,(sing||hw||hy)?.9+k2*.5:.5,'#0c1418');if(sing||hw||hy)glow(2.6,-17.4,1.2+k2*2.2,.6+k2*.4,'150,210,255');
+  for(let i=0;i<4;i++)strand(-2+i*1.2,-23,.3-i*.2+Math.sin(T0*1.8+i)*.08,4.5-i*.4,1.2,'#3a3028',-.2,4);
+  tseg(-3,-12,hw||hy?-2.4:-.3,6,2,1.6,'#b0babc');tseg(3,-12,hw||hy?2.4:(sing?1.3:.3),6,2,1.6,'#a8b2b4');
+  if((hw||hy)&&Math.random()<.5)Parts.add(e.cx+rand(-8,8),e.y+rand(-4,14),{c:pick(['#cfe6ff','#8ac8e8']),vy:-30,life:.5,s:1.5});break}
+ // Lamprey: a long eel with a round mouth of teeth; the tail ripples behind it
+ case 'lamprey':{const lw=st==='lungeW',ln=st==='lunge',open=lw||ln;ctx.translate(0,-4);
+  for(let i=9;i>=1;i--){const x=-i*2.8,y=Math.sin(T0*(ln?14:8)-i*.7)*Math.min(2.4,i*.35),r=Math.max(.9,3-i*.22);circ(x,y,r,'#3a4a44');circ(x,y-r*.35,r*.6,'#5a6a5a')}
+  poly([-26,0,-31,-3,-30,3],'#3a4a44');
+  blob([-4,-2.8,0,-3.4,5,-2.8,8,-1,8,1,5,2.8,0,3.4,-4,2.8],'#46564e');blob([-4,-2.8,0,-3.4,5,-2.8,6,-1,-1,-1],'#6a7a6a');
+  for(let i=0;i<4;i++)circ(-1+i*1.6,-.6,.4,'#1a2220');circ(4.4,-1.4,.8,'#0a0e0c');glow(4.4,-1.4,.9+(lw?1:0),.8,'200,255,150');
+  if(open){circ(8.2,0,2.6,'#2a0e10');for(let i=0;i<8;i++){const a=i*Math.PI/4;R(8.2+Math.cos(a)*1.8-.3,Math.sin(a)*1.8-.3,.6,.6,'#e8e0c8')}}else blob([7,-1,9.4,0,7,1],'#2a3430');break}
+ // Dawnguard Sentry: a living vanguard soldier, sun-gilt shield and spear; in doubt the spear dips
+ case 'sentry':{const ph=t*5,w=st==='chase'&&Math.abs(e.vx)>4,doubt=st==='doubt',bw=st==='bashW',bash=st==='bash',stg=st==='stagger';let spA=-.3,armF=[.6,1.1],lean=.12;
+  if(doubt){spA=1.2;armF=[.2,.4];lean=-.04}else if(wind){armF=[.3,1.6];spA=-.25;lean=-.05}else if(st==='attack'){armF=[1.6,0];spA=0;lean=.3}else if(bw){lean=-.1}else if(bash)lean=.5;
+  const P={k:1.08,bob:w?-Math.abs(Math.sin(ph))*.8:0,lean,legF:bw?[.8,1]:w?[Math.sin(ph)*.5,.4+Math.max(0,-Math.cos(ph))*.5]:[.35,.3],legB:bw?[-.6,.5]:w?[Math.sin(ph+3)*.5,.4]:[-.4,.3],armF,armB:stg||doubt?[.2,.3]:[1.3,.5],shieldFront:!stg&&!doubt,headTilt:doubt?.3:0,
+   head:()=>{npcFace('#c8a890','#9a7a68');R(2.2,-4.6,1.1,doubt?1.1:.5,'#1c1622');blob([-3.2,-5,-3,-8.4,.6,-9.4,4,-8,4.2,-5.4,.4,-6.2],'#c8c8d0');R(-3.2,-5.4,7.6,1,'#a8a8b4');circ(.4,-9.8,1,'#e8c060');strand(.4,-10,-1.4+Math.sin(T0*3)*.2,5,1.6,'#c83a2a',.3,4)},
+   backItem:h=>{ctx.save();ctx.translate(h[0]+2,h[1]-3);circ(0,0,6.6,'#2a2c34');circ(0,0,5.6,'#d8b040');for(let i=0;i<8;i++){const a=i*.785;R(Math.cos(a)*3.8-.4,Math.sin(a)*3.8-.4,.8,.8,'#fff0b0')}circ(0,0,2,'#fff0b0');ctx.restore()},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);weaponShape('spear',spA,20);ctx.restore()}};
+  const H=humanoid(P,{limb:'#7a8090',limbDk:'#5a6070',body:'#6a7284',bodyDk:'#4a5060',bodyHi:'#b0b8c8',tabard:'#2a4a8a',belt:'#4a3420',buckle:'#e0b040',hand:'#c8a890',fore:'#8a90a0',shin:'#7a8090',boot:'#2e2a28'});
+  for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.4:-.6),H.hip[1]+.4,(i?.05:-.25)-lean*.6+Math.sin(T0*3+i*2)*.1,6.4,2.8,i?'#2a4a8a':'#22407a',.1,4);break}
  case 'knight':{const k=1.22,ph=t*6,run=st==='chase'||st==='charge',stg=st==='stagger',q=Math.min(1,e.t/0.14),
    sweepW=st==='sweepW',sweep=st==='sweep',bashW=st==='bashW',bash=st==='bash',chg=st==='charge'||st==='chargeW';
   let spA=-.3,armF=[.6,1.1],armB=[1.3,.5],lean=.05;
@@ -493,7 +585,7 @@ function npcFace(skin,skinDk,o={}){R(-.9,-1.6,2.4,2.6,skinDk);
  ctx.lineTo(4.4+(o.nose||0),-3.3);ctx.lineTo(3.6,-2.9);ctx.quadraticCurveTo(3.5,-1.4,2,-.9);ctx.quadraticCurveTo(-.4,-.4,-2.6,-1.6);ctx.fill();
  ctx.fillStyle=skinDk;ctx.beginPath();ctx.moveTo(-1.2,-1.1);ctx.quadraticCurveTo(1.4,-.6,2.6,-1.3);ctx.lineTo(2.2,-.9);ctx.quadraticCurveTo(.2,-.3,-1.2,-1.1);ctx.fill();
  R(2,-4.5,1.1,o.closed?.35:1.1,'#1c1622');if(o.old){R(2.9,-3.8,.9,.35,skinDk);R(1.4,-3.2,1.2,.35,skinDk)}}
-function drawNPC(n,t){const face=G.player&&G.player.cx<n.x?-1:1,T0=G.time;
+function drawNPC(n,t){const face=G.player&&G.player.cx<n.x?-1:1,T0=G.time;const AL={tobin_c:'tobin',tobin_l:'tobin',agna_c:'agna'};if(AL[n.id])n=Object.assign({},n,{id:AL[n.id]});
  if(n.id==='wynn'){const dead=G.save.flags.wynn,br=dead?0:Math.sin(t*1.1)*.4;sprite(n.x,n.y,64,44,()=>{ctx.save();ctx.translate(n.x,n.y);
   // Corporal Wynn, propped against a rock with a wound in his side
   blob([-14,0,-15,-6,-11,-10,-6,-9,-4,-3,-5,0],'#3a3540');blob([-14,0,-15,-6,-13,-8.6,-11,-1],'#2a2630');

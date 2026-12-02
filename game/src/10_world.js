@@ -1,8 +1,9 @@
 // ================= WORLD =================
 // Legend: # solid  - one-way  ^ spikes  G arena gate (closed during fight)  H gate closed until boss dead
 // V shadow veil (dash through)  S shrine  P start  h husk d hound a archer c crow k knight
-// g fallen dawnguard  w toll-warden  e ember wisp
+// g fallen dawnguard  w toll-warden  e ember wisp  s drowned deckhand  q choir acolyte  l lamprey  u dawnguard sentry
 // n npc  L lore  I item  B boss  T torch  F campfire  b banner  + grave
+// ~ water (deep: needs Dive to go under)  O grapple anchor (needs the grapple)
 const ROOM_DEFS=[
 {id:'crypt',name:'The Nameless Tomb',area:'crypt',ox:0,oy:0,lore:['tomb'],map:[
 "########################################",
@@ -454,20 +455,22 @@ const ROOM_DEFS=[
 const ROOMS={}, ROOM_LIST=[];
 function initRooms(){
   for(const d of ROOM_DEFS){
-    const r=Object.assign({},d);r.h=d.map.length;r.w=d.map[0].length;r.t=[];r.spawns=[];r.npcList=[];r.loreList=[];r.itemList=[];r.decor=[];r.gates=[];r.shrine=null;r.start=null;r.bossPos=null;
+    const r=Object.assign({},d);r.h=d.map.length;r.w=d.map[0].length;r.t=[];r.spawns=[];r.npcList=[];r.loreList=[];r.itemList=[];r.decor=[];r.gates=[];r.anchors=[];r.shrine=null;r.start=null;r.bossPos=null;
     let ni=0,li=0,ii=0;
     for(let y=0;y<r.h;y++){let row='';for(let x=0;x<r.w;x++){const c=d.map[y][x]||'#';const wx=(r.ox+x)*TILE+8,wy=(r.oy+y+1)*TILE;
-      if('#-^GHV'.includes(c)){row+=c;if(c==='G'||c==='H')r.gates.push({x:r.ox+x,y:r.oy+y,c});continue}
+      if('#-^GHV~'.includes(c)){row+=c;if(c==='G'||c==='H')r.gates.push({x:r.ox+x,y:r.oy+y,c});continue}
       row+='.';
-      if('hdackgwe'.includes(c))r.spawns.push({type:{h:'husk',d:'hound',a:'archer',c:'crow',k:'knight',g:'dawnguard',w:'warden',e:'wisp'}[c],x:wx,y:wy});
+      if('hdackgwesqlu'.includes(c))r.spawns.push({type:{h:'husk',d:'hound',a:'archer',c:'crow',k:'knight',g:'dawnguard',w:'warden',e:'wisp',s:'deckhand',q:'acolyte',l:'lamprey',u:'sentry'}[c],x:wx,y:wy});
       else if(c==='P')r.start={x:wx,y:wy};
       else if(c==='S')r.shrine={x:wx,y:wy};
       else if(c==='n')r.npcList.push({id:(d.npcs||[])[ni++],x:wx,y:wy});
       else if(c==='L')r.loreList.push({id:(d.lore||[])[li++],x:wx,y:wy});
       else if(c==='I')r.itemList.push(Object.assign({x:wx,y:wy},(d.items||[])[ii++]));
       else if(c==='B')r.bossPos={x:wx,y:wy};
+      else if(c==='O')r.anchors.push({x:wx,y:wy-8});
       else if('TFb+'.includes(c))r.decor.push({k:c,x:wx,y:wy});
     }r.t.push(row)}
+    r.water=r.t.some(row=>row.includes('~'));
     for(const [id,col] of (EXTRA_LORE[r.id]||[])){for(let y=r.h-2;y>=1;y--){if(r.t[y][col]==='.'&&r.t[y-1][col]==='.'&&'#-'.includes(r.t[y+1][col])){r.loreList.push({id,x:(r.ox+col)*TILE+8,y:(r.oy+y+1)*TILE});break}}}
     const XI=typeof EXTRA_ITEMS!=='undefined'?EXTRA_ITEMS:{};for(const [id,col,row] of (XI[r.id]||[]))r.itemList.push({id,type:'sigil',x:(r.ox+col)*TILE+8,y:(r.oy+row+1)*TILE});
     ROOMS[r.id]=r;ROOM_LIST.push(r);
@@ -507,5 +510,8 @@ function overlapsTile(e,ch,pad=2){const x0=Math.floor((e.x+pad)/TILE),x1=Math.fl
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(rawTile(x,y)===ch)return true;return false}
 function groundAhead(e,dir){const px=e.x+e.w/2+dir*(e.w/2+3),py=e.y+e.h+3;return groundTile(tileAt(Math.floor(px/TILE),Math.floor(py/TILE)))}
 function wallAhead(e,dir){const px=e.x+e.w/2+dir*(e.w/2+3);return solidTile(tileAt(Math.floor(px/TILE),Math.floor((e.y+e.h-4)/TILE)),e)}
+function isWater(x,y){return rawTile(Math.floor(x/TILE),Math.floor(y/TILE))==='~'}
+// Is the straight line between two points free of solid tiles? (grapple, sight lines)
+function clearLine(x0,y0,x1,y1){const d=Math.hypot(x1-x0,y1-y0),n=Math.ceil(d/6);for(let i=1;i<n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;if(tileAt(Math.floor(x/TILE),Math.floor(y/TILE))==='#')return false}return true}
 function roomBounds(r){return{x:r.ox*TILE,y:r.oy*TILE,w:r.w*TILE,h:r.h*TILE}}
 function floorBelow(x,y){let ty=Math.floor(y/TILE);for(let i=0;i<40;i++){if(groundTile(tileAt(Math.floor(x/TILE),ty+i)))return (ty+i)*TILE}return y}

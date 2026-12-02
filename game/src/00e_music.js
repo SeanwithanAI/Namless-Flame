@@ -121,6 +121,30 @@ const SCORE={
   P('cello',0.077,'D4:4 F#4:4 E4:8 | D4:4 B3:4 D4:8 | G3:4 B3:4 A3:4 G3:4 | A3:16',{every:2,off:1,verb:.5}),
   P('strings',0.022,'D3+F#3+A3:16 B2+D3+F#3:16 G2+B2+D3:16 A2+C#3+E3:16'),
   P('bass',0.084,'D2:16 B1:16 G1:16 A1:16')]},
+ // Saltmere and the strand: a slow shanty in D dorian, flute over plucked strings and a rolling bass, like a tide
+ coast:{bpm:72,parts:[
+  P('pluck',.045,arpSeq([[50,57,62,65],[48,55,60,64],[46,53,58,62],[45,52,57,64]],[0,1,2,1,3,1],2),{verb:.5}),
+  P('flute',.05,'A4:6 G4:2 F4:4 E4:4 | D4:8 C4:4 D4:4 | F4:6 G4:2 A4:4 C5:4 | B4:8 A4:8',{every:2,off:1,verb:.55}),
+  P('strings',0.02,'D3+F3+A3:12 C3+E3+G3:12 Bb2+D3+F3:12 A2+C#3+E3:12'),
+  P('bass',0.08,'D2:6 A1:6 C2:6 G1:6 Bb1:6 F1:6 A1:6 E1:6')]},
+ // The sunken cathedral: organ underwater, a drowned choir, the Nameless motif on a bell far off
+ cathedral:{bpm:44,parts:[
+  P('organ',0.04,'E3+G3+B3:16 C3+E3+G3:16 A2+C3+E3:16 B2+D#3+F#3:16',{verb:.9,lp:900}),
+  P('choir',0.034,'B4:8 C5:8 B4:8 A4:8 G4:8 A4:8 F#4:16',{every:2,off:1,verb:.95}),
+  P('bell',0.045,'E5:4 G5:4 F#5:8 r:48',{every:2,off:0,verb:.95}),
+  P('drone',0.04,'E2:64 C2:64')]},
+ // The tide caves: a music box dripping in the dark over a sea drone
+ tide:{bpm:52,parts:[
+  P('drone',.05,'A1:64 F1:64'),
+  P('musicbox',.04,'E5:4 r:4 C5:4 r:4 A4:8 r:8 | D5:4 r:4 B4:4 r:4 G#4:16',{every:2,off:1,verb:.85}),
+  P('strings',0.018,'A2+C3+E3:16 F2+A2+C3:16 D2+F2+A2:16 E2+G#2+B2:16'),
+  P('bass',0.06,'A1:16 F1:16 D1:16 E1:16')]},
+ // The lighthouse: storm strings, and on the flute the Nameless motif turned major, like a nursery song
+ lighthouse:{bpm:60,parts:[
+  P('strings',0.028,'D3+F#3+A3:16 B2+D3+F#3:16 G2+B2+D3:16 A2+C#3+E3:16',{a:.8}),
+  P('flute',.055,'D5:4 F#5:4 E5:8 | D5:4 C#5:4 D5:8 | B4:4 D5:4 C#5:4 B4:4 | A4:16',{every:2,off:1,verb:.6}),
+  P('cello',0.06,'D3:8 A2:8 B2:8 F#2:8 G2:8 D3:8 A2:16'),
+  P('bass',0.07,'D2:16 B1:16 G1:16 A1:16')]},
  // Boss: fast and driving. The Nameless motif on brass every bar; phase 2 (layer 2) adds choir, toms, a high brass line and double-time drums.
  boss:{bpm:152,parts:[
   P('taiko',.17,repSeq('X:4 X:2 X:2 X:4 X:4',3)+' X:2 X:2 X:2 X:2 X:1 X:1 X:1 X:1 X:2 X:2'),
@@ -161,7 +185,9 @@ const Music={cur:null,step:0,next:0,gain:null,intensity:1,
 const AMB={chapel:{f:220,q:.7,ty:'lowpass',v:.04,shots:['drip','crackle','scrape']},camp:{f:600,q:.5,ty:'bandpass',v:.05,wind:1,shots:['crackle','crow','crackle']},
  bridge:{f:900,q:.4,ty:'bandpass',v:.08,wind:1,shots:['creak','crow','howl']},crypt:{f:180,q:.7,ty:'lowpass',v:.05,shots:['drip','scrape','drip']},village:{f:700,q:.4,ty:'bandpass',v:.03,shots:['crackle','crackle','crow']},
  fields:{f:520,q:.6,ty:'bandpass',v:.06,wind:1,shots:['crow','howl','crackle']},tower:{f:3200,q:.3,ty:'highpass',v:.05,shots:['thunder','drip']},
- well:{f:240,q:.8,ty:'lowpass',v:.04,shots:['drip','drip','drip','howl']},mill:{f:400,q:.6,ty:'bandpass',v:.04,wind:1,shots:['creak','creak','crow']},road:{f:380,q:.5,ty:'lowpass',v:.07,wave:1,shots:['gull','gull']}};
+ well:{f:240,q:.8,ty:'lowpass',v:.04,shots:['drip','drip','drip','howl']},mill:{f:400,q:.6,ty:'bandpass',v:.04,wind:1,shots:['creak','creak','crow']},road:{f:380,q:.5,ty:'lowpass',v:.07,wave:1,shots:['gull','gull']},
+ coast:{f:420,q:.5,ty:'lowpass',v:.08,wave:1,shots:['gull','creak','gull','bell']},deep:{f:200,q:.8,ty:'lowpass',v:.05,shots:['drip','drip','choirhum']},
+ tide:{f:160,q:.9,ty:'lowpass',v:.06,wave:1,shots:['drip','drip','howl']},light:{f:700,q:.4,ty:'bandpass',v:.09,wind:1,wave:1,shots:['thunder','gull','creak']}};
 const Amb={cur:null,src:null,g:null,f:null,t:0,
  set(a){if(this.cur===a||!Snd.ac)return;this.cur=a;const ac=Snd.ac,A=AMB[a];if(this.g){const g=this.g,s=this.src;g.gain.setTargetAtTime(0,ac.currentTime,.4);setTimeout(()=>{try{s.stop()}catch(e){}},2500)}
   if(!A)return;const s=ac.createBufferSource();s.buffer=Snd.nb;s.loop=true;const f=ac.createBiquadFilter();f.type=A.ty;f.frequency.value=A.f;f.Q.value=A.q;const g=ac.createGain();g.gain.value=0;g.gain.setTargetAtTime(A.v,ac.currentTime,.8);
@@ -177,5 +203,7 @@ const Amb={cur:null,src:null,g:null,f:null,t:0,
   else if(k==='scrape'){S.noise(1.2,{ft:'bandpass',f:300,fs:180,q:3,v:.04,a:.3,verb:.6})}
   else if(k==='creak'){S.tone(rand(90,140),.9,{type:'sawtooth',v:.02,slide:rand(-40,40),a:.2,verb:.4})}
   else if(k==='gull'){S.tone(rand(1200,1500),.25,{type:'sine',v:.03,slide:-500,verb:.7});S.tone(rand(1100,1400),.3,{type:'sine',v:.025,slide:-400,at:.3,verb:.7})}
-  else if(k==='thunder'){S.noise(2.6,{f:300,fs:60,v:.2,a:.05,verb:.6});if(G&&G.room&&G.room.area==='tower'){G.lightning=1}}}
+  else if(k==='thunder'){S.noise(2.6,{f:300,fs:60,v:.2,a:.05,verb:.6});if(G&&G.room&&(G.room.area==='tower'||G.room.area==='light')){G.lightning=1}}
+  else if(k==='bell'){S.tone(rand(180,220),3,{type:'sine',v:.025,verb:.95,a:.01});S.tone(rand(460,540),2,{type:'sine',v:.012,verb:.95})}
+  else if(k==='choirhum'){const f=pick([196,220,247]);S.tone(f,3.5,{type:'triangle',v:.012,a:1.2,verb:.95});S.tone(f*1.5,3.5,{type:'sine',v:.008,a:1.4,verb:.95})}}
 };

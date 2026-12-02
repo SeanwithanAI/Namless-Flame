@@ -156,12 +156,61 @@ Taken from what makes Death's Gambit bosses read well, applied to our own design
   - **New optional boss:** the Loyalist captain who holds Edmar's Bridge, with Take/Spare and a charm reward (name to be decided).
   - **Charms:** 3 slots, changed at shrines, 6–8 charms hidden in Chapter I. Heroic rematches will reward more later.
 
-### 2. The Drowned Coast (~3.5 h) — port of Saltmere and a sunken cathedral
+### 2. The Drowned Coast (~3.5 h) — port of Saltmere and a sunken cathedral — BUILDING (v0.6)
+Owner's decisions (2026-12-02): build Chapter II fully before III; *dive* means swimming underwater; Tobin,
+Sister Agna and spared bosses follow you with their own arcs; the twist stays at "noticeable" here.
+
 - Captain Morrow, the Drowned Admiral → grapple
-- The Choir Matron → dive
+- The Choir Matron → dive (swim)
 - Saint Elda of the Lighthouse (key mercy choice; Halvard sends a message to her)
 - ★ The Brine Twins
 - ★ Old Gullet
+
+**What happened here.** Saltmere was Edmar's port. When the Dawnguard fleet sailed for the castle, the Prince's
+admiral, **Morrow**, scuttled his own ships across the harbour mouth to stop them, and drowned with them. The
+sea came over the sea-wall that night and took the lower town and the **Cathedral of the First Fire**, the Hearth
+faith's oldest seat, with its choir still singing inside. The drowned cannot go home: the Prince's fire holds their
+sparks, so the harbour is full of the dead going about their old work.
+Three of the Prince's faithful each keep an ember of the pact here:
+- **Morrow** (sea-green, lantern-eyed): kept his oath to "let no ship reach the castle". Fights on the listing
+  deck of his flagship: anchor-chain swing and hook-pull, cutlass combo, a broadside of cannonballs (dodge the
+  marked spots), a tide surge across the deck (jump). Phase 2 the drowned crew boards. Reward: **grapple**.
+- **The Choir Matron** (pale blue-white): led the choir that sang at the coronation. She kept them singing as
+  the water rose, and she is still conducting. Hymn notes (slow homing orbs), *Requiem* pillars of cold light,
+  a summoned choir of acolytes, and a held high note that pushes you back. Reward: **dive**.
+- **Saint Elda** (lamp-gold): keeper of the lighthouse, Halvard's sister, and the Prince's childhood nurse. She took
+  his ember so "the boy can find his way home", and keeps the great lamp lit with it. Half-blind from the lamp,
+  she talks to the light rather than to you. The key mercy choice of the chapter. Reward: **Lantern-Ember**
+  (+1 Ember Draught) either way; she lives on as keeper if spared.
+- ★ **The Brine Twins** (tide caves): Ness and Odo, smugglers who ran the Prince's letters through the sea caves.
+  A two-boss fight: one hangs back with a harpoon, one closes in with hooks; when one falls the other rages.
+- ★ **Old Gullet** (harbour floor, underwater): the great eel the drowned feed with sparks. An underwater fight.
+
+**Regular foes.** Drowned Deckhand (cutlass combo, leaping chop), Choir Acolyte (sings slow notes, bursts into
+spray when it dies), Lamprey (water only: swims and lunges), and **Dawnguard Sentry**: living vanguard soldiers
+who *hesitate* when they first see you, lower their spears for a breath, then attack ("...Commander?").
+
+**Twist hints (noticeable).**
+- Dawnguard sentries hesitate. Their orders, signed "A.", say: *a knight with ash-white hair will come east.
+  He is not what he seems. Do not speak with him. Hold the road.* (The player reads "an impostor".)
+- The cathedral's relic, the Hearth-Lamp, burns your hand when you read it; it never burned a pilgrim.
+- Saint Elda calls the lamp "little one" and asks it whether he has eaten.
+- Sister Agna: your spark is "the loudest she has known since the night the old king brought his son down".
+- The second memory: the coronation bell counting seventeen, a crown far too heavy, and a nurse's hand.
+
+**People.**
+- **Tobin** ran away from Wenhollow to follow the hero and stowed away to Saltmere. He carries Halvard's letter
+  to his sister Elda. After the lighthouse he stays as Elda's apprentice if she is spared; if not, he keeps
+  the lamp himself and will not look at you.
+- **Sister Agna** makes a pilgrimage to the sunken cathedral. She notices that the sparks you take go to *you*,
+  not home, and asks you to give one back some day (the seed of *Ash and Dawn*).
+- **Spared bosses:** Garran keeps watch at Saltmere's gate; Ossian kneels in the cathedral; Gnasher has
+  found Tobin and guards him on the docks. Taken bosses are absent.
+
+**Rooms.** Drowned Strand → Saltmere Gate (shrine) → Saltmere Docks (shrine, hub) → the Scuttled Fleet →
+the Admiral's Deck (Morrow) → Gull Cliffs (grapple) → Cathedral Nave (shrine) → the Choir Loft (Matron) →
+the Drowned Nave (dive) → Tide Caves → the Smugglers' Grotto (★ Twins) → Harbour Floor (★ Gullet) → the Sea Gate →
+Lighthouse Stair (shrine) → the Lantern (Elda). Then the second memory and the end of Chapter II.
 
 ### 3. The Frost Peaks (~3.5 h) — Hallowmere monastery
 - Abbot Kerrin, the Frozen Penitent → wall climb

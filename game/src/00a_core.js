@@ -18,8 +18,8 @@ const DESKTOP=typeof window.desktop==='object'&&window.desktop;
 // ---------- Settings ----------
 const SET_KEY='namelessflame_settings_v1';
 const DEF_KEYS={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],jump:['Space','KeyZ'],attack:['KeyJ','Mouse0'],heavy:['KeyH','KeyC'],
- block:['KeyU','Mouse2'],dodge:['KeyK','ShiftLeft'],skill:['KeyL','KeyV'],bow:['KeyI','KeyB'],heal:['KeyF','KeyR'],swap:['KeyQ','Tab'],interact:['KeyE',''],map:['KeyM',''],pause:['Escape','KeyP']};
-const DEF_PAD={jump:0,dodge:1,attack:2,heavy:3,swap:11,heal:4,bow:5,block:6,skill:7,map:8,pause:9,interact:12};
+ block:['KeyU','Mouse2'],dodge:['KeyK','ShiftLeft'],skill:['KeyL','KeyV'],bow:['KeyI','KeyB'],heal:['KeyF','KeyR'],swap:['KeyQ','Tab'],grapple:['KeyG','KeyO'],interact:['KeyE',''],map:['KeyM',''],pause:['Escape','KeyP']};
+const DEF_PAD={jump:0,dodge:1,attack:2,heavy:3,swap:11,heal:4,bow:5,block:6,skill:7,map:8,pause:9,interact:12,grapple:10};
 function defSettings(){return{mode:'windowed',win:'1600x900',aspect:'auto',zoom:'close',dmgNums:true,scaling:'smooth',rscale:'auto',fps:'vsync',bright:0,light:'full',parts:'high',shake:'full',flash:true,showFps:false,
  vol:{master:8,music:6,sfx:8},bgMute:true,textSpeed:'normal',tips:true,dmgTaken:100,foeSpeed:100,parryWide:false,keepAsh:false,keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)}}
 let SET=defSettings();
@@ -49,8 +49,8 @@ function toggleFullscreen(){SET.mode=SET.mode==='fullscreen'?'windowed':'fullscr
 document.addEventListener('fullscreenchange',()=>{if(!DESKTOP){SET.mode=document.fullscreenElement?'fullscreen':'windowed'}setTimeout(resize,60)});
 
 // ---------- Input ----------
-const ACTIONS=['left','right','up','down','jump','attack','heavy','block','dodge','skill','bow','heal','swap','interact','map','pause'];
-const ACTION_NAMES={left:'Move left',right:'Move right',up:'Up / Interact',down:'Down / Drop',jump:'Jump',attack:'Light attack',heavy:'Heavy attack',block:'Block / Parry',dodge:'Roll / Air dash',skill:'Weapon skill',bow:'Bow',heal:'Heal',swap:'Swap weapon',interact:'Interact',map:'Map & journal',pause:'Pause'};
+const ACTIONS=['left','right','up','down','jump','attack','heavy','block','dodge','skill','bow','heal','swap','grapple','interact','map','pause'];
+const ACTION_NAMES={left:'Move left',right:'Move right',up:'Up / Interact',down:'Down / Drop',jump:'Jump',attack:'Light attack',heavy:'Heavy attack',block:'Block / Parry',dodge:'Roll / Air dash',skill:'Weapon skill',bow:'Bow',heal:'Heal',swap:'Swap weapon',grapple:'Grapple',interact:'Interact',map:'Map & journal',pause:'Pause'};
 const MENU_KEYS={up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],ok:['Enter','NumpadEnter','Space','KeyE','KeyJ'],back:['Escape','Backspace','KeyK']};
 const BUF_T=0.2; // how long a press is remembered (s)
 const Input={down:{},taps:{},pad:{},padRaw:[],padPrevRaw:[],touch:{},touchTap:{},held:{},prev:{},pressed:{},buf:{},usedPad:false,menu:{},mHeld:{},mT:{},

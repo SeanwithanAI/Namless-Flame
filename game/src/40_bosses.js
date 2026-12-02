@@ -4,7 +4,13 @@ const BOSSDEF={
  sallow:{name:'MOTHER SALLOW',title:'Witch of the Mill',w:22,h:50,hp:590,shards:620,fly:true},
  ossian:{name:'SER OSSIAN',title:'The Bell-Knight',w:20,h:44,hp:620,shards:520,dm:1.2},
  gnasher:{name:'GNASHER',title:'The Prince\'s Hound',w:54,h:33,hp:1040,shards:520,dm:1.2},
- captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:1140,shards:560,dm:1.2}
+ captain:{name:'CAPTAIN GARRAN',title:'The Bridge-Ward',w:20,h:46,hp:1140,shards:560,dm:1.2},
+ // Chapter II
+ morrow:{name:'CAPTAIN MORROW',title:'The Drowned Admiral',w:24,h:52,hp:1100,shards:900,dm:1.2},
+ matron:{name:'THE CHOIR MATRON',title:'Who Kept Them Singing',w:22,h:64,hp:900,shards:1000,fly:true,dm:1.2},
+ elda:{name:'SAINT ELDA',title:'Keeper of the Light',w:20,h:44,hp:1250,shards:1300,dm:1.25},
+ twins:{name:'NESS AND ODO',title:'The Brine Twins',w:14,h:36,hp:1150,shards:1000,dm:1.2},
+ gullet:{name:'OLD GULLET',title:'The Harbour\'s Mouth',w:60,h:24,hp:1250,shards:1100,fly:true,dm:1.2}
 };
 class Boss{
  constructor(id,x,y){const D=BOSSDEF[id];Object.assign(this,{id,D,x:x-D.w/2,y:y-D.h,w:D.w,h:D.h,vx:0,vy:0,face:-1,hp:D.hp,maxHp:D.hp,active:false,dead:false,deathT:0,
@@ -317,4 +323,255 @@ class Captain extends Boss{
   for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.8:-.4)*P.k,H.hip[1]+.4,(i?.05:-.25)-P.lean*.6+Math.sin(t*3+i*2)*.08-(walk?.25:0),14,5,i?'#7a1b24':'#5a141c',.1,4);
   ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:8})}
 }
-function makeBoss(id,x,y){return new({brann:Brann,sallow:Sallow,ossian:Ossian,gnasher:Gnasher,captain:Captain}[id])(id,x,y)}
+// ================= CHAPTER II BOSSES =================
+// ---------- Captain Morrow, the Drowned Admiral (sea-green) ----------
+// Scuttled his own fleet across Saltmere's harbour mouth so no Dawnguard ship could reach the castle, and went down with it.
+class Morrow extends Boss{
+ perilous(s){return s==='chain'||s==='broadside'||s==='surge'}
+ onHook(){if(this.state!=='hook')return;const p=G.player;p.vx=(this.cx>p.cx?1:-1)*320;p.vy=-80;p.hurtDur=.4;this.thrown=0;this.go('cutlass');this.ci=0;this.t=-.15;SFX.heavy()}
+ ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room),fy=floorY();
+  switch(this.state){
+  case 'idle':case 'walk':this.face2();this.vx=adx>70?this.face*(this.phase>1?70:56):0;this.cool-=dt;
+   if(this.cool<=0){const o=adx<90?['cutlass','cutlass','anchor','chain']:['hook','broadside','surge','anchor'];if(this.phase>1)o.push('surge','broadside');this.ci=0;this.go(pick(o));this.vx=0}break;
+  case 'cutlass':{const n=this.phase>1?3:2,wd=(this.ci?.26:.42)*k;this.vx=approach(this.vx,0,700*dt);
+   if(this.t<wd){if(this.t<dt*1.5)this.face2()}else if(this.t<wd+.14){if(!this.sw){this.sw=1;this.hitDone=false;SFX.swing();this.vx=this.face*150}this.strike(this.fhb(-4,-40,54,30),20)}
+   else if(this.t>wd+.24){this.sw=0;this.ci++;if(this.ci>=n){this.go('recover');this.rt=.55}else this.t=0}break}
+  case 'anchor':this.vx=0;if(this.t<.8*k){if(this.t<dt*1.5)SFX.rise()}else if(!this.slammed){this.slammed=1;SFX.boom();G.addShake(8);this.strike(this.fhb(6,-54,62,54),30);
+    for(const d of[-1,1])G.proj.push({x:this.cx+this.face*40-6+d*10,y:fy-14,w:12,h:14,vx:d*220,vy:0,g:0,dmg:16,life:.7,friendly:false,kind:'tide',ground:true});
+    Parts.burst(this.cx+this.face*40,fy,24,{c:['#cfe6ee','#7aa6b8','#ffffff'],sp0:40,sp1:160,a0:Math.PI,a1:Math.PI*2,g:400,l0:.3,l1:.7})}
+   else if(this.t>.8*k+.9){this.slammed=0;this.go('recover');this.rt=.5}break;
+  // the anchor whirls around him on its chain: get out of reach
+  case 'chain':{this.vx=approach(this.vx,this.face*24,200*dt);const sp=this.t>.7*k;if(sp){if(!this.sw){this.sw=1;SFX.chain()}if(Math.floor(this.t*3)!==this.cyc){this.cyc=Math.floor(this.t*3);this.hitDone=false;SFX.swing()}
+    this.strike({x:this.cx-72,y:this.by-46,w:144,h:40},22,{unblock:true})}if(this.t>.7*k+1.5){this.sw=0;this.go('recover');this.rt=.6}break}
+  case 'hook':this.vx=0;if(this.t>=.55*k&&!this.thrown){this.thrown=1;SFX.chain();this.hook={x:this.cx+this.face*16,y:this.by-34,w:12,h:12,vx:this.face*360,vy:0,g:0,dmg:16,life:3,friendly:false,kind:'hook',pierce:false,owner:this};G.proj.push(this.hook)}
+   if(this.thrown&&(this.hook.life<=0||!G.proj.includes(this.hook))){this.thrown=0;this.go('recover');this.rt=.4}break;
+  // he raises the cutlass and the drowned fleet fires: shot falls on the marked deck
+  case 'broadside':this.vx=0;if(this.t<dt*1.5){SFX.horn()}if(this.t>.8&&!this.fired){this.fired=1;for(let i=0;i<(this.phase>1?8:6);i++){const x=clamp(p.cx+rand(-150,150),b.x+40,b.x+b.w-52);G.haz.push({kind:'ball',x:x-7,y:fy-16,w:14,h:16,warn:.7+i*.15,act:.14,t:0,dmg:20})}}
+   if(this.t>2.4){this.fired=0;this.go('recover');this.rt=.2}break;
+  // a stamp, and the sea answers: a wave runs across the deck. Jump it.
+  case 'surge':this.vx=0;if(this.t>.6*k&&!this.surged){this.surged=1;SFX.boom();G.addShake(4);const ds=this.phase>1?[-1,1]:[this.face];
+    for(const d of ds)G.proj.push({x:this.cx-8,y:fy-20,w:16,h:20,vx:d*230,vy:0,g:0,dmg:18,life:2.4,friendly:false,kind:'tide',ground:true})}
+   if(this.t>.6*k+.7){this.surged=0;this.go('recover');this.rt=.3}break;
+  case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.1,.4):rand(.35,.75)}
+ onPhase2(){SFX.roar();G.addShake(7);const b=roomBounds(G.room);for(const d of[-1,1]){const e=new Enemy('deckhand',clamp(this.cx+d*120,b.x+40,b.x+b.w-40),floorY(),'summon');e.summon=true;e.aggro=true;e.state='chase';G.enemies.push(e);
+   Parts.burst(e.cx,e.by,16,{c:['#cfe6ee','#7aa6b8'],sp0:30,sp1:100,a0:Math.PI,a1:Math.PI*2,g:300})}}
+ draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel,ph2=b.phase>1&&!kn;sprite(this.cx,this.by,200,130,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
+  const walk=Math.abs(b.vx)>10&&s==='walk',p=b.anim*6;let a=.5,ab=.4;
+  if(s==='cutlass'){const wd=(b.ci?.26:.42)*k;a=b.t<wd?-2.2:1.1}else if(s==='anchor')ab=b.t<.8*k?-2.8:1.3;else if(s==='chain')ab=b.t>.7*k?b.t*14:-.6;else if(s==='hook')ab=b.t<.55*k?-1.4:1.4;else if(s==='broadside')a=-2.9;else if(s==='surge')ab=.2;
+  const P={k:1.85,hs:1.35,bob:kn?6:walk?-Math.abs(Math.sin(p))*1.2:Math.sin(t*1.4)*.5,lean:kn?.6:s==='anchor'&&b.t>.8*k?.45:s==='surge'?.2:.08,
+   legF:kn?[1.5,2.6]:walk?[Math.sin(p)*.6,.3+Math.max(0,-Math.cos(p))*.8]:s==='surge'?[1.1,1.3]:[.4,.35],legB:kn?[-.2,.2]:walk?[Math.sin(p+3.1)*.6,.3]:[-.45,.3],
+   armF:[ab+Math.PI/2,.2],armB:[a+Math.PI/2,.15],headTilt:kn?.5:0,
+   cape:(n)=>{const sw=Math.sin(t*2.2)*2-(walk?5:0);blob([n[0]-5,n[1]-2,n[0]+3,n[1],n[0]-2,n[1]+30,n[0]-18+sw,n[1]+48,n[0]-22+sw,n[1]+18],'#2a4a46');blob([n[0]-5,n[1]-2,n[0]-1,n[1],n[0]-5,n[1]+30,n[0]-18+sw,n[1]+48,n[0]-22+sw,n[1]+18],'#1c3432');
+    for(let i=0;i<7;i++)strand(n[0]-21+i*3+sw,n[1]+38+i*1.2,-.2+Math.sin(t*3+i)*.18,10-i*.7,3.6,i%2?'#1c3432':'#3a5a3a',.3,4)},
+   collar:(n)=>{blob([n[0]-6,n[1]+1,n[0]-3,n[1]-3,n[0]+5,n[1]-2.4,n[0]+6.4,n[1]+2.4,n[0]-1,n[1]+5],'#c8b070');for(let i=0;i<3;i++)circ(n[0]-3+i*3,n[1]+3,.8,'#d8d0b0')},
+   head:()=>{blob([-3.6,.2,-4.2,-6,-1,-8.6,3.3,-8,4.8,-4.4,4.4,.2],'#6a807a');blob([-3.6,.2,-4.2,-6,-1.6,-8.2,-.6,.2],'#46564f');
+    for(let i=0;i<6;i++)strand(-3+i*1.3,-1,.1+i*.05+Math.sin(t*2+i)*.08,5+hash2(i,3)*3,1.3,i%2?'#d8d4c4':'#a8a494',-.2,4);
+    circ(2.6,-4.6,1.2,'#0a1414');glow(2.6,-4.6,1.6,ph2||['chain','broadside','surge'].includes(s)?1:.7,'120,240,200');
+    blob([-7,-7.4,-3,-11.6,4,-12,8.6,-7.6,4,-8.4,-2,-8.6],'#1e2626');R(-6,-8.2,14,1.2,'#c8a050');circ(1,-10.2,1.3,'#e8d8a0');
+    for(let i=0;i<3;i++)circ(-3+i*2.6,-11.2+Math.sin(i)*.4,.6,'#b8b49c')},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);ctx.rotate(ab);   // the anchor on its chain
+    for(let i=0;i<6;i++){ctx.strokeStyle=i%2?'#5a5a52':'#3a3a34';ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(i*3.2+2,0,1.8,1.1,0,0,7);ctx.stroke()}
+    ctx.translate(22,0);R(-1.2,-2,2.4,22,'#3a4644');R(-6,-2,12,2.4,'#46524f');ctx.strokeStyle='#3a4644';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,14,11,.25,Math.PI-.25);ctx.stroke();
+    poly([-11.4,12,-14,8,-8,11],'#46524f');poly([11.4,12,14,8,8,11],'#46524f');circ(0,-3,2.4,'#5a6a66');R(-1,4,1,14,'#6a7a76');for(let i=0;i<4;i++)circ(-2+i*1.6,8+i*3,.7,'#b8b49c');
+    if(ph2){ctx.globalCompositeOperation='lighter';circ(0,14,7,'rgba(120,240,200,.2)');ctx.globalCompositeOperation='source-over'}ctx.restore()},
+   backItem:h=>{ctx.save();ctx.translate(h[0],h[1]);weaponShape('sword',a-Math.PI/2+1.5,17);ctx.restore()}};
+  const H=humanoid(P,{limb:'#2c3c3a',limbDk:'#1e2a28',body:'#2c4440',bodyDk:'#1c2e2c',bodyHi:'#5a7a70',tabard:'#1e3a3a',belt:'#2a1e14',buckle:'#c8a050',pauldron:'#c8a050',hand:'#6a807a',fore:'#2c4440',shin:'#3a3a34',boot:'#141818'});
+  for(let i=0;i<5;i++)strand(H.hip[0]-3+i*1.6*P.k,H.hip[1]+.6,-.1+i*.06+Math.sin(t*2.2+i)*.12-(walk?.25:0),16-i*1.4,4,i%2?'#1c3432':'#2a4a46',.15,4);
+  for(let i=0;i<3;i++)strand(H.hip[0]+(i-1)*4,H.hip[1]-10,.1+Math.sin(t*1.7+i*2)*.15,8+i*2,1.2,'#3a6a3a',.4,5);  // kelp
+  if(Math.random()<.15)Parts.add(b.cx+rand(-10,10),b.y+rand(10,60),{c:'#9ac8d8',vy:40,g:300,life:.5,s:1});
+  ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:8})}
+}
+
+// ---------- The Choir Matron, Who Kept Them Singing (pale blue) ----------
+// Led the cathedral choir at the coronation. The night the sea came in she told them not to stop. She is still conducting.
+class Matron extends Boss{
+ perilous(s){return s==='requiem'||s==='high'}
+ ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),b=roomBounds(G.room),fy=floorY(),hover=fy-this.h-40;
+  if(this.state!=='swoop')this.y=lerp(this.y,hover+Math.sin(this.anim*1.4)*6,.05);
+  switch(this.state){
+  case 'idle':case 'float':this.face2();this.vx=approach(this.vx,(adx>140?this.face:adx<70?-this.face:0)*50,120*dt);this.cool-=dt;
+   if(this.cool<=0){const o=['hymn','hymn','requiem','swoop','glide'];if(G.enemies.filter(e=>!e.dead).length<2)o.push('choir');o.push('high');if(this.phase>1)o.push('requiem','high');this.go(pick(o));this.vx=0}break;
+  case 'hymn':{this.vx=0;this.face2();const n=this.phase>1?5:3;if(this.t>.6&&!this.sang){this.sang=1;SFX.note(true);for(let i=0;i<n;i++){const a=Math.atan2(p.cy-this.cy,dx)+(i-(n-1)/2)*.32;
+     G.proj.push({x:this.cx-3,y:this.cy-10,w:7,h:7,vx:Math.cos(a)*80,vy:Math.sin(a)*80,g:0,dmg:15,life:3.4,friendly:false,kind:'note',home:1})}}if(this.t>1.3){this.sang=0;this.end()}break}
+  // pillars of cold light fall where you stand, then march outward
+  case 'requiem':this.vx=0;if(this.t>.5&&!this.cast){this.cast=1;SFX.magic();const n=this.phase>1?7:5,x0=p.cx;for(let i=0;i<n;i++){const x=clamp(x0+(i-(n-1)/2)*30*(this.phase>1?1.4:1),b.x+30,b.x+b.w-42);
+     G.haz.push({kind:'pillar',x:x-9,y:fy-90,w:18,h:90,warn:.75+Math.abs(i-(n-1)/2)*.12,act:.3,t:0,dmg:20})}}if(this.t>2){this.cast=0;this.end()}break;
+  case 'choir':this.vx=0;if(this.t>.8&&!this.raised){this.raised=1;SFX.lullaby();for(const d of[-1,1]){const x=clamp(this.cx+d*rand(70,120),b.x+40,b.x+b.w-40),e=new Enemy('acolyte',x,fy,'summon');e.summon=true;e.aggro=true;e.state='chase';G.enemies.push(e);
+     Parts.burst(x,fy-10,14,{c:['#cfe6ff','#8ac8e8'],sp0:20,sp1:70,g:-60,l0:.3,l1:.7})}}if(this.t>1.4){this.raised=0;this.end()}break;
+  // a held high note: a ring of sound rolls out from her
+  case 'high':this.vx=0;if(this.t>.7&&!this.sung){this.sung=1;SFX.note(true);G.addShake(3);G.haz.push({kind:'ring',col:'b',x:this.cx,y:this.cy,r:6,spd:150,max:280,dmg:18,t:0});
+    if(this.phase>1)G.haz.push({kind:'ring',col:'b',x:this.cx,y:this.cy,r:6,spd:110,max:280,dmg:18,t:-.4})}if(this.t>1.6){this.sung=0;this.end()}break;
+  // she drops on you, baton first, then rises again
+  case 'swoop':if(this.t<.5){this.vx=0;this.face2();this.y=lerp(this.y,hover-20,.08)}else if(this.t<.95){if(!this.sw){this.sw=1;SFX.swing();const a=Math.atan2(p.cy-this.cy,dx);this.vx=Math.cos(a)*300;this.vy=Math.sin(a)*300}
+    this.y+=this.vy*dt;this.strike({x:this.cx-14,y:this.y+10,w:28,h:this.h},22);if(this.y+this.h>fy){this.y=fy-this.h;this.vy=0;this.vx*=.5}}
+   else{this.sw=0;this.vx=approach(this.vx,0,500*dt);if(this.t>1.5)this.end()}break;
+  case 'glide':{if(this.t<dt*1.5){this.gx=G.player.cx<b.x+b.w/2?b.x+b.w-90:b.x+90;SFX.magic()}this.vx=approach(this.vx,clamp((this.gx-this.cx)*2,-220,220),600*dt);if(this.t>1.2||Math.abs(this.gx-this.cx)<8){this.end(.2)}break}}}
+ end(c){this.go('float');this.cool=c??(this.phase>1?rand(.2,.55):rand(.5,1))}
+ onPhase2(){SFX.roar();G.addShake(6);this.go('choir')}
+ draw(t){const b=this,s=this.state,kn=b.kneel,ph2=b.phase>1&&!kn,sing=s==='hymn'||s==='high'||s==='choir'||s==='requiem';sprite(this.cx,this.by,160,140,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
+  const up=s==='requiem'||s==='choir'||s==='high'?Math.min(1,b.t/.5):0,sw=s==='swoop',fl=Math.sin(t*1.6);ctx.scale(2.3,2.3);
+  // hair drifts behind her as if underwater; in phase 2 it rises
+  for(let i=0;i<9;i++)strand(-1+i*.3,-33,(ph2?Math.PI*.85:-1.9)+(i-4)*.12+Math.sin(t*1.2+i*.7)*.18,12+(ph2?8:0)+hash2(i,9)*6,1.6,i%2?'#3a4652':'#2a343e',Math.sin(t*.8+i)*.6,6);
+  // the gown: tall, drowned, its hem dissolving into drifting water-light
+  blob([-9,0,-8,-12,-5,-24,-2.6,-29,2.6,-29,5,-24,8,-12,10,0],'#cfd8dc');blob([-9,0,-8,-12,-5,-24,-2.6,-29,-.6,-28,-2,-14,-3,0],'#9aa8b0');
+  blob([-2.6,-29,2.6,-29,3.6,-25,0,-20,-3.6,-25],'#2a3a4a');for(let i=0;i<3;i++)R(-.6+i*0-.4,-27+i*5,1.8,1.6,'#c8a050');
+  for(let i=0;i<8;i++)strand(-8.5+i*2.6,-.5,Math.sin(t*1.8+i)*.3,5+hash2(i,7)*5,2.8,i%2?'#b8c4ca':'#a0aeb6',.3*fl,4);
+  // arms: the right holds the conductor's baton, the left beats time
+  const aF=sw?1.6:up?-2.7+Math.sin(t*6)*.2:sing?-.5+Math.sin(t*5)*.45:.5+Math.sin(t*2)*.15,aB=up?2.7:sing?.4+Math.sin(t*5+1)*.4:-.3;
+  tseg(2.6,-27,aF,7,2.2,1.6,'#b8c4ca');const ex=2.6+Math.sin(aF)*7,ey=-27+Math.cos(aF)*7;tseg(ex,ey,aF*.7,6,1.6,1.2,'#d8e0e4');const hx=ex+Math.sin(aF*.7)*6,hy=ey+Math.cos(aF*.7)*6;
+  ctx.save();ctx.translate(hx,hy);ctx.rotate(-aF*.7+Math.PI*.85);R(-.4,0,.8,13,'#f0e8d0');circ(0,0,.9,'#c8a050');ctx.restore();
+  tseg(-2.6,-27,-aB,7,2.2,1.6,'#a8b4ba');tseg(-2.6+Math.sin(-aB)*7,-27+Math.cos(-aB)*7,-aB*.7,6,1.6,1.2,'#c8d0d4');
+  // a small veiled head; a cold light where the mouth should be
+  ctx.save();ctx.translate(.4,-30);blob([-2.4,0,-2.8,-3.8,-.4,-5.4,2.4,-4.8,3,-2.2,2.4,.6],'#dfe6ea');circ(1.8,-1.6,sing?.8:.45,'#0c1418');if(sing||ph2)glow(1.8,-1.6,1+(sing?1.6:0),.8,'150,210,255');
+  ctx.globalAlpha=.8;blob([-3.4,-5.4,-1,-7,2.6,-6.4,3.8,-4,3.2,-2,1,-3,-1.4,-1,-3.8,2,-5.6,6],'#33465a');ctx.globalAlpha=1;R(-3.2,-6.4,6.2,1,'#c8a050');ctx.restore();
+  if(ph2&&Math.random()<.4)Parts.add(b.cx+rand(-14,14),b.cy+rand(-20,30),{c:pick(['#cfe6ff','#8ac8e8']),vy:-30,life:.8,s:1.5});
+  ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:4})}
+}
+
+// ---------- Saint Elda, Keeper of the Light (lamp-gold) ----------
+// Halvard's sister, keeper of Saltmere's lighthouse, and once the Prince's nurse. She took his ember "so the boy can find his way home",
+// and burns it in the great lamp. Half-blind from the light, she speaks to the lamp more than to you.
+class Elda extends Boss{
+ perilous(s){return s==='beam'||s==='flare'}
+ ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room),fy=floorY();
+  switch(this.state){
+  case 'idle':case 'walk':this.face2();this.vx=adx>64?this.face*(this.phase>1?62:48):0;this.cool-=dt;
+   if(this.cool<=0){const o=adx<80?['swing','swing','slam','flare']:['beam','slam','swing','wick'];if(this.phase>1)o.push('beam','flare');if(!this.called&&this.hp<this.maxHp*.7){this.called=1;o.length=0;o.push('call')}
+    this.ci=0;this.go(pick(o));this.vx=0}break;
+  case 'swing':{const n=this.phase>1?3:2,wd=(this.ci?.3:.5)*k;this.vx=approach(this.vx,0,700*dt);
+   if(this.t<wd){if(this.t<dt*1.5)this.face2()}else if(this.t<wd+.16){if(!this.sw){this.sw=1;this.hitDone=false;SFX.swing();this.vx=this.face*130}this.strike(this.fhb(-8,-48,62,40),22)}
+   else if(this.t>wd+.3){this.sw=0;this.ci++;if(this.ci>=n){this.go('recover');this.rt=.55}else this.t=0}break}
+  case 'slam':this.vx=0;if(this.t<.75*k){}else if(!this.slammed){this.slammed=1;SFX.boom();SFX.fire();G.addShake(7);this.strike(this.fhb(8,-40,50,40),28);
+    for(let i=1;i<=3;i++)for(const d of[-1,1]){const x=this.cx+this.face*34+d*i*24-12;if(x>b.x+20&&x<b.x+b.w-40)G.haz.push({kind:'fire',x,y:fy-12,w:24,h:12,warn:.06*i,act:1.4,t:0,dmg:12,multi:1})}}
+   else if(this.t>.75*k+.9){this.slammed=0;this.go('recover');this.rt=.5}break;
+  // the lamp is raised and its beam sweeps the floor: roll through it
+  case 'beam':this.vx=0;if(this.t<dt*1.5)SFX.rise();if(this.t>.8&&!this.lit){this.lit=1;SFX.magic();const ds=this.phase>1?[-1,1]:[this.face];for(const d of ds)G.haz.push({kind:'lamp',x:this.cx-10,y:fy-64,w:20,h:64,vx:d*210,t:0,dmg:22})}
+   if(this.t>2){this.lit=0;this.go('recover');this.rt=.3}break;
+  // she unshutters the lamp: a blinding flare, then the heat
+  case 'flare':this.vx=0;if(this.t>.95&&!this.flared){this.flared=1;SFX.boom();if(SET.flash)G.white=Math.max(G.white,.55);G.addShake(6);this.strike({x:this.cx-78,y:this.by-70,w:156,h:70},26,{unblock:true});
+    Parts.burst(this.cx,this.cy-20,40,{c:['#fff0c0','#ffd080','#ff8a2a'],sp0:60,sp1:220,l0:.3,l1:.8})}if(this.t>1.7){this.flared=0;this.go('recover');this.rt=.4}break;
+  // she throws lamp-oil: three burning splashes where you stand
+  case 'wick':this.vx=0;if(this.t>.55&&!this.thrown){this.thrown=1;SFX.swing();for(let i=0;i<3;i++){const x=clamp(p.cx+(i-1)*40+rand(-8,8),b.x+30,b.x+b.w-54);G.haz.push({kind:'fire',x,y:fy-12,w:24,h:12,warn:.5+i*.12,act:1.6,t:0,dmg:12,multi:1})}}
+   if(this.t>1.3){this.thrown=0;this.go('recover');this.rt=.3}break;
+  // once, she stops and talks to the lamp. An opening, if you take it.
+  case 'call':this.vx=0;if(this.t<dt*1.5)G.ftxt.push({x:this.cx,y:this.y-10,text:pick(ELDA_CALLS),t:0,c:'#ffe0a0'});if(this.t>1.8){this.go('recover');this.rt=.1}break;
+  case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.1,.4):rand(.4,.8)}
+ onPhase2(){SFX.boom();G.addShake(8);if(SET.flash)G.white=Math.max(G.white,.5);G.ftxt.push({x:this.cx,y:this.y-10,text:'Not the glass! Not the glass...',t:0,c:'#ffe0a0'});
+  Parts.burst(this.cx+this.face*20,this.cy-30,30,{c:['#fff0c0','#ffd080','#d8e8f0'],sp0:40,sp1:160,l0:.3,l1:.8})}
+ draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel,ph2=b.phase>1&&!kn;sprite(this.cx,this.by,190,140,()=>{ctx.save();ctx.translate(b.cx,b.by);ctx.scale(b.face,1);
+  const walk=Math.abs(b.vx)>10&&s==='walk',p=b.anim*5;let a=.6;
+  if(s==='swing'){const wd=(b.ci?.3:.5)*k;a=b.t<wd?(b.ci%2?1.8:-2.2):(b.ci%2?-1:1.4)}else if(s==='slam')a=b.t<.75*k?-2.9:1.5;else if(s==='beam'||s==='flare')a=-2.6;else if(s==='wick')a=b.t<.55?-1.6:1;else if(s==='call')a=-1.9;
+  const lit=s==='beam'||s==='flare'?Math.min(1,b.t/.8):0;
+  const P={k:1.75,hs:1.3,bob:kn?6:walk?-Math.abs(Math.sin(p))*1:Math.sin(t*1.2)*.4,lean:kn?.6:s==='call'?-.1:.18,legF:kn?[1.5,2.6]:walk?[Math.sin(p)*.5,.3+Math.max(0,-Math.cos(p))*.6]:[.3,.3],legB:kn?[-.2,.2]:walk?[Math.sin(p+3.1)*.5,.3]:[-.35,.3],
+   armF:[a+Math.PI/2,.2],armB:s==='call'?[1.2,.6]:[.4,1.2],headTilt:kn?.5:s==='call'?-.45:.1,
+   cape:(n)=>{const sw=Math.sin(t*2)*2-(walk?4:0);blob([n[0]-5,n[1]-2,n[0]+3,n[1],n[0]+1,n[1]+32,n[0]-14+sw,n[1]+46,n[0]-20+sw,n[1]+16],'#8a6a2a');blob([n[0]-5,n[1]-2,n[0]-1,n[1],n[0]-3,n[1]+32,n[0]-14+sw,n[1]+46,n[0]-20+sw,n[1]+16],'#5e4818')},
+   head:()=>{npcFace('#d8c0a8','#a88c78',{old:1,closed:false});circ(2.5,-4,.9,'#e8eef0');glow(2.5,-4,.9,.4,'255,230,170');
+    blob([-3.6,-1.4,-4,-6.6,-.4,-8.6,3.4,-7.8,4,-6.4,0,-6.6,-1.6,-2],'#e8e4dc');strand(-3.4,-3,-.3+Math.sin(t*1.4)*.1,9,2,'#d8d4cc',.3,6);
+    blob([-4.6,-6.6,-3,-9.4,2,-9.8,4.8,-7.2,1,-7.8],'#2a3a4a')},
+   frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);ctx.rotate(a);R(-14,-1.2,50,2.4,'#2a2622');R(-14,-1.2,50,.7,'#4a4238');   // the great lamp on its iron pole
+    ctx.translate(40,0);R(-1,-6,2,4,'#2a2622');blob([-7,-4,-7,8,-4,12,4,12,7,8,7,-4],'#3a342c');
+    const glass=ph2?'rgba(255,200,120,.55)':'rgba(255,230,170,.7)';blob([-5.6,-2.6,-5.6,7,-3,10,3,10,5.6,7,5.6,-2.6],glass);if(ph2){ctx.strokeStyle='#2a2622';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(-4,0);ctx.lineTo(1,4);ctx.lineTo(-2,9);ctx.moveTo(1,4);ctx.lineTo(4,2);ctx.stroke()}
+    circ(0,4,4+lit*2+Math.sin(t*8)*.5,'#fff0c0');if(lit&&Math.random()<.5)Parts.add(b.cx+b.face*40,b.cy-30,{c:'#fff0c0',vx:rand(-30,30),vy:rand(-30,30),life:.4,s:1.5});
+    R(-7,-6,14,2,'#3a342c');poly([-5,-6,0,-11,5,-6],'#3a342c');ctx.restore()}};
+  const H=humanoid(P,{limb:'#3a3a30',limbDk:'#2a2a22',body:'#7a6a3a',bodyDk:'#5a4a26',bodyHi:'#b0a060',tabard:'#4a3a1a',belt:'#2a1e14',buckle:'#c8a050',hand:'#d8c0a8',fore:'#7a6a3a',shin:'#3a3a30',boot:'#1e1a16'});
+  for(let i=0;i<4;i++)strand(H.hip[0]-2+i*1.6*P.k,H.hip[1]+.4,-.08+i*.06+Math.sin(t*2+i)*.1-(walk?.2:0),17-i,4,i%2?'#5e4818':'#8a6a2a',.12,4);
+  ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:8})}
+ // the lamp lights the arena
+ light(){return{x:this.cx+this.face*40,y:this.cy-30,r:150,c:'rgba(255,210,140,.35)'}}
+}
+
+// ---------- Ness and Odo, the Brine Twins ----------
+// Smugglers who ran the Prince's letters through the sea caves. Ness hangs back with a harpoon; Odo closes in with two hooks.
+// One life between them. At half, Odo falls, and Ness stops holding back.
+class Twins extends Boss{
+ constructor(id,x,y){super(id,x,y);this.x=x+50;this.o={x:x-70,y:this.y,w:16,h:38,vx:0,vy:0,face:1,state:'idle',t:0,anim:0,onGround:false,fallen:false}}
+ perilous(s){return s==='odoLeap'}
+ hurtbox(){if(this.alpha<.5||this.kneel)return null;const o=this.o,p=G.player;if(o.fallen)return this;return Math.abs(o.x+o.w/2-p.cx)<Math.abs(this.cx-p.cx)?o:this}
+ idle(dt){this.moveOdo(dt)}
+ moveOdo(dt){const o=this.o;o.vy=Math.min(o.vy+GRAV*dt,MAXFALL);moveEntity(o,dt);const b=roomBounds(G.room);o.x=clamp(o.x,b.x+24,b.x+b.w-24-o.w);o.t+=dt;o.anim+=dt}
+ ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),b=roomBounds(G.room),fy=floorY(),o=this.o,odx=p.cx-(o.x+o.w/2),oadx=Math.abs(odx),rage=this.phase>1;
+  // Odo: hooks up close, a leaping slam from range
+  if(!o.fallen){o.face=odx<0?-1:1;const go=st=>{o.state=st;o.t=0;o.hit=false};
+   switch(o.state){case 'idle':case 'chase':o.vx=oadx>26?o.face*62:0;if(oadx<34&&o.t>.5){go('hookW')}else if(oadx>90&&oadx<170&&o.t>1.2&&Math.random()<dt*.8){go('odoLeap');G.peril(o)}break;
+    case 'hookW':o.vx=0;if(o.t>.38){go('hooks');o.n=2;SFX.swing()}break;
+    case 'hooks':o.vx=approach(o.vx,0,500*dt);if(!o.hit&&ov({x:o.face>0?o.x+o.w/2:o.x+o.w/2-28,y:o.y+6,w:28,h:18},p)&&p.takeHit(17,o.x+o.w/2,1,this))o.hit=true;if(o.t>.18){if(--o.n>0){o.state='hookW';o.t=.2;o.hit=false}else go('rest')}break;
+    case 'odoLeap':o.vx=0;if(o.t>.5&&!o.jumped){o.jumped=1;o.vx=clamp(odx*1.8,-240,240);o.vy=-300;o.onGround=false;SFX.jump()}if(o.jumped&&o.onGround&&o.t>.6){o.jumped=0;SFX.boom();G.addShake(4);
+      if(Math.abs(p.cx-(o.x+o.w/2))<40&&p.by>o.y)p.takeHit(22,o.x+o.w/2,1.2,this,{unblock:true});Parts.burst(o.x+o.w/2,o.y+o.h,14,{c:['#7aa6b8','#cfe6ee'],sp0:30,sp1:110,a0:Math.PI,a1:Math.PI*2,g:300});go('rest')}break;
+    case 'rest':o.vx=approach(o.vx,0,700*dt);if(o.t>.8)go('chase');break}}
+  this.moveOdo(dt);
+  // Ness: keeps her distance and throws; enraged, she closes in with the harpoon
+  switch(this.state){
+  case 'idle':case 'walk':this.face2();const want=rage?40:150;this.vx=adx>want+20?this.face*(rage?78:50):adx<want-30&&!rage?-this.face*60:0;this.cool-=dt;
+   if(this.cool<=0){const opts=rage?(adx<60?['thrust','thrust','throw']:['throw','throw','thrust']):adx<60?['hop','throw']:['throw','throw','double'];this.go(pick(opts));this.vx=0}break;
+  case 'throw':this.vx=0;if(this.t<dt*1.5)this.face2();if(this.t>.5&&!this.thrown){this.thrown=1;SFX.thrust();const a=Math.atan2(p.cy-(this.y+10),dx);G.proj.push({x:this.cx,y:this.y+10,w:14,h:3,vx:Math.cos(a)*330,vy:Math.sin(a)*330,g:60,dmg:18,life:2,friendly:false,kind:'harpoon'})}
+   if(this.t>.9){this.thrown=0;this.end()}break;
+  case 'double':this.vx=0;if(this.t>.45&&!this.thrown){this.thrown=1;SFX.thrust();for(const off of[-.12,.12]){const a=Math.atan2(p.cy-(this.y+10),dx)+off;G.proj.push({x:this.cx,y:this.y+10,w:14,h:3,vx:Math.cos(a)*320,vy:Math.sin(a)*320,g:60,dmg:16,life:2,friendly:false,kind:'harpoon'})}}
+   if(this.t>1){this.thrown=0;this.end()}break;
+  case 'hop':if(this.t<dt*1.5&&groundAhead(this,-this.face)){this.vx=-this.face*150;this.vy=-220;this.onGround=false;SFX.jump()}if(this.onGround&&this.t>.15){this.vx=0;this.go('throw')}break;
+  case 'thrust':{const wd=.36*(rage?.8:1);this.vx=approach(this.vx,0,700*dt);if(this.t>wd&&this.t<wd+.14){if(!this.sw){this.sw=1;SFX.thrust();this.vx=this.face*200}this.strike(this.fhb(0,-22,50,10),20)}else if(this.t>wd+.4){this.sw=0;this.end()}break}}}
+ end(){this.go('walk');this.cool=this.phase>1?rand(.1,.4):rand(.5,1)}
+ onPhase2(){const o=this.o;o.fallen=true;o.state='fallen';o.vx=0;SFX.roar();G.addShake(6);G.ftxt.push({x:o.x+o.w/2,y:o.y-10,text:'ODO!',t:0,c:'#e8d8c0'});this.spd=.75}
+ drawTwin(x,by,face,pose,t,col,o){sprite(x,by,110,90,()=>{ctx.save();ctx.translate(x,by);ctx.scale(face,1);
+   const P={k:1.5,bob:pose.bob||0,lean:pose.lean||.1,legF:pose.legF||[.3,.3],legB:pose.legB||[-.3,.3],armF:pose.armF||[.6,.6],armB:pose.armB||[-.3,.6],headTilt:pose.headTilt||0,
+    head:()=>{npcFace(col.skin,col.skinDk);blob([-3.4,-5,-3,-8.6,1,-9.4,4,-7.6,3.6,-5.8],col.cap);strand(-3,-6.4,-1.8+Math.sin(t*3)*.2,5,1.4,col.cap,.3,4);if(col.patch)R(1.6,-5,2.4,1.6,'#1a1416');else{circ(2.4,-4.3,.6,'#9ad8e8')}},
+    frontItem:pose.front,backItem:pose.back};
+   humanoid(P,{limb:col.limb,limbDk:col.dk,body:col.body,bodyDk:col.dk,bodyHi:col.hi,belt:'#2a1e14',hand:col.skin,fore:col.limb,shin:col.limb,boot:'#1a1816'});ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:6})}
+ draw(t){const b=this,s=this.state,o=this.o,kn=b.kneel;
+  // Odo
+  const os=o.state,ow=Math.abs(o.vx)>8,op=o.anim*7,hk=os==='hooks',hw=os==='hookW';
+  const hook=h=>{ctx.save();ctx.translate(h[0],h[1]);ctx.rotate(hk?.2:-.6);R(-.6,-1,1.2,6,'#4a3a2a');ctx.strokeStyle='#a8a8a0';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(2,6,3,Math.PI*.9,Math.PI*2.4);ctx.stroke();ctx.restore()};
+  if(o.fallen)this.drawTwin(o.x+o.w/2,o.y+o.h,o.face,{bob:8,lean:1.3,legF:[1.6,2.6],legB:[1.2,2.2],armF:[1.4,.3],armB:[1.2,.3],headTilt:.8,front:hook},t,TW_ODO);
+  else this.drawTwin(o.x+o.w/2,o.y+o.h,o.face,{bob:ow?-Math.abs(Math.sin(op))*.8:0,lean:os==='odoLeap'?.5:hk?.5:.2,legF:ow?[Math.sin(op)*.5,.4+Math.max(0,-Math.cos(op))*.5]:[.4,.4],legB:ow?[Math.sin(op+3)*.5,.4]:[-.4,.4],
+   armF:hw?[2.8,.4]:hk?[1.4,.1]:[.7,.8],armB:hw?[2.4,.5]:hk?[1.2,.2]:[.3,.9],front:hook,back:hook},t,TW_ODO);
+  // Ness
+  const nw=Math.abs(b.vx)>8&&s==='walk',np=b.anim*7,aim=s==='throw'||s==='double',th=s==='thrust';
+  const harp=h=>{if(aim&&this.thrown)return;ctx.save();ctx.translate(h[0],h[1]);weaponShape('spear',aim?-.5:th?0:-.9,18);ctx.restore()};
+  this.drawTwin(b.cx,b.by,b.face,{bob:kn?5:nw?-Math.abs(Math.sin(np))*.8:0,lean:kn?.6:aim?-.12:th?.35:.12,legF:kn?[1.5,2.6]:nw?[Math.sin(np)*.5,.4+Math.max(0,-Math.cos(np))*.5]:[.4,.3],legB:kn?[-.2,.2]:nw?[Math.sin(np+3)*.5,.4]:[-.4,.3],
+   armF:aim?[-2.4+Math.min(1,b.t/.5)*.4,.3]:th?[1.55,0]:[.7,.9],armB:[.3,1],headTilt:kn?.5:0,front:harp},t,TW_NESS)}
+}
+const TW_NESS={skin:'#c8b0a0',skinDk:'#9a8070',cap:'#2a4a5a',limb:'#3a4a50',dk:'#26323a',body:'#4a5a60',hi:'#7a8a90'},TW_ODO={skin:'#b8a090',skinDk:'#8a7262',cap:'#5a2a26',limb:'#4a3a32',dk:'#302620',body:'#5a4a3a',hi:'#8a7a60',patch:1};
+
+// ---------- Old Gullet, the Harbour's Mouth (underwater) ----------
+// The great eel of the harbour floor. The drowned feed it sparks, and it has grown fat and slow and very old.
+class Gullet extends Boss{
+ constructor(id,x,y){super(id,x,y);this.noGrav=true;this.y-=40;this.seg=[]}
+ perilous(s){return s==='gulp'}
+ hurtbox(){return this.alpha<0.5||this.kneel?null:{x:this.x-6,y:this.y-4,w:this.w+12,h:this.h+8}}
+ idle(dt){this.y=lerp(this.y,this.homeY-40+Math.sin(this.anim*.8)*8,.03)}
+ ai(dt){const p=G.player,dx=p.cx-this.cx,dy=p.cy-this.cy,d=Math.hypot(dx,dy),b=roomBounds(G.room),k=this.spd,mouth=()=>({x:this.cx+this.face*30,y:this.cy});
+  const sw=(tx,ty,v)=>{const a=Math.atan2(ty-this.cy,tx-this.cx);this.vx=approach(this.vx,Math.cos(a)*v,260*dt);this.vy=approach(this.vy,Math.sin(a)*v,260*dt)};
+  switch(this.state){
+  case 'idle':case 'swim':{this.face=this.vx<-5?-1:this.vx>5?1:this.face;const a=this.anim*.7,tx=p.cx-Math.cos(a)*140,ty=p.cy-50+Math.sin(a*1.3)*50;sw(tx,ty,this.phase>1?110:85);this.cool-=dt;
+   if(this.cool<=0){const o=d<130?['bite','bite','thrash','spit']:['bite','lure','spit'];if(this.phase>1)o.push('lure','thrash');this.go(pick(o))}break}
+  case 'bite':if(this.t<.6*k){this.face=dx<0?-1:1;this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,0,300*dt)}else if(this.t<.6*k+.5){if(!this.sw){this.sw=1;SFX.snarl();const a=Math.atan2(dy,dx);this.vx=Math.cos(a)*330;this.vy=Math.sin(a)*330}
+    const m=mouth();this.strike({x:m.x-14,y:m.y-12,w:28,h:24},24)}else{this.sw=0;this.vx=approach(this.vx,0,400*dt);this.vy=approach(this.vy,0,400*dt);if(this.t>.6*k+1.1)this.end()}break;
+  // the lure glows and the water pulls you toward the mouth. Swim hard away before it shuts.
+  case 'lure':{this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,0,300*dt);this.face=dx<0?-1:1;const m=mouth();if(this.t<2&&p.inWater&&!p.dead){const a=Math.atan2(m.y-p.cy,m.x-p.cx),f=this.phase>1?150:120;p.vx+=Math.cos(a)*f*dt*3;p.vy+=Math.sin(a)*f*dt*3}
+   if(this.t>2&&!this.gulped){this.gulped=1;this.go('gulp')}break}
+  case 'gulp':{const m=mouth();if(this.t<.15){SFX.boom();G.addShake(7)}if(this.t<.25)this.strike({x:m.x-30,y:m.y-26,w:60,h:52},34,{unblock:true});if(this.t>.8){this.gulped=0;this.end()}break}
+  case 'spit':this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,0,300*dt);this.face=dx<0?-1:1;if(this.t>.5&&!this.spat){this.spat=1;SFX.fire();const m=mouth();for(let i=0;i<(this.phase>1?5:3);i++){const a=Math.atan2(p.cy-m.y,p.cx-m.x)+(i-1)*.35;
+     G.proj.push({x:m.x-4,y:m.y-4,w:8,h:8,vx:Math.cos(a)*90,vy:Math.sin(a)*90,g:0,dmg:15,life:3.2,friendly:false,kind:'spark',home:1})}}if(this.t>1.2){this.spat=0;this.end()}break;
+  // the tail whips round
+  case 'thrash':this.vx=approach(this.vx,0,300*dt);this.vy=approach(this.vy,0,300*dt);if(this.t>.55*k&&this.t<.55*k+.3){if(!this.sw){this.sw=1;SFX.swing()}this.strike({x:this.cx-80,y:this.cy-36,w:160,h:72},20)}if(this.t>.55*k+.8){this.sw=0;this.end()}break}
+  this.x=clamp(this.x,b.x+20,b.x+b.w-20-this.w);this.y=clamp(this.y,b.y+24,floorY()-this.h-2)}
+ end(){this.go('swim');this.cool=this.phase>1?rand(.2,.6):rand(.6,1.2)}
+ onPhase2(){SFX.roar();G.addShake(8)}
+ draw(t){const b=this,s=this.state,kn=b.kneel,ph2=b.phase>1&&!kn,open=s==='bite'&&b.t>.4||s==='gulp'||s==='lure'||s==='spit'&&b.t<.6;sprite(this.cx,this.by,260,140,()=>{ctx.save();ctx.translate(b.cx,b.cy);ctx.scale(b.face,1);
+  const wav=i=>Math.sin(t*(s==='thrash'?10:3)-i*.55)*(3+i*.9)*(s==='thrash'?2.2:1);
+  for(let i=14;i>=1;i--){const x=-i*7,y=wav(i),r=Math.max(2.5,12-i*.6);circ(x,y,r,'#2a3430');circ(x,y-r*.3,r*.7,'#3e4c44');if(i%3===0)circ(x,y+r*.4,r*.35,'#6a6a50')}
+  poly([-104,wav(15),-120,wav(15)-12,-116,wav(15)+12],'#2a3430');
+  for(let i=1;i<12;i+=2)poly([-i*7-3,wav(i)-10,-i*7,wav(i)-17,-i*7+3,wav(i)-10],'#1e2622');
+  const j=open?(s==='gulp'?1:Math.min(1,b.t/.5)):0;
+  blob([-10,-12,6,-14,26,-10,32,-4,22,-2,8,-2,-10,0],'#3e4c44');blob([-10,0,8,2,22,2+j*10,30,6+j*12,20,12,0,13,-10,10],'#4a5a4e');
+  if(j>0){blob([10,-1,28,-4+0,30,5+j*11,12,4+j*6],'#2a0e10');for(let i=0;i<6;i++){poly([12+i*3,-2,13.5+i*3,2,15+i*3,-2],'#e8e0c8');poly([12+i*3,4+j*6,13.5+i*3,0+j*6,15+i*3,4+j*6],'#e8e0c8')}}
+  circ(14,-7,2.6,'#0a0e0c');glow(14,-7,2.2+(ph2?1:0),.9,'200,255,150');
+  // the lure, swinging on its stalk
+  const lx=24+Math.sin(t*2)*3,ly=-28+Math.cos(t*2.3)*2;ctx.strokeStyle='#2a3430';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(4,-13);ctx.quadraticCurveTo(14,-34,lx,ly);ctx.stroke();
+  const lg=s==='lure'?1:.5;circ(lx,ly,3+lg*2+Math.sin(t*6)*.5,'#ffe8a0');circ(lx,ly,1.6,'#ffffff');
+  ctx.restore()},{flash:this.flash>0,alpha:this.alpha,foot:0})}
+ light(){const lx=this.cx+this.face*24,ly=this.cy-28;return{x:lx,y:ly,r:this.state==='lure'?150:90,c:'rgba(255,220,140,.35)'}}
+}
+
+function makeBoss(id,x,y){return new({brann:Brann,sallow:Sallow,ossian:Ossian,gnasher:Gnasher,captain:Captain,morrow:Morrow,matron:Matron,elda:Elda,twins:Twins,gullet:Gullet}[id])(id,x,y)}
