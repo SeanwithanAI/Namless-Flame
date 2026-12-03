@@ -1,4 +1,4 @@
-# Handoff: where The Nameless Flame stands (v0.10.1, 2026-12-03): the whole story is playable
+# Handoff: where The Nameless Flame stands (v0.10.2, 2026-12-03): the whole story is playable
 
 Read this, `CLAUDE.md` and `docs/DESIGN.md` before changing anything.
 
@@ -182,27 +182,37 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
   stabs now stop when their release ends (they used to run 1.6 s). `SMP.warm()` renders the needed samples a few at a time
   after the first input.
 
-## v0.10.1 (the boss music follows the fight)
+## v0.10.1–0.10.2 (the boss music follows the fight, for every guardian)
 
 - **Drops and hits** (00e_music.js `Music.drop/impact/phase/finish/hush`, 60_game.js `SYNC`). Scores marked `sync:1`
-  ('boss', 'finale') react to the guardian. When a boss starts a telegraphed attack (`G.peril` on the boss), the music
-  empties: a lowpass sweep into silence, then a swell, a low tone rising a step and a half-time heartbeat. When the attack
-  lands, the score comes back on a downbeat with a hit: a falling sub bass, a drum, a low brass power chord on the key note
-  and a crash (choir and bell on big hits). The bar after the hit plays with a sub octave under the bass.
-- **When it lands.** `SYNC` watches the boss's own update and takes the first of these, never before 0.2 s into the attack:
-  - `Boss.strike` on the ground or in flight (so Brann's leap lands on the landing, not the jump);
+  ('boss', which 17 guardians share, and 'finale', Aldren's) react to the guardian.
+  - When a boss starts a telegraphed attack (`G.peril` on the boss, or on a part of it such as Odo), the music stops dead
+    (a 0.15 s cut with a lowpass sweep). A swell, a low tone rising a step and a half-time heartbeat fill the silence.
+  - When the attack lands, the score comes back on a downbeat with a hit: a falling sub bass, a drum, a low brass power chord
+    on the key note and a crash. The bar after the hit plays with a sub octave under the bass.
+- **When it lands.** `SYNC` watches the attacking body's own update and takes the first of these, never before 0.2 s:
+  - `Boss.strike` on the ground or in flight;
   - a shake of 5 or more;
-  - a new projectile or hazard, timed to its `warn`/`wait`;
+  - a new projectile or hazard, timed to its `warn`/`wait` (the guardian itself only, not a part of it);
   - a return to a rest state.
 
-  A follow-up attack keeps the silence held. With no landing found, the music fades back after 3 s (4.5 for Dawnbreak).
-- **How often.** At most one drop every 9 to 13 s, so it stays an event. Aldren's Dawnbreak always gets one. Ripostes never do.
-- **Phase changes** drop the music and hit 0.6 s later. If the boss starts a telegraphed attack inside that silence, the
-  attack takes it over (`Music.adopt`) and the hit lands with the attack instead. Aldren's second phase waits for the
-  Dawnbreak that follows it (`Music.wait`). His last stand hits at 1.15 s, with the burst. The killing blow ends the score on a
-  final hit (`Music.finish`). While Aldren kneels spent after a Dawnbreak, the score is muffled (`Music.hush`).
-- Each drop and hit builds a fresh gain and filter chain (`Music.chain`), so a crossfade never fights a drop. Tested by
-  measurement and logs: `__api.SYNC` and `__api.Music` are exposed for scripts.
+  A follow-up attack keeps the silence held. With no landing found, the music fades back after 3 s (4.5 for an ultimate).
+- **How often.** At most one drop every 9 to 13 s, so it stays an event.
+  - Each three-phase guardian's ultimate always gets a drop, and its hit brings the choir and bell (`SYNC_ULT`: Sallow's
+    witching, Garran's brand charge, Elda's wildfire, Aldren's Dawnbreak); the exception is within 1.5 s of another hit.
+  - Ripostes never drop.
+- **Phase changes.** A phase change drops the music and hits 0.6 s later.
+  - If the boss starts a telegraphed attack inside that silence, the attack takes it over (`Music.adopt`).
+  - If the phase changes mid-attack, that attack's landing plays the phase hit.
+  - Aldren's second phase holds the silence for up to 3 s, waiting for his Dawnbreak (`Music.wait`). His last stand hits at
+    1.15 s, with the burst.
+  - The killing blow ends the score on a final hit (`Music.finish`).
+  - While Aldren kneels spent after a Dawnbreak, the score is muffled (`Music.hush`).
+  - The 'boss' score has three layers: phase 2 adds choir, toms, high brass and double-time drums; phase 3 adds a bell,
+    a low choir and kick pickups.
+- **Testing.** Tested by measurement and logs (`__api.SYNC`, `__api.Music`). In a 45 s real-time run against each of the
+  18 guardians, every drop came back on a hit, with no timed fade-ins. The Brine Twins only drop on Odo's leap: Ness has no
+  telegraphed attack, so after Odo falls only the phase escalation follows that fight.
 
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,

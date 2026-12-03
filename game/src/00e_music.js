@@ -270,7 +270,8 @@ const SCORE={
   P('choir',0.032,'D3+F#3+A3:32 B2+D3+F#3:32 G2+B2+D3:32 A2+C#3+E3:32',{verb:.95}),
   P('cello',0.06,'D4:8 F#4:8 E4:16 | D4:8 C#4:8 D4:16',{every:2,off:1,verb:.7}),
   P('bell',0.05,'D5:8 F#5:8 E5:16 r:32',{every:2,off:0,verb:.95})]},
- // Boss: fast and driving. The Nameless motif on brass every bar; phase 2 (layer 2) adds choir, toms, a high brass line and double-time drums.
+ // Boss: fast and driving. The Nameless motif on brass every bar; phase 2 (layer 2) adds choir, toms, a high brass line and double-time drums;
+ // phase 3 (layer 3) a bell, a low choir and kick pickups.
  boss:{bpm:152,sync:1,root:38,parts:[
   P('taiko',.17,repSeq('X:4 X:2 X:2 X:4 X:4',3)+' X:2 X:2 X:2 X:2 X:1 X:1 X:1 X:1 X:2 X:2'),
   P('snare',.08,repSeq('r:4 X:4 r:4 X:2 X:2',3)+' r:4 X:4 X:1 X:1 X:1 X:1 X:2 X:2'),
@@ -283,7 +284,11 @@ const SCORE={
   P('tom',.11,repSeq('r:8 X:2 X:2 X:1 X:1 X:1 X:1',4),{layer:2}),
   P('brass',.038,'A4:4 C5:4 Bb4:8 | A4:4 G4:4 A4:8 | F4:4 A4:4 G4:4 Bb4:4 | E4:8 G4:8',{layer:2,verb:.35}),
   P('taiko',.11,repSeq('X:2',32),{layer:2}),
-  P('strings',.016,arpSeq([[74,77,81],[70,74,77],[72,76,79],[69,73,76]],[0,1,2,1,2,1,0,1],2),{layer:2,a:.02,r:.08})]},
+  P('strings',.016,arpSeq([[74,77,81],[70,74,77],[72,76,79],[69,73,76]],[0,1,2,1,2,1,0,1],2),{layer:2,a:.02,r:.08}),
+  // phase 3 (the three-phase guardians): a bell on each chord, low men's choir under it, kick pickups into every bar
+  P('bell',.06,'D5:16 Bb4:16 C5:16 A4:16',{layer:3,verb:.9}),
+  P('choir',.03,'D2+D3+A3:16 Bb1+Bb2+F3:16 C2+C3+G3:16 A1+A2+E3:16',{layer:3,verb:.6}),
+  P('kick',.18,repSeq('r:14 X:1 X:1',4),{layer:3})]},
  vision:{bpm:46,parts:[
   P('choir',0.034,'D3+A3+F4:32 Bb2+F3+D4:32 G2+D3+Bb3:32 A2+E3+C#4:32',{verb:.9}),
   P('bell',0.065,'D5:8 F5:8 E5:16 D5:8 C5:8 D5:16 r:64',{verb:.95}),
@@ -306,8 +311,8 @@ const Music={cur:null,step:0,next:0,gain:null,intensity:1,
  syncing(){return !!(Snd.ac&&this.gain&&SCORE[this.cur]&&SCORE[this.cur].sync)},
  drop(o={}){if(!this.syncing()||this.held)return false;const ac=Snd.ac,now=ac.currentTime;if(!o.force&&now-this.lastDrop<(o.gap??11))return false;
   this.held=true;this.holdT=now;this.lastDrop=now;this.holdMax=o.max||3;this.autoHit=o.hitIn?now+o.hitIn:0;this.big=!!o.big;
-  const g=this.gain.gain,f=this.filt.frequency;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(0,now+.3);
-  f.cancelScheduledValues(now);f.setValueAtTime(f.value,now);f.exponentialRampToValueAtTime(160,now+.26);this.riser(now);return true},
+  const g=this.gain.gain,f=this.filt.frequency;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(0,now+.15);   /* a band stopping dead: quick enough that a fast attack still lands on silence */
+  f.cancelScheduledValues(now);f.setValueAtTime(f.value,now);f.exponentialRampToValueAtTime(160,now+.14);this.riser(now);return true},
  riser(t){const ac=Snd.ac,tr=SCORE[this.cur],root=tr.root||38,g=ac.createGain(),hold=6;g.gain.value=1;g.connect(this.fxBus());this.rz={g,t};
   const ns=ac.createBufferSource();ns.buffer=Snd.nb;ns.loop=true;const hp=ac.createBiquadFilter();hp.type='bandpass';hp.Q.value=1.3;hp.frequency.setValueAtTime(350,t);hp.frequency.exponentialRampToValueAtTime(5200,t+1.7);
   const ng=ac.createGain();ng.gain.setValueAtTime(.0001,t);ng.gain.exponentialRampToValueAtTime(.045,t+1.5);ns.connect(hp);hp.connect(ng);ng.connect(g);ns.start(t,Math.random()*.5);ns.stop(t+hold);   /* the swell */
@@ -333,7 +338,8 @@ const Music={cur:null,step:0,next:0,gain:null,intensity:1,
  adopt(max){if(!this.held)return false;this.autoHit=0;this.holdMax=Math.max(this.holdMax,Snd.ac.currentTime-this.holdT+max);return true},
  wait(s){if(!this.held||!this.autoHit)return;const now=Snd.ac.currentTime;this.autoHit=Math.max(this.autoHit,now+s);this.holdMax=Math.max(this.holdMax,this.autoHit-this.holdT+.5)},
  resume(){if(!this.held)return;const ac=Snd.ac,t=ac.currentTime+.012;this.held=false;this.killRiser(t);this.chain(.05,.5);this.step=Math.ceil(this.step/16)*16;this.next=t},
- phase(n,o={}){this.intensity=Math.max(this.intensity,n);if(this.held&&!this.autoHit){const ac=Snd.ac;this.autoHit=ac.currentTime+(o.hitIn||.6);this.big=true;this.holdMax=Math.max(this.holdMax,(o.hitIn||.6)+.5);return}
+ phase(n,o={}){this.intensity=Math.max(this.intensity,n);if(this.held&&!this.autoHit){const now=Snd.ac.currentTime;this.big=true;   /* mid-attack: its own landing brings the phase hit; a timer only as a safety */
+   this.autoHit=Math.max(now+(o.hitIn||.6),this.holdT+this.holdMax-.05);this.holdMax=Math.max(this.holdMax,this.autoHit-this.holdT+.5);return}
   this.drop({force:true,hitIn:o.hitIn||.6,big:true,max:(o.hitIn||.6)+.5})},
  finish(){if(this.syncing()){const ac=Snd.ac,t=ac.currentTime+.012;this.killRiser(t);this.hit(t,true,true);this.set(null,.05)}else this.set(null)},
  hush(on){if(on===!!this.hushed||!this.syncing())return;this.hushed=on;if(this.held)return;const ac=Snd.ac,now=ac.currentTime,g=this.gain.gain,f=this.filt.frequency;

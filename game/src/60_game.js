@@ -3,22 +3,26 @@ const SLOT_KEY=i=>'namelessflame_slot_'+i,META_KEY='namelessflame_meta';
 const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[],objs:[],boss:null,cam:{x:0,y:0,_x:0,_y:0},shake:0,hitstop:0,slowT:0,fade:0,white:0,ui:null,time:0,
  banner:null,card:null,tip:null,shardPop:null,weaponPop:0,soulWarn:0,ftxt:[],perils:[],fx:[],near:null,fps:0,critters:[],lightning:0,hbPulse:0};
 // Red "!" over an attacker: the move it is starting cannot be blocked. Roll.
-G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(e===G.boss)SYNC.cue(e);if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
+G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(G.boss&&(e===G.boss||e===G.boss.o))SYNC.cue(G.boss,e);if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
 G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m);if(n>=5&&SYNC.inB)SYNC.land('shake')};
 // The fight score follows the guardian (Music.drop/impact in 00e_music.js). A telegraphed attack (G.peril) empties the music;
 // the moment it lands brings it back on a downbeat. Landing is the first of: its hitbox goes live (Boss.strike), a heavy shake
 // from the guardian's own update, a new projectile or hazard (at the end of its warning, if it has one), or the move giving way
 // to rest; never in its first 0.2 s. A hit taken in the air (a leap) waits for the landing. Dawnbreak always drops; other
 // attacks at most every 9-13 s. Aldren's kneel after Dawnbreak hushes the score while the choice is open.
-const SYNC={b:null,s:'',why:'',inB:0,np:0,nh:0,wait:0,
- cue(b){if(!b.active||b.kneel||b.state==='riposte'||this.b)return;const big=b.id==='aldren'&&b.state==='dawnbreak';
-  if(Music.held){if(!Music.adopt(big?4.5:3))return}   /* a phase drop still held lands on this attack */
-  else if(!Music.drop({force:big&&Snd.ac&&Snd.ac.currentTime-Music.lastHit>1.5,gap:rand(9,13),max:big?4.5:3,big}))return;this.b=b;this.s=b.state;this.why='';this.wait=0},
- land(why){const b=this.b;if(!b||b.t<.2)return;this.b=null;this.why=why;Music.impact()},
+// each guardian's last and biggest move: the music always clears for it, and its hit brings the choir and bell
+const SYNC_ULT={sallow:'witching',captain:'brandcharge',elda:'wildfire',aldren:'dawnbreak'};
+// b: the guardian; a: the body making the attack (the guardian, or a part of it such as Odo)
+const SYNC={b:null,a:null,s:'',why:'',inB:0,np:0,nh:0,wait:0,
+ cue(b,a=b){if(!b.active||b.kneel||a.state==='riposte'||this.b)return;const big=SYNC_ULT[b.id]===a.state;
+  if(Music.held){if(!Music.adopt(big?4.5:3))return;if(big)Music.big=true}   /* a phase drop still held lands on this attack */
+  else if(!Music.drop({force:big&&Snd.ac&&Snd.ac.currentTime-Music.lastHit>1.5,gap:rand(9,13),max:big?4.5:3,big}))return;this.b=b;this.a=a;this.s=a.state;this.why='';this.wait=0},
+ land(why){const b=this.b,a=this.a;if(!b||a.t<.2)return;this.b=this.a=null;this.why=why;Music.impact()},
  pre(){this.inB=1;this.np=G.proj.length;this.nh=G.haz.length},
- tick(dt){this.inB=0;const b=this.b,B=G.boss;if(B)Music.hush(B.id==='aldren'&&B.state==='spent'&&!B.kneel);if(!b)return;
-  if(b!==B||b.kneel||b.dead||!G.player||G.player.dead){this.b=null;return}
-  if(b.state!==this.s){if(PZ_REST.includes(b.state)||b.state==='stun'){this.b=null;this.why='next';Music.impact();return}this.s=b.state}   /* a follow-up move: still coming */
+ tick(dt){this.inB=0;const b=this.b,a=this.a,B=G.boss;if(B)Music.hush(B.id==='aldren'&&B.state==='spent'&&!B.kneel);if(!b)return;
+  if(b!==B||b.kneel||b.dead||a.fallen||!G.player||G.player.dead){this.b=this.a=null;return}
+  if(a.state!==this.s){if(PZ_REST.includes(a.state)||a.state==='stun'){this.b=this.a=null;this.why='next';Music.impact();return}this.s=a.state}   /* a follow-up move: still coming */
+  if(a!==b)return;   /* a part of the guardian lands by its strike or its shake; what the rest of it throws is not this attack */
   let d=99;for(const q of G.proj.slice(this.np))if(!q.friendly)d=Math.min(d,q.wait||0);for(const h of G.haz.slice(this.nh))d=Math.min(d,(h.warn||0)+Math.max(0,-(h.t||0)));
   if(d<.1)this.land('spawn');else if(d<99&&!this.wait)this.wait=d;   /* it lands when its warning ends */
   if(this.wait>0){this.wait-=dt;if(this.wait<=0)this.land('timed')}}};

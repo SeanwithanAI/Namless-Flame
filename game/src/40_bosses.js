@@ -49,7 +49,7 @@ class Boss{
   const drop=!!(this.D.fly||this.id==='gullet'||(this.phase>1&&Math.random()<.45));spawnEcho(this,drop);if(this.phase>2&&!this.D.fly&&Math.random()<.5)spawnEcho(this,!drop)}
  go(s){this.state=s;this.t=0;this.hitDone=false;if(this.perilous&&this.perilous(s))G.peril(this)}
  face2(){this.face=G.player.cx<this.cx?-1:1}
- strike(hb,dmg,o){if(SYNC.b===this&&(this.onGround||this.D.fly||this.noGrav))SYNC.land('strike');if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this,o))this.hitDone=true}}
+ strike(hb,dmg,o){if(SYNC.a===this&&(this.onGround||this.D.fly||this.noGrav))SYNC.land('strike');if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this,o))this.hitDone=true}}
  fhb(ox,oy,w,h){return{x:this.face>0?this.cx+ox:this.cx-ox-w,y:this.by+oy,w,h}}
  update(dt){this.anim+=dt;this.t+=dt;if(this.flash>0)this.flash-=dt;this.hpGhost=this.hpGhost>this.hp?Math.max(this.hp,this.hpGhost-dt*60):this.hp;
   if(this.dead){this.deathT+=dt;this.alpha=Math.max(0,1-this.deathT/2.2);if(Math.random()<.5)Parts.burst(this.cx+rand(-this.w/2,this.w/2),this.cy+rand(-this.h/2,this.h/2),3,{c:['#ff8a2a','#ffd080','#2a1a1a'],sp0:20,sp1:80,g:-40,l0:.4,l1:1,s:2,keep:1});
@@ -1052,7 +1052,7 @@ class Aldren extends Boss{
   case 'laststand':this.vx=0;if(this.t>1.6){this.go('recover');this.rt=.05}break;
   case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
  end(){this.go('walk');this.noGrav=false;this.cool=this.last?rand(0,.14):this.phase>2?rand(.04,.24):this.phase>1?rand(.1,.34):rand(.3,.6)}
- onPhase2(){SFX.bell();G.addShake(8);if(SET.flash)G.white=Math.max(G.white,.6);this.dbT=0;Music.wait(1.8);   /* Dawnbreak comes next: the silence waits for it */
+ onPhase2(){SFX.bell();G.addShake(8);if(SET.flash)G.white=Math.max(G.white,.6);this.dbT=0;Music.wait(3);   /* Dawnbreak comes as soon as he is free: the silence waits for it */
  G.ftxt.push({x:this.cx,y:this.y-12,text:'Then I won\'t hold back. I never could, with you.',t:0,c:'#fff0c0'});
   Parts.burst(this.cx,this.cy-10,40,{c:['#fff0c0','#ffd080','#ffffff'],sp0:40,sp1:180,l0:.4,l1:1})}
  onPhase3(){SFX.bell();this.dbT=Math.min(this.dbT,3);G.ftxt.push({x:this.cx,y:this.y-12,text:'I buried you once. Don\'t make me do it twice.',t:0,c:'#fff0c0'})}
