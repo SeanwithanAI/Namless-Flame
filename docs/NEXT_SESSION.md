@@ -319,6 +319,19 @@ off with Options → Lighting: Simple (`atmoOn()`), for slow phones.
     - Penitent: iron manacles, a padlock where the chains cross and a knotted cord. White Wolf: scars.
     - Rime Wraith: a cracked ice mask and frost crystals. Pathfinder: a fur collar, a bolt bandolier, a sun badge and the
       crossbow slung on the back.
+  - **Rooms** (`renderRoom`, `terrainShade` and `buildBG` in 20_art.js). The checker-dithered fill is gone; each area has a material
+    (`TERRAIN_MAT`), with tones chosen per block, cell or band and light from the upper left:
+    - masonry for crypt, tower, chapel, abbey, well, lighthouse and castle (`MASONRY` sets block sizes): mortar, bevels, chipped
+      corners, cracks and moss near the top;
+    - boulders for coast, deep, tide, bridge, snow and glacier (larger ice blocks with streaks), with a weed crust on the coast;
+    - earth strata for village, fields, camp, road and mill, with embedded stones, pebbles and roots hanging from ceilings.
+    Ground tops have a ragged lip with drips and a cast shadow line under it; snowy areas get a thicker cap with icicle drips.
+    Floors get pebbles and rubble. Backgrounds:
+    - jagged snow-capped mountains (`peak`) and firs with snow on the boughs (`pine`) in the Frost Peaks;
+    - a castle skyline (`castleSil`) with conical roofs, pennants, crenels, slit windows and a lit gate;
+    - timber-framed cottages with smoke (`cottage`) in Wenhollow and on the coast.
+    The pixel loops live in small top-level functions (`terField`, `terrainShade`, `terVor`): closures over the big arrays inside
+    `renderRoom` made V8 run them about 5x slower. All 60 rooms now prerender in about 1.5 s headless (1.1 s before).
 
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
