@@ -288,7 +288,17 @@ off with Options → Lighting: Simple (`atmoOn()`), for slow phones.
     of music stuck to her gown, barnacles at the hem, and lace on her veil. Saint Elda has an apron with a pocket and a red-thread cross,
     a key ring at her belt, and a ring handle on her lamp. Each Brine Twin has a strap and a satchel with a red-sealed letter, and Ness
     also has a coil of rope. Old Gullet has scales and barnacles on his segments, two old harpoons with frayed rope in his back, barbels,
-    and scars on his head. **Next:** Chapters III–IV (the owner keeps the original character size; a 1.5x mock-up was rejected).
+    and scars on his head.
+  - **Chapter III guardians** (same sizes and moves): Abbot Kerrin has frost on his habit and hood, icicles in his beard, a rosary
+    with an ice pendant, a faint ember glowing in his chest (the Prince's ember that keeps him alive; frost cracks glow over it in
+    phase 2), rope cords, and a pierced, domed censer. The Rimehart Stag has fur strokes, a belly fringe, snow on its back, gold hoof
+    bands, gold sacred markings on its flank (they burn in phase 2), and a faded red ribbon from the old royal hunt tied at its antler.
+    Lady Isolde has pearls on her diadem, a lace edge on her veil, an embroidered bodice, a pearl necklace, a dried wedding rose, gown
+    pleats with a lace hem, and a swept-hilt rapier. Hroth has a fur pelt with snow over his back shoulder, a bronze torc from the old
+    king's war-band, woad runes and scars, icicles in his beard, and leather wraps. The Hollow Sentinel has faulds, gold knee cops, a
+    crown on its breastplate, rust streaks, a hole where the ember shows through, ember light at the gorget, a riveted and cracked helm,
+    and a halberd with langets, wraps, a back hook and a red tassel. **Next:** the NPCs, then Chapter IV (the owner keeps the original
+    character size; a 1.5x mock-up was rejected).
 
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
