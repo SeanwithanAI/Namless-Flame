@@ -282,8 +282,13 @@ off with Options → Lighting: Simple (`atmoOn()`), for slow phones.
     fringed shawl, a patch and robe folds, a violet embroidered hem (glowing in phase 2), charms and a twig doll on her girdle, and age
     lines. Ossian has a riveted and scratched helm with breathing holes, steel faulds, gold knee guards, gold bells on his cape, and a
     wrapped grip. Gnasher's barding has rivets (`C.rivets` in `quad`), and he has scars on his muzzle and flank (`C.scars`). Captain Garran
-    shares the Loyalist cuirass (`plateChest`) and adds an officer's chain and medallion. **Next:** the same pass for Chapters II–IV
-    (the owner keeps the original character size; a 1.5x mock-up was rejected).
+    shares the Loyalist cuirass (`plateChest`) and adds an officer's chain and medallion.
+  - **Chapter II guardians** (same sizes and moves): Admiral Morrow has a double row of brass buttons, braid, gold epaulette fringe,
+    coat skirts, and barnacles and kelp on his coat, hat and cape. The Choir Matron has gown pleats, a gold embroidered collar, a sheet
+    of music stuck to her gown, barnacles at the hem, and lace on her veil. Saint Elda has an apron with a pocket and a red-thread cross,
+    a key ring at her belt, and a ring handle on her lamp. Each Brine Twin has a strap and a satchel with a red-sealed letter, and Ness
+    also has a coil of rope. Old Gullet has scales and barnacles on his segments, two old harpoons with frayed rope in his back, barbels,
+    and scars on his head. **Next:** Chapters III–IV (the owner keeps the original character size; a 1.5x mock-up was rejected).
 
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
