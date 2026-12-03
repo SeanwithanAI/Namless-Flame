@@ -123,4 +123,4 @@ jobs:
           gh release create latest dist/*.zip dist/*.exe dist/*.apk \
             --title "The Nameless Flame: latest build" \
             --notes "Built from ${GITHUB_REF_NAME} at ${GITHUB_SHA::7}. Windows: download the .zip, extract it and run The Nameless Flame.exe, or run the single portable .exe (Windows may warn that the app is unrecognised because it is not code-signed: choose More info, then Run anyway). Android: download NamelessFlame-android.apk on the phone and open it (allow installing from your browser or files app when asked). Browser (and itch.io): NamelessFlame-web.zip holds index.html; open it in a browser, or upload the zip to itch.io as an HTML game. Saves carry over when you install a newer build over an older one." \
-            --prerelease --target "$GITHUB_SHA"
+            --latest --target "$GITHUB_SHA"

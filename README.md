@@ -3,7 +3,7 @@
 <p align="center"><b>A dark 2D soulslike metroidvania by SCreativeStudio</b><br>
 Windows · Android · any modern browser &nbsp;|&nbsp; keyboard and mouse, any controller, or touch</p>
 
-<p align="center"><a href="https://github.com/SeanwithanAI/Namless-Flame/releases/latest"><b>Download the latest build</b></a></p>
+<p align="center"><a href="https://github.com/SeanwithanAI/Namless-Flame/releases/tag/latest"><b>Download the latest build</b></a></p>
 
 <p align="center"><img src="itch/2_brann.jpg" alt="Fighting Brann, the Burned Shepherd, among burning trees" width="100%"></p>
 
@@ -68,7 +68,7 @@ yourself. Repository: [SeanwithanAI/Namless-Flame](https://github.com/Seanwithan
 
 ## Download and play (Windows and Android)
 
-Download the **[latest build](https://github.com/SeanwithanAI/Namless-Flame/releases/latest)** from the Releases page:
+Download the **[latest build](https://github.com/SeanwithanAI/Namless-Flame/releases/tag/latest)** from the Releases page:
 
 - `NamelessFlame-<version>-win-x64.zip`: extract it and run `The Nameless Flame.exe`, or
 - `NamelessFlame-<version>-portable.exe`: a single file you can run directly.
