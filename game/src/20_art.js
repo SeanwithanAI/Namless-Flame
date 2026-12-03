@@ -631,10 +631,12 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
     for(const sg of[-1,1]){ctx.strokeStyle='#5a3a20';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(.4,sg*.8);ctx.quadraticCurveTo(3.4+bend*.3,sg*6,1.2-bend*.4,sg*10.4);ctx.quadraticCurveTo(.2,sg*11.4,-.8,sg*11);ctx.stroke();
      ctx.strokeStyle='#8a6038';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(1,sg*1);ctx.quadraticCurveTo(3.6+bend*.3,sg*6,1.6-bend*.4,sg*10);ctx.stroke()}
     R(-.4,-1.2,1.6,2.4,'#2a1a10');ctx.strokeStyle='#e8e0d0';ctx.lineWidth=.4;ctx.beginPath();ctx.moveTo(-.7,-10.9);ctx.lineTo(-1-(draw?k2*3.6:0),0);ctx.lineTo(-.7,10.9);ctx.stroke();ctx.scale(1.35,1.35);if(draw){const pull=k2*3.6;R(-1-pull,-.3,5+pull,.6,'#e8e0d0');poly([3.6,-1,5.4,0,3.6,1],'#d8d8e0');if(st==='volleyW')for(const d of[-1.2,1.2])R(-1-pull,d-.3,5+pull,.5,'#cfc6b0')}ctx.restore()}};
-  humanoid(P,{limb:'#3d3a2c',limbDk:'#2a281e',body:'#47432f',bodyDk:'#302d1f',bodyHi:'#625d44',belt:'#5a3a20',hand:'#c8bea6',fore:'#5a5444',boot:'#241c14'});break}
+  humanoid(P,{limb:'#3d3a2c',limbDk:'#2a281e',body:'#47432f',bodyDk:'#302d1f',bodyHi:'#625d44',belt:'#5a3a20',hand:'#c8bea6',fore:'#5a5444',boot:'#241c14',skirt:'#3a3628',skirtDk:'#24221c',bracer:'#5a3a20',folds:false,
+   chest:k=>{ctx.strokeStyle='#5a3a20';ctx.lineWidth=.9*k;ctx.beginPath();ctx.moveTo(-3.4*k,-10*k);ctx.lineTo(3.4*k,-2.4*k);ctx.stroke();R(-.2*k,-6.6*k,1.2*k,1.2*k,'#8a7a5a');
+    R(1.2*k,-9.4*k,1.8*k,1.6*k,'#3a3628');for(let i=0;i<3;i++)circ((1.4+i*.6)*k,-9.6*k,.14*k,'#8a8270')}});break}
  case 'crow':{const sw=st==='swoop'||st==='dive',f=sw?-.6:Math.sin(t*18),body='#17131b',hi='#30283a';
   for(let i=0;i<3;i++)strand(-3.6,-4.4,-1.5+(i-1)*.22+(sw?.2:0),5.4,2.2,i===1?hi:body,0,3);
-  blob([-5,-4,-2,-6.6,3,-6.4,5.2,-4.6,2,-2.2,-3,-2.6],body);circ(4.8,-6,2.5,body);R(3.4,-7.6,2.6,.6,hi);poly([6.4,-6.9,10.6,-5.8,6.6,-5],'#c9a24a');poly([6.4,-5.6,9,-5.4,6.6,-5],'#8a6a2a');glow(5.6,-6.5,.7,.9,'255,60,60');
+  blob([-5,-4,-2,-6.6,3,-6.4,5.2,-4.6,2,-2.2,-3,-2.6],body);circ(4.8,-6,2.5,body);for(let i=0;i<4;i++)strand(2.8+i*.7,-4.4,.5+i*.15,2.4,1,i%2?hi:'#0e0b12',.3,3);strand(-4.4,-5.4,-2.2,2.4,.7,hi,.4,3);R(3.4,-7.6,2.6,.6,hi);poly([6.4,-6.9,10.6,-5.8,6.6,-5],'#c9a24a');poly([6.4,-5.6,9,-5.4,6.6,-5],'#8a6a2a');glow(5.6,-6.5,.7,.9,'255,60,60');
   const base=sw?-1.7:lerp(-2.8,-.7,(f+1)/2),spread=sw?.12:.24;
   for(let i=0;i<5;i++)strand(1.2,-6,base+.25+(i-2)*spread,8.4-i*.7,2.4,'#0e0b12',-.3,4);  // far wing
   for(let i=0;i<5;i++)strand(-.6,-5.6,base+(i-2)*spread,9.4-i*.8,2.6,i%2?'#3a3048':body,-.3,4);break}
@@ -646,7 +648,10 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
    backItem:h=>{ctx.save();ctx.translate(h[0]+2,h[1]-3);circ(0,0,6.6,'#26282e');circ(0,0,5.6,'#a8842a');for(let i=0;i<6;i++){const a=i*1.05;R(Math.cos(a)*3.6-.4,Math.sin(a)*3.6-.4,.8,.8,'#f0d27a')}circ(0,0,1.8,'#f0d27a');
     for(let i=0;i<4;i++)circ(hash2(i,3)*8-4,hash2(i,4)*8-4,.7+hash2(i,5)*.6,'#5a4416');ctx.restore()},
    frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);weaponShape('spear',spA,20);ctx.restore()}};
-  const H=humanoid(P,{limb:'#5a6070',limbDk:'#40444f',body:'#4e5462',bodyDk:'#383c47',bodyHi:'#8a90a0',tabard:'#2c3a5a',belt:'#3a2a1a',buckle:'#b8902a',hand:'#8a8478',fore:'#5a6070',shin:'#5a6070',boot:'#26282e'});
+  const H=humanoid(P,{limb:'#5a6070',limbDk:'#40444f',body:'#4e5462',bodyDk:'#383c47',bodyHi:'#8a90a0',tabard:'#2c3a5a',belt:'#3a2a1a',buckle:'#b8902a',hand:'#8a8478',fore:'#5a6070',shin:'#5a6070',boot:'#26282e',
+   trim:'#b8902a',skirt:'#40444f',skirtDk:'#2a2d36',bracer:'#40444f',knee:'#6a7080',folds:false,
+   chest:k=>{for(let i=0;i<6;i++)circ((-2.6+i*1.1)*k,(-10.2+(i%2)*.4)*k,.32*k,'#7a8090');for(const [x,y] of[[-2.6,-5],[3,-7.4]]){ctx.globalAlpha=.5;circ(x*k,y*k,.6*k,'#7a4a2a');ctx.globalAlpha=1}
+    ctx.save();ctx.translate(1.2*k,-6.4*k);ctx.rotate(-.5);R(0,-.25*k,4*k,.5*k,'#5a4430');poly([4*k,-.8*k,5.2*k,0,4*k,.8*k],'#c8c2b0');ctx.restore();R(1*k,-6.8*k,.8*k,.8*k,'#2a1010')}});
   for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.4:-.6),H.hip[1]+.4,(i?.05:-.25)-lean*.6+Math.sin(T0*3+i*2)*.1,6.4,2.8,i?'#2c3a5a':'#22304a',.1,4);break}
  case 'warden':{const aim=st==='aim',k2=aim?Math.min(1,e.t/.85):0,kick=st==='kick',kw=st==='kickW',stg=st==='stagger';
   const P={k:1.1,bob:0,lean:kick?-.12:aim?.08:.04,legF:kick?[1.45,.1]:kw?[.6,.9]:[.3,.3],legB:[-.35,.3],armF:aim?[1.55,.05]:[.8,1.2],armB:aim?[1.45,.4]:[1.1,1.1],
@@ -654,12 +659,15 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
     blob([-3.2,-6.2,-2.8,-9.2,.6,-10.4,3.8,-9,4,-6.2],'#4a505e');R(-.4,-8.6,2,1.6,'#c8a03a')},
    frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);ctx.rotate(aim?0:.35);R(-4,-1,13,2,'#4a3424');R(-4,-1,13,.6,'#6a4a30');ctx.strokeStyle='#5a5f6b';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(7,-6);ctx.quadraticCurveTo(9,0,7,6);ctx.stroke();
     ctx.strokeStyle='#d8d0c0';ctx.lineWidth=.4;ctx.beginPath();ctx.moveTo(7,-6);ctx.lineTo(7-3*(1-k2),0);ctx.lineTo(7,6);ctx.stroke();if(aim){R(-2,-.6,12,1,'#5a5048');poly([10,-1.4,12.6,-.1,10,1.2],'#c8c8d0');if(k2>.75)glow(12.6,0,1.6,1,'255,230,200')}ctx.restore()}};
-  humanoid(P,{limb:'#3e3236',limbDk:'#2c2226',body:'#4a3a3a',bodyDk:'#352828',bodyHi:'#6a5050',belt:'#2a1a12',buckle:'#c8a03a',hand:'#3b3f4a',fore:'#3b3f4a',shin:'#3b3f4a',boot:'#22252c',pauldron:'#4a505e'});
+  humanoid(P,{limb:'#3e3236',limbDk:'#2c2226',body:'#4a3a3a',bodyDk:'#352828',bodyHi:'#6a5050',belt:'#2a1a12',buckle:'#c8a03a',hand:'#3b3f4a',fore:'#3b3f4a',shin:'#3b3f4a',boot:'#22252c',pauldron:'#4a505e',
+   trim:'#c8a03a',skirt:'#352828',skirtDk:'#22181a',bracer:'#2c2226',folds:false,
+   chest:k=>{ctx.strokeStyle='#c8a03a';ctx.lineWidth=.3*k;ctx.beginPath();ctx.moveTo(-2.4*k,-10.4*k);ctx.quadraticCurveTo(.4*k,-6.4*k,3.2*k,-10.4*k);ctx.stroke();circ(.4*k,-6.6*k,.9*k,'#c8a03a');circ(.4*k,-6.6*k,.4*k,'#6e1b24');
+    blob([-3*k,-.4*k,-1*k,-.4*k,-.8*k,2.4*k,-2*k,3*k,-3.2*k,2.2*k],'#5a3a24');circ(-2*k,1*k,.35*k,'#e8c860');R(-2.6*k,-.6*k,1.4*k,.4*k,'#c8a03a')}});
   if(!stg){ctx.save();ctx.translate(10,0);ctx.rotate(-.05);blob([-3,-1,-3.4,-19,4.6,-20,5,-1],'#2a2228');blob([-2.2,-2,-2.6,-18,3.8,-19,4.2,-2],'#6e1b24');R(-1.6,-19.2,6,1,'#c8a03a');
    R(-.2,-12,3,2.2,'#d8b860');strand(0,-12,-2.6,3.6,1.1,'#d8b860',.9,3);strand(2.6,-12,2.6,3.6,1.1,'#d8b860',-.9,3);R(.6,-9.9,1.4,3.4,'#d8b860');R(-6,-5,6,1,'#3a2a1a');ctx.restore()}break}
  case 'wisp':{const fl=st==='flare',k2=fl?Math.min(1,e.t/.75):0,sh=fl?Math.sin(T0*60)*k2*1.2:0,r=3.6+k2*2.8;ctx.translate(sh,-5+Math.sin(T0*3+e.x)*1);
   ctx.globalCompositeOperation='lighter';for(let i=0;i<5;i++){const a=Math.PI+Math.sin(T0*6+i*1.3)*.5+(i-2)*.25;strand(0,1,a,7+Math.sin(T0*9+i)*2+k2*4,4.4-i*.3,i%2?'#ff6a1a':'#ffa040',Math.sin(T0*5+i)*.5,4)}
-  circ(0,0,r+3,`rgba(255,120,40,${.25+k2*.3})`);circ(0,0,r,fl&&Math.floor(T0*20)%2?'#fff4e0':'#ffb050');circ(0,-.4,r*.55,'#fff0c8');ctx.globalCompositeOperation='source-over';
+  circ(0,0,r+3,`rgba(255,120,40,${.25+k2*.3})`);circ(0,0,r,fl&&Math.floor(T0*20)%2?'#fff4e0':'#ffb050');circ(0,-.4,r*.55,'#fff0c8');for(let i=0;i<3;i++){const a=T0*(4+i)+i*2.1;circ(Math.cos(a)*(r+2.8),Math.sin(a)*(r+2.8)*.6,.55,'#ffd080')}ctx.globalCompositeOperation='source-over';
   R(-1.6,-1.2,1,1.3,'#5a1a08');R(.8,-1.2,1,1.3,'#5a1a08');if(fl)R(-.8,1,1.6,.8,'#5a1a08');break}
  // ---- Chapter II ----
  // Drowned Deckhand: sea-grey skin, a rag bandana, barnacles, a notched cutlass; water drips from him
@@ -672,7 +680,11 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
     blob([-3.2,-5,-2.8,-8,.6,-8.6,3.8,-7.2,3.4,-5.6,0,-6.2],'#6a2a26');strand(-3,-6.4,-1.9+Math.sin(T0*3)*.2,4,1.4,'#5a221e',.3,4);
     circ(-1.6,-2.4,.7,'#b8b49c');circ(-.6,-1.6,.5,'#a8a48c')},
    frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);weaponShape('sword',up?-.4:sw?0:.9,13);ctx.restore()}};
-  const H=humanoid(P,{limb:'#6a7a74',limbDk:'#4a5652',body:'#3e4a52',bodyDk:'#2a3238',bodyHi:'#6a7a84',belt:'#2a2018',hand:'#7a8a84',fore:'#6a7a74',shin:'#3a3a34',boot:'#1e2224'});
+  const H=humanoid(P,{limb:'#6a7a74',limbDk:'#4a5652',body:'#3e4a52',bodyDk:'#2a3238',bodyHi:'#6a7a84',belt:'#2a2018',hand:'#7a8a84',fore:'#6a7a74',shin:'#3a3a34',boot:'#1e2224',
+   skirt:'#2a3438',skirtDk:'#1e2628',bracer:'#8a7a5a',folds:false,
+   chest:k=>{ctx.strokeStyle='#6a7a84';ctx.lineWidth=.45*k;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-3.8*k,(-9+i*2)*k);ctx.lineTo(3.9*k,(-9.3+i*2)*k);ctx.stroke()}
+    for(const [x,y,r] of[[-2.6,-6,.6],[-2,-4.8,.45],[2.8,-3.2,.5]]){circ(x*k,y*k,r*k,'#a8a490');circ(x*k,y*k,r*.45*k,'#2a3432')}}});
+  strand(H.hip[0]+2.6,H.hip[1]-1.4,.1+Math.sin(T0*2.4)*.1,5,.9,'#8a7a5a',.2,3);
   for(let i=0;i<3;i++)strand(H.hip[0]-2+i*1.8,H.hip[1]-.4,-.1+i*.1+Math.sin(T0*2.6+i)*.1,5.4-(i%2),2.2,i%2?'#3a4648':'#2a3438',.12,4);
   if(Math.random()<.08)Parts.add(e.cx+rand(-4,4),e.y+rand(4,18),{c:'#9ac8d8',vy:30,g:300,life:.4,s:1});break}
  // Choir Acolyte: a drowned chorister in a waterlogged surplice; the mouth glows cold blue as it sings
@@ -680,6 +692,7 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
   ctx.translate(0,bob-1);
   blob([-5.5,0,-4.6,-9,-3.4,-14,0,-16,3.4,-14,4.8,-9,5.8,0],'#b8c2c4');blob([-5.5,0,-4.6,-9,-3.4,-14,-1,-15,-1.6,-6,-2.6,0],'#8a9698');
   for(let i=0;i<5;i++)strand(-5+i*2.5,-.5,Math.sin(T0*2.2+i)*.18,3+hash2(i,e.x|0)*2,2.2,i%2?'#a8b2b4':'#94a0a2',.2,3);
+  R(.4,-13.4,1.4,12.6,'#2a3640');R(.4,-1.6,1.4,.6,'#c8a050');for(let i=0;i<8;i++)circ(-4.8+i*1.45,-1,.32,'#e8eef0');strand(-4,-9,.2+Math.sin(T0*2+e.x)*.15,6,.9,'#3a5a3a',.3,4);
   blob([-3.6,-13,-2.2,-16.4,2.6,-16.4,3.8,-13,0,-12],'#2a3640');
   ctx.save();ctx.translate(.4,-16);npcFace('#a8b4b8','#7a868a',{closed:!(sing||hw||hy)});ctx.restore();
   circ(2.6,-17.4,(sing||hw||hy)?.9+k2*.5:.5,'#0c1418');if(sing||hw||hy)glow(2.6,-17.4,1.2+k2*2.2,.6+k2*.4,'150,210,255');
@@ -690,7 +703,7 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
  case 'lamprey':{const lw=st==='lungeW',ln=st==='lunge',open=lw||ln;ctx.translate(0,-4);
   for(let i=9;i>=1;i--){const x=-i*2.8,y=Math.sin(T0*(ln?14:8)-i*.7)*Math.min(2.4,i*.35),r=Math.max(.9,3-i*.22);circ(x,y,r,'#3a4a44');circ(x,y-r*.35,r*.6,'#5a6a5a')}
   poly([-26,0,-31,-3,-30,3],'#3a4a44');
-  blob([-4,-2.8,0,-3.4,5,-2.8,8,-1,8,1,5,2.8,0,3.4,-4,2.8],'#46564e');blob([-4,-2.8,0,-3.4,5,-2.8,6,-1,-1,-1],'#6a7a6a');
+  poly([-4,-2.6,-1,-4.6,3,-3],'#2e3c36');blob([-4,-2.8,0,-3.4,5,-2.8,8,-1,8,1,5,2.8,0,3.4,-4,2.8],'#46564e');for(let i=0;i<5;i++)circ(-2.6+i*1.8,1.8,.35,'#8a9a7a');blob([-4,-2.8,0,-3.4,5,-2.8,6,-1,-1,-1],'#6a7a6a');
   for(let i=0;i<4;i++)circ(-1+i*1.6,-.6,.4,'#1a2220');circ(4.4,-1.4,.8,'#0a0e0c');glow(4.4,-1.4,.9+(lw?1:0),.8,'200,255,150');
   if(open){circ(8.2,0,2.6,'#2a0e10');for(let i=0;i<8;i++){const a=i*Math.PI/4;R(8.2+Math.cos(a)*1.8-.3,Math.sin(a)*1.8-.3,.6,.6,'#e8e0c8')}}else blob([7,-1,9.4,0,7,1],'#2a3430');break}
  // Dawnguard Sentry: a living vanguard soldier, sun-gilt shield and spear; in doubt the spear dips
@@ -700,7 +713,10 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
    head:()=>{npcFace('#c8a890','#9a7a68');R(2.2,-4.6,1.1,doubt?1.1:.5,'#1c1622');blob([-3.2,-5,-3,-8.4,.6,-9.4,4,-8,4.2,-5.4,.4,-6.2],'#c8c8d0');R(-3.2,-5.4,7.6,1,'#a8a8b4');circ(.4,-9.8,1,'#e8c060');strand(.4,-10,-1.4+Math.sin(T0*3)*.2,5,1.6,'#c83a2a',.3,4)},
    backItem:h=>{ctx.save();ctx.translate(h[0]+2,h[1]-3);circ(0,0,6.6,'#2a2c34');circ(0,0,5.6,'#d8b040');for(let i=0;i<8;i++){const a=i*.785;R(Math.cos(a)*3.8-.4,Math.sin(a)*3.8-.4,.8,.8,'#fff0b0')}circ(0,0,2,'#fff0b0');ctx.restore()},
    frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);weaponShape('spear',spA,20);ctx.restore()}};
-  const H=humanoid(P,{limb:'#7a8090',limbDk:'#5a6070',body:'#6a7284',bodyDk:'#4a5060',bodyHi:'#b0b8c8',tabard:'#2a4a8a',belt:'#4a3420',buckle:'#e0b040',hand:'#c8a890',fore:'#8a90a0',shin:'#7a8090',boot:'#2e2a28'});
+  const H=humanoid(P,{limb:'#7a8090',limbDk:'#5a6070',body:'#6a7284',bodyDk:'#4a5060',bodyHi:'#b0b8c8',tabard:'#2a4a8a',belt:'#4a3420',buckle:'#e0b040',hand:'#c8a890',fore:'#8a90a0',shin:'#7a8090',boot:'#2e2a28',
+   trim:'#e0b040',skirt:'#5a6070',skirtDk:'#3e4250',bracer:'#4a3420',knee:'#a8b0c0',folds:false,
+   chest:k=>{for(let i=0;i<6;i++)circ((-2.6+i*1.1)*k,(-10.2+(i%2)*.4)*k,.32*k,'#9aa0b0');circ(.4*k,-6.4*k,1*k,'#e0b040');for(let i=0;i<6;i++){const a=i*1.05;R((.4+Math.cos(a)*1.6-.2)*k,(-6.4+Math.sin(a)*1.6-.2)*k,.4*k,.4*k,'#e0b040')}
+    blob([-3.2*k,-.4*k,-1.2*k,-.4*k,-1.2*k,2.2*k,-3.2*k,2.2*k],'#5a4430');R(-2.6*k,.2*k,.8*k,.5*k,'#c8a040')}});
   for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.4:-.6),H.hip[1]+.4,(i?.05:-.25)-lean*.6+Math.sin(T0*3+i*2)*.1,6.4,2.8,i?'#2a4a8a':'#22407a',.1,4);break}
  // Dawnguard Paladin: gilded plate, a white tower shield with the sun, a war-hammer
  case 'paladin':{const ph=t*4,w=st==='chase'&&Math.abs(e.vx)>4,sw=st==='slamW',sl=st==='slam',bash=st==='bash',stg=st==='stagger',ha=sw?-2.7:sl?1.5:.7;
@@ -709,9 +725,13 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
    head:()=>{blob([-3.6,.2,-4,-5.8,-1,-8.6,3,-8,4.4,-4.6,4,.2],'#e0c878');blob([-3.6,.2,-4,-5.8,-1.4,-8.2,-.6,.2],'#a89048');R(1,-5,3.4,1,'#1a140c');R(2.4,-5.6,.9,4,'#1a140c');
     for(let i=0;i<5;i++){const an=-Math.PI/2+(i-2)*.35;poly([.2,-8.4,.2+Math.cos(an)*4,-8.4+Math.sin(an)*4,.2+Math.cos(an+.12)*3,-8.4+Math.sin(an+.12)*3],'#fff0b0')}},
    backItem:h=>{ctx.save();ctx.translate(h[0]+2.4,h[1]-4);blob([-4,-9,5,-9,5.4,7,.6,11,-4.4,7],'#c8c2b0');blob([-3,-8,4.2,-8,4.4,6.2,.6,9.6,-3.4,6.2],'#f4f0e6');
-    circ(.6,-1,2.4,'#d8b040');for(let i=0;i<8;i++){const a=i*.785;R(.6+Math.cos(a)*3.8-.4,-1+Math.sin(a)*3.8-.4,.8,.8,'#d8b040')}ctx.restore()},
+    circ(.6,-1,2.4,'#d8b040');for(let i=0;i<8;i++){const a=i*.785;R(.6+Math.cos(a)*3.8-.4,-1+Math.sin(a)*3.8-.4,.8,.8,'#d8b040')}
+    R(2.6,-7.4,.8,4.4,'#e8dcc0');R(3.6,-7.4,.7,3.4,'#d8ccb0');circ(3.3,-7.6,1.1,'#a8201c');circ(3.3,-7.6,.45,'#d84a3a');ctx.restore()},
    frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);ctx.rotate(ha);R(-2,-.8,16,1.6,'#5a4430');R(12,-3.6,5,7.2,'#8a8a96');R(12,-3.6,5,1.2,'#d8d8e0');if(sw&&e.t>.5){ctx.globalCompositeOperation='lighter';circ(14.5,0,4,'rgba(255,220,150,.4)');ctx.globalCompositeOperation='source-over'}ctx.restore()}};
-  const H=humanoid(P,{limb:'#c8b070',limbDk:'#9a8448',body:'#dcc27c',bodyDk:'#b09450',bodyHi:'#fff6d8',tabard:'#f4f0e6',belt:'#4a3420',buckle:'#e0b040',pauldron:'#e8d08a',hand:'#c8b070',fore:'#d8c080',shin:'#c8b070',boot:'#4a3e30'});
+  const H=humanoid(P,{limb:'#c8b070',limbDk:'#9a8448',body:'#dcc27c',bodyDk:'#b09450',bodyHi:'#fff6d8',tabard:'#f4f0e6',belt:'#4a3420',buckle:'#e0b040',pauldron:'#e8d08a',hand:'#c8b070',fore:'#d8c080',shin:'#c8b070',boot:'#4a3e30',
+   trim:'#fff0b0',skirt:'#dcc27c',skirtDk:'#9a8448',bracer:'#b09450',knee:'#e8d08a',folds:false,
+   chest:k=>{ctx.strokeStyle='#fff6d8';ctx.lineWidth=.35*k;ctx.beginPath();ctx.moveTo(3*k,-10*k);ctx.quadraticCurveTo(3.9*k,-6*k,2.9*k,-2.4*k);ctx.stroke();for(let i=0;i<3;i++)circ(3.3*k,(-8.6+i*2.2)*k,.28*k,'#fff0b0');
+    R(-3*k,-8.4*k,1.6*k,3.6*k,'#e8dcc0');R(-2.4*k,-8.4*k,.3*k,3.6*k,'#b8aa88');circ(-2.2*k,-8.6*k,.9*k,'#a8201c');circ(-2.2*k,-8.6*k,.4*k,'#d84a3a')}});
   for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.4:-.6),H.hip[1]+.4,(i?.05:-.25)+Math.sin(T0*3+i*2)*.1,7,3,i?'#f4f0e6':'#d8d4c8',.1,4);break}
  // ---- Chapter III ----
  // Penitent: a monk bound in chains, hood frosted white, swinging an iron flail; when it rages its back bleeds light
@@ -719,16 +739,19 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
   const P={k:1.1,bob:w?-Math.abs(Math.sin(ph))*.8:0,lean:wind?-.1:sw?.5:.25,legF:w?[Math.sin(ph)*.5,.4+Math.max(0,-Math.cos(ph))*.5]:[.3,.3],legB:w?[Math.sin(ph+3)*.5,.4]:[-.35,.3],armF:[fa+Math.PI/2,.2],armB:wind?[2.4,.5]:[.4,.9],headTilt:.35,
    head:()=>{blob([-3.4,0,-3.8,-6,-.4,-8.8,3.6,-7.6,4.6,-3.4,3.8,.4],'#d8dce4');blob([-3.4,0,-3.8,-6,-1,-8.4,-.6,0],'#a8aebc');circ(2,-3.6,1,'#0e1014');glow(2,-3.6,1,rage?1:.5,'180,220,255')},
    frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);for(let i=0;i<5;i++){const a2=fa*.3+i*.12;circ(Math.cos(a2)*i*3,Math.sin(a2)*i*3,.9,'#6a6e78')}const ex=Math.cos(fa*.3+.5)*16,ey=Math.sin(fa*.3+.5)*16;circ(ex,ey,3.4,'#3a3e48');for(let i=0;i<6;i++){const a3=i*1.05;R(ex+Math.cos(a3)*3.4-.6,ey+Math.sin(a3)*3.4-.6,1.2,1.2,'#8a8e98')}ctx.restore()}};
-  const H=humanoid(P,{limb:'#5a5662',limbDk:'#3e3a46',body:'#4a4652',bodyDk:'#34303c',bodyHi:'#7a7686',belt:'#2a2620',hand:'#c8b8a8',fore:'#5a5662',shin:'#3a3640',boot:'#1e1c22'});
+  const H=humanoid(P,{limb:'#5a5662',limbDk:'#3e3a46',body:'#4a4652',bodyDk:'#34303c',bodyHi:'#7a7686',belt:'#2a2620',hand:'#c8b8a8',fore:'#5a5662',shin:'#3a3640',boot:'#1e1c22',skirt:'#3e3a46',skirtDk:'#2a2630',bracer:'#6a6e78'});
   ctx.strokeStyle='#7a7e88';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(H.hip[0]-4,H.hip[1]-10);ctx.lineTo(H.hip[0]+4,H.hip[1]-2);ctx.moveTo(H.hip[0]+4,H.hip[1]-10);ctx.lineTo(H.hip[0]-4,H.hip[1]-2);ctx.stroke();
+  R(H.hip[0]-1,H.hip[1]-6.4,2,1.8,'#5a5e68');ctx.strokeStyle='#5a5e68';ctx.lineWidth=.5;ctx.beginPath();ctx.arc(H.hip[0],H.hip[1]-6.4,.8,Math.PI,0);ctx.stroke();
+  strand(H.hip[0]+2.4,H.hip[1]-1.2,.1+Math.sin(T0*2)*.1,5,.8,'#a89878',.2,3);circ(H.hip[0]+2.9,H.hip[1]+1.6,.5,'#a89878');
   for(let i=0;i<4;i++)strand(H.hip[0]-3+i*2,H.hip[1],-.1+i*.07+Math.sin(T0*2+i)*.1,7-i%2,2.6,i%2?'#3e3a46':'#4a4652',.1,4);
   if(rage&&Math.random()<.3)Parts.add(e.cx+rand(-4,4),e.y+rand(4,12),{c:'#cfe6ff',vy:-20,life:.5,s:1});break}
- case 'wolf':quad(e,1,{body:'#d8dce4',dk:'#9aa2b2',mane:'#e8ecf4',maneTip:'#ffffff',eye:'#9ad8ff'},{ph:t*16,run:(st==='chase'||st==='leap'||st==='feint')?1:0,crouch:wind?3:st==='snapW'?2:0,jaw:atk||wind||st==='snap'||st==='snapW',tilt:st==='leap'?(e.vy<0?.25:-.2):st==='feint'?-.2:0});break;
+ case 'wolf':quad(e,1,{body:'#d8dce4',dk:'#9aa2b2',mane:'#e8ecf4',maneTip:'#ffffff',eye:'#9ad8ff',scars:'#8a92a2'},{ph:t*16,run:(st==='chase'||st==='leap'||st==='feint')?1:0,crouch:wind?3:st==='snapW'?2:0,jaw:atk||wind||st==='snap'||st==='snapW',tilt:st==='leap'?(e.vy<0?.25:-.2):st==='feint'?-.2:0});break;
  // Rime Wraith: a ragged cold shape with a mask of ice and trailing frost
  case 'wraith':{const v=st==='volley',dv=st==='diveW'||st==='dive',k2=v?Math.min(1,e.t/.6):0;ctx.translate(0,-8+Math.sin(T0*2.4+e.x)*1.5);
   for(let i=0;i<6;i++)strand(-1+i*.4,2,Math.PI*.0+(i-2.5)*.18+Math.sin(T0*4+i)*.25,9+Math.sin(T0*5+i)*2,2.8-i*.2,i%2?'#a8c4dc':'#d8e8f4',Math.sin(T0*3+i)*.6,4);
   blob([-5,2,-5.5,-4,-2,-8,3,-7.5,5,-3,4.5,2],'#d8e8f4');blob([-5,2,-5.5,-4,-2.5,-7.6,-2,2],'#a8c4dc');
-  blob([-2.6,-6,2.8,-6.2,3.4,-2,0,1,-3,-2],'#eef8ff');R(-1.6,-4.4,1.2,1.4,'#0c1820');R(1,-4.4,1.2,1.4,'#0c1820');if(v||dv)glow(0,-3.8,2+k2*2,.8,'170,220,255');
+  blob([-2.6,-6,2.8,-6.2,3.4,-2,0,1,-3,-2],'#eef8ff');R(-1.6,-4.4,1.2,1.4,'#0c1820');R(1,-4.4,1.2,1.4,'#0c1820');ctx.strokeStyle='#9ab8d0';ctx.lineWidth=.3;ctx.beginPath();ctx.moveTo(.4,-6);ctx.lineTo(-.2,-4.8);ctx.lineTo(.5,-3.4);ctx.moveTo(-.2,-4.8);ctx.lineTo(-1.2,-5.4);ctx.stroke();
+  for(const [x,y] of[[-4.4,-1],[4.2,-.4],[-1,1.6]])poly([x,y-1.2,x+.6,y,x,y+1.2,x-.6,y],'#eef8ff');if(v||dv)glow(0,-3.8,2+k2*2,.8,'170,220,255');
   for(let i=0;i<4;i++)tseg(-3+i*2,1,(i-1.5)*.3+(dv?-.6:0),5,1.4,.6,'#cfe0ee');break}
  // Dawnguard Pathfinder: living vanguard in furs and a sun-marked hood, crossbow on the back, hand-axe
  case 'pathfinder':{const ph=t*5.5,w=st==='chase'&&Math.abs(e.vx)>4,aim=st==='aim',sw=st==='attack';
@@ -736,7 +759,12 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
    armF:aim?[1.55,.05]:wind?[3,.4]:sw?[1.2,.1]:[.7,.9],armB:aim?[1.45,.4]:[.3,.9],
    head:()=>{npcFace('#c8a890','#9a7a68');R(2.2,-4.6,1.1,.6,'#1c1622');blob([-3.6,-4,-3.4,-8.6,1,-9.6,4.4,-7.6,4,-4.6,.4,-6],'#6a5a48');circ(.6,-7.8,1.2,'#d8b040');for(let i=0;i<4;i++)strand(-3+i*1.2,-4,-2.4+i*.1,3,1.4,'#e8e0d0',.2,3)},
    frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);if(aim){ctx.rotate(0);R(-2,-1,14,2,'#5a4430');R(8,-4,1.4,8,'#3a3028');ctx.strokeStyle='#d8d0c0';ctx.lineWidth=.4;ctx.beginPath();ctx.moveTo(8.7,-4);ctx.lineTo(4,0);ctx.lineTo(8.7,4);ctx.stroke()}else{ctx.rotate(wind?-.6:sw?.3:.9);R(-1,-.7,11,1.4,'#5a4430');poly([9,-1,13,-4,14,1,10,2],'#b8bcc6')}ctx.restore()}};
-  const H=humanoid(P,{limb:'#6a5a48',limbDk:'#4a3e30',body:'#5a6472',bodyDk:'#3e4652',bodyHi:'#8a94a2',tabard:'#2a4a8a',belt:'#3a2a1a',buckle:'#e0b040',hand:'#c8a890',fore:'#6a5a48',shin:'#5a4a3a',boot:'#2a2420'});break}
+  if(!aim){ctx.save();ctx.translate(-2.6,-14);ctx.rotate(-2.1);R(-1,-.7,12,1.4,'#5a4430');R(8,-4,1.2,8,'#3a3028');ctx.strokeStyle='#d8d0c0';ctx.lineWidth=.3;ctx.beginPath();ctx.moveTo(8.6,-4);ctx.lineTo(6,0);ctx.lineTo(8.6,4);ctx.stroke();ctx.restore()}
+  const H=humanoid(P,{limb:'#6a5a48',limbDk:'#4a3e30',body:'#5a6472',bodyDk:'#3e4652',bodyHi:'#8a94a2',tabard:'#2a4a8a',belt:'#3a2a1a',buckle:'#e0b040',hand:'#c8a890',fore:'#6a5a48',shin:'#5a4a3a',boot:'#2a2420',
+   skirt:'#6a5a48',skirtDk:'#4a3e30',bracer:'#4a3e30',folds:false,
+   chest:k=>{ctx.strokeStyle='#4a3420';ctx.lineWidth=.8*k;ctx.beginPath();ctx.moveTo(3.4*k,-10*k);ctx.lineTo(-3.2*k,-2.2*k);ctx.stroke();for(let i=0;i<4;i++){const f=i/3;R(lerp(2.2,-1.8,f)*k,lerp(-9,-4.2,f)*k-.6*k,.4*k,1.2*k,'#c8c2b0')}
+    circ(1.6*k,-4.4*k,.8*k,'#e0b040')}});
+  for(let i=0;i<5;i++)strand(H.neck[0]-3+i*1.2,H.neck[1]+.4,.1+Math.sin(T0*2+i)*.1,2.2,1.5,i%2?'#d8d0c0':'#a89a84',.3,3);break}
  case 'knight':{const k=1.22,ph=t*6,run=st==='chase'||st==='charge',stg=st==='stagger',q=Math.min(1,e.t/0.14),
    sweepW=st==='sweepW',sweep=st==='sweep',bashW=st==='bashW',bash=st==='bash',chg=st==='charge'||st==='chargeW';
   let spA=-.3,armF=[.6,1.1],armB=[1.3,.5],lean=.05;

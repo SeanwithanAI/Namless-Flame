@@ -310,6 +310,15 @@ off with Options → Lighting: Simple (`atmoOn()`), for slow phones.
     with a ridge, lames, rivets and engraving, faulds and knee cops, a riveted and engraved helm with breathing holes, a wrapped grip,
     a sun pommel and a fuller, and a small wooden token on a cord at his belt (the cooper's son). This finishes the character
     detail pass for every boss and NPC (the owner keeps the original character size; a 1.5x mock-up was rejected).
+  - **Regular foes** (same sizes and moves; the Husk, Hound and Loyalist were done earlier):
+    - Archer: a quiver strap and patch. Crow: a ragged ruff. Fallen Dawnguard: mail, faulds, rust and a broken arrow in the chest.
+    - Toll-Warden: a chain of office with a toll token and a coin purse. Ember Wisp: circling sparks.
+    - Drowned Deckhand: a striped sailor's shirt, rope wraps and barnacles. Choir Acolyte: a stole, a lace hem and weed.
+    - Lamprey: a dorsal fin and spots. Sentry: a mail coif, a sun badge and a dispatch pouch.
+    - Paladin: a ridged cuirass and a purity seal (red wax and parchment) on the chest and shield.
+    - Penitent: iron manacles, a padlock where the chains cross and a knotted cord. White Wolf: scars.
+    - Rime Wraith: a cracked ice mask and frost crystals. Pathfinder: a fur collar, a bolt bandolier, a sun badge and the
+      crossbow slung on the back.
 
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
