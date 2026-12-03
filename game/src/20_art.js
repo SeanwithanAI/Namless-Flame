@@ -345,6 +345,10 @@ function pz(o,key,v,soft){const S=o._pz||(o._pz={}),now=o.anim||0;let p=S[key];
 function pzA(o,key,A){return[pz(o,key+'0',A[0]),pz(o,key+'1',A[1])]}
 function pzP(o,P){if(!o)return P;P.bob=pz(o,'hb',P.bob||0,24);P.lean=pz(o,'hl',P.lean||0,22);P.headTilt=pz(o,'ht',P.headTilt||0,20);
  if(P.legF)P.legF=[pz(o,'lf0',P.legF[0],30),pz(o,'lf1',P.legF[1],30)];if(P.legB)P.legB=[pz(o,'lb0',P.legB[0],30),pz(o,'lb1',P.legB[1],30)];return P}
+// a steel cuirass: a lit ridge, two belly lames, gold rivets and a gilt gorget (Loyalists, Captain Garran)
+function plateChest(k){ctx.strokeStyle='#9aa0b4';ctx.lineWidth=.4*k;ctx.beginPath();ctx.moveTo(3*k,-10*k);ctx.quadraticCurveTo(3.9*k,-6*k,2.9*k,-2.2*k);ctx.stroke();
+ ctx.strokeStyle='#2a2d36';ctx.lineWidth=.45*k;for(let i=0;i<2;i++){ctx.beginPath();ctx.moveTo(-3.6*k,(-4.2+i*1.6)*k);ctx.lineTo(3.8*k,(-4.6+i*1.6)*k);ctx.stroke()}
+ for(let i=0;i<3;i++)circ(3.1*k,(-8.6+i*2.2)*k,.32*k,'#d8b860');R(-3.6*k,-10.8*k,7.6*k,.7*k,'#b8902a');R(-3.6*k,-10.8*k,7.6*k,.25*k,'#f0d080')}
 function shd(c,t){return typeof c==='string'&&c.length===7&&c[0]==='#'?shade(c,t):c}
 function humanoid(P,C){const hip=[0,-12*P.k+P.bob],k=P.k,lean=P.lean||0;
  const neck=[hip[0]+Math.sin(lean)*10*k,hip[1]-Math.cos(lean)*10*k],sh=[neck[0]-.5*k,neck[1]+1.5*k];
@@ -568,7 +572,8 @@ function quad(e,k,C,pose){const ph=pose.ph||0,run=pose.run||0,cr=pose.crouch||0,
  ctx.lineWidth=.45*k;for(let i=0;i<14;i++){const x=(-9+i*1.35)*k,y=by+(-2.8+Math.sin(i*1.7)*.6+(Math.abs(i-7)/7)*.9)*k,a=.5+Math.sin(i*2.3+t*3*run)*.15;ctx.strokeStyle=i%3?shd(C.body,.16):C.dk;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-Math.cos(a)*1.8*k,y+Math.sin(a)*1.3*k);ctx.stroke()}
  for(let i=0;i<7;i++){const x=(-7+i*2)*k,y=by+3*k;ctx.strokeStyle=C.dk;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-1*k,y+1.4*k);ctx.stroke()}
  if(C.barding){for(let i=0;i<4;i++){const x=(-7+i*4.2)*k,y=by-(3.1+Math.sin(i*.9)*.5)*k;blob([x-2.6*k,y+1.6*k,x-2.2*k,y-1.4*k,x+2.8*k,y-1.8*k,x+3*k,y+1.4*k,x,y+2.6*k],C.barding);
-   ctx.strokeStyle=C.trim;ctx.lineWidth=.35*k;ctx.beginPath();ctx.moveTo(x-2.4*k,y-1.2*k);ctx.lineTo(x+2.8*k,y-1.6*k);ctx.stroke();if(C.hot){ctx.globalCompositeOperation='lighter';R(x+2.8*k,y-1*k,.5*k,2.4*k,'#ff7a2a');ctx.globalCompositeOperation='source-over'}}
+   ctx.strokeStyle=C.trim;ctx.lineWidth=.35*k;ctx.beginPath();ctx.moveTo(x-2.4*k,y-1.2*k);ctx.lineTo(x+2.8*k,y-1.6*k);ctx.stroke();if(C.rivets){circ(x-1.6*k,y+.6*k,.28*k,C.trim);circ(x+2*k,y+.4*k,.28*k,C.trim);ctx.strokeStyle=shd(C.barding,.18);ctx.lineWidth=.25*k;ctx.beginPath();ctx.moveTo(x-1.8*k,y-.6*k);ctx.lineTo(x+2.4*k,y-1*k);ctx.stroke()}if(C.hot){ctx.globalCompositeOperation='lighter';R(x+2.8*k,y-1*k,.5*k,2.4*k,'#ff7a2a');ctx.globalCompositeOperation='source-over'}}
+  if(C.scars){ctx.strokeStyle=C.scars;ctx.lineWidth=.35*k;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo((-6+i*1.2)*k,by+(.4+i*.3)*k);ctx.lineTo((-3.4+i*1.4)*k,by+(2+i*.2)*k);ctx.stroke()}}
   const sx=6*k,sy=by-2.6*k;blob([sx-3*k,sy+2.4*k,sx-2.6*k,sy-1.6*k,sx+3.4*k,sy-1.4*k,sx+3.6*k,sy+2.6*k],C.barding);R(sx-.6*k,sy-.2*k,1.6*k,1.2*k,C.trim);poly([sx-.8*k,sy-.2*k,sx-1.2*k,sy-1.6*k,sx-.2*k,sy-.2*k],C.trim);poly([sx+.8*k,sy-.2*k,sx+1.4*k,sy-1.6*k,sx+.4*k,sy-.2*k],C.trim)}
  if(C.chain){const cx0=8.6*k,cy0=by+.6*k,cx1=-15*k,cy1=-.6*k,sw=Math.sin(t*(run?12:2))*(run?2:.6)*k;for(let i=0;i<=14;i++){const u=i/14,x=lerp(cx0,cx1,u),y=lerp(cy0,cy1,u)+Math.sin(u*Math.PI)*3*k*(1-run*.6)+sw*u;
    ctx.strokeStyle=C.chain;ctx.lineWidth=.45*k;ctx.beginPath();ctx.ellipse(x,y,.9*k,.55*k,i%2?.6:-.6,0,7);ctx.stroke()}}
@@ -581,7 +586,7 @@ function quad(e,k,C,pose){const ph=pose.ph||0,run=pose.run||0,cr=pose.crouch||0,
  blob([-2.4*k,.4*k,1*k,-.2*k,3.6*k,.9*k,1*k,1.8*k,-2.2*k,1.8*k],C.dk);
  ctx.save();ctx.translate(2*k,.9*k);ctx.rotate(pose.jaw?.6:.08);blob([-.4*k,.2*k,3*k,-.1*k,6*k,.1*k,5.6*k,1.1*k,2.4*k,1.6*k,-.2*k,1.6*k],C.dk);if(pose.jaw)for(let i=0;i<3;i++)poly([(1.6+i*1.4)*k,.1*k,(2.1+i*1.4)*k,-1*k,(2.6+i*1.4)*k,.1*k],'#efe4cc');ctx.restore();
  if(pose.jaw){R(2*k,.5*k,6*k,.9*k,'#3a0c0c');for(let i=0;i<3;i++)poly([(3.6+i*1.3)*k,.6*k,(4.1+i*1.3)*k,1.8*k,(4.6+i*1.3)*k,.6*k],'#efe4cc')}
- R(7.2*k,-1*k,1*k,.8*k,'#120c0c');
+ R(7.2*k,-1*k,1*k,.8*k,'#120c0c');if(C.scars){ctx.strokeStyle=C.scars;ctx.lineWidth=.35*k;ctx.beginPath();ctx.moveTo(1*k,-3*k);ctx.lineTo(2.2*k,-.6*k);ctx.moveTo(4.4*k,-2.4*k);ctx.lineTo(5.4*k,-1*k);ctx.stroke()}
  if(C.muzzle){ctx.strokeStyle=C.muzzle;ctx.lineWidth=.7*k;for(const mx of[3.6,5.8]){ctx.beginPath();ctx.moveTo(mx*k,-2.4*k);ctx.lineTo((mx+.4)*k,1.2*k);ctx.stroke()}ctx.beginPath();ctx.moveTo(3*k,-2.2*k);ctx.lineTo(7.8*k,-.8*k);ctx.stroke();
   for(let i=0;i<3;i++)poly([(3.8+i*1.6)*k,-2.3*k,(4.3+i*1.6)*k,-3.8*k,(4.8+i*1.6)*k,-2*k],'#7a7c86');circ(3.6*k,-.6*k,.4*k,'#9a9ca6');circ(5.8*k,-.2*k,.4*k,'#9a9ca6')}
  if(pose.fire){ctx.globalCompositeOperation='lighter';circ(7*k,1.6*k,2.4*k,'rgba(255,120,30,.4)');circ(7*k,1.6*k,1.2*k,'#ffd080');ctx.globalCompositeOperation='source-over'}
@@ -751,9 +756,7 @@ function drawEnemy(e){const t=e.anim,T0=G.time,st=e.state,wind=st==='windup',atk
    frontItem:h=>{ctx.save();ctx.translate(h[0],h[1]);weaponShape('spear',spA,22);if(sweep&&q<1){ctx.rotate(spA);glow(24,0,2,.8,'255,200,140')}ctx.restore()}};
   const H=humanoid(P,{limb:'#3b3f4a',limbDk:'#2a2d36',body:'#4a4f5c',bodyDk:'#353944',bodyHi:'#8a90a4',tabard:'#7a1b24',belt:'#2a1a12',buckle:'#b8902a',pauldron:'#5a6070',hand:'#3b3f4a',fore:'#4a505c',shin:'#4a505c',boot:'#22252c',
    trim:'#b8902a',skirt:'#555b68',skirtDk:'#33363f',bracer:'#2a2d36',knee:'#6a7080',folds:false,
-   chest:k=>{ctx.strokeStyle='#9aa0b4';ctx.lineWidth=.4*k;ctx.beginPath();ctx.moveTo(3*k,-10*k);ctx.quadraticCurveTo(3.9*k,-6*k,2.9*k,-2.2*k);ctx.stroke();
-    ctx.strokeStyle='#2a2d36';ctx.lineWidth=.45*k;for(let i=0;i<2;i++){ctx.beginPath();ctx.moveTo(-3.6*k,(-4.2+i*1.6)*k);ctx.lineTo(3.8*k,(-4.6+i*1.6)*k);ctx.stroke()}
-    for(let i=0;i<3;i++)circ(3.1*k,(-8.6+i*2.2)*k,.32*k,'#d8b860');R(-3.6*k,-10.8*k,7.6*k,.7*k,'#b8902a');R(-3.6*k,-10.8*k,7.6*k,.25*k,'#f0d080')}});
+   chest:plateChest});
   for(let i=0;i<2;i++)strand(H.hip[0]+(i?1.6:-.6)*k,H.hip[1]+.4,(i?.05:-.25)-lean*.6+Math.sin(T0*3+i*2)*.08-(run?.25:0),7*k,3*k,i?'#7a1b24':'#5a141c',.1,4);
   break}
  }ctx.restore()},{flash:e.flash>0,rim:e.type!=='wisp',ol:e.type==='wisp'?'#3a0a04':undefined});

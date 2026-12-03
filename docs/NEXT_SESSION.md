@@ -277,6 +277,13 @@ off with Options → Lighting: Simple (`atmoOn()`), for slow phones.
     and a sword with a fuller, wrapped grip, pommel and knobbed guard.
   - Foes: the Husk has ribs and rag flaps; the Hound has fur texture and a belly fringe; the Loyalist has steel faulds, a ridged
     cuirass with gold rivets and a gilt gorget.
+  - **Chapter I guardians** (same sizes and moves): Brann has soot-blackened sockets and cracks in the skull mask (they glow in
+    phase 2), fleece curls on the mantle, a rope bandolier of shepherd's bells, and a rope-wrapped crook with a red rag. Sallow has a
+    fringed shawl, a patch and robe folds, a violet embroidered hem (glowing in phase 2), charms and a twig doll on her girdle, and age
+    lines. Ossian has a riveted and scratched helm with breathing holes, steel faulds, gold knee guards, gold bells on his cape, and a
+    wrapped grip. Gnasher's barding has rivets (`C.rivets` in `quad`), and he has scars on his muzzle and flank (`C.scars`). Captain Garran
+    shares the Loyalist cuirass (`plateChest`) and adds an officer's chain and medallion. **Next:** the same pass for Chapters II–IV
+    (the owner keeps the original character size; a 1.5x mock-up was rejected).
 
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
