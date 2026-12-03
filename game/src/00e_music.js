@@ -106,6 +106,8 @@ const INST={
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+.3);return g},
  snare(f,t,d,v){const ac=Snd.ac,g=ac.createGain();g.gain.value=1;Snd.noise(.2,{ft:'bandpass',f:1900,q:.7,v,at:t-ac.currentTime,dest:g});Snd.tone(210,.08,{type:'triangle',v:v*.5,at:t-ac.currentTime,dest:g});return g},
  hat(f,t,d,v){const ac=Snd.ac,g=ac.createGain();g.gain.value=1;Snd.noise(.05,{ft:'highpass',f:7500,v,at:t-ac.currentTime,dest:g});return g},
+ sub(f,t,d,v){const ac=Snd.ac,g=ac.createGain();for(const [ty,r,gv] of[['sine',1,1],['triangle',2,.18]]){const os=ac.createOscillator(),og=ac.createGain();os.type=ty;os.frequency.value=f*r;og.gain.value=gv;os.connect(og);og.connect(g);os.start(t);os.stop(t+d+.5)}
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.setTargetAtTime(v*.75,t+.02,.15);g.gain.setTargetAtTime(.0001,t+d,.07);return g},
  heart(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),os=ac.createOscillator();os.type='sine';os.frequency.setValueAtTime(62,t);os.frequency.exponentialRampToValueAtTime(38,t+.2);os.connect(g);os.start(t);os.stop(t+.4);
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.3);return g}
 };
@@ -244,7 +246,7 @@ const SCORE={
  // each loop so it never settles. The Nameless motif sits low in the brass under it. Each phase adds a layer:
  // 2 the wings (choir, toms, the lead doubled), 3 the ring of blades (the coronation bell, strings an octave up),
  // 4 the last stand (everything, and the snare on every eighth).
- finale:{bpm:186,parts:[
+ finale:{bpm:186,sync:1,root:38,parts:[
   P('kick',.27,repSeq('X:3 X:3 X:2 X:3 X:3 X:2',7)+' X:2 X:2 X:2 X:2 X:1 X:1 X:1 X:1 X:1 X:1 X:1 X:1'),
   P('snare',.11,repSeq('r:4 X:4 r:4 X:4',7)+' r:4 X:4 X:1 X:1 X:1 X:1 X:1 X:1 X:1 X:1'),
   P('hat',.026,repSeq('X:1 X:1 X:1 X:1',32)),
@@ -269,7 +271,7 @@ const SCORE={
   P('cello',0.06,'D4:8 F#4:8 E4:16 | D4:8 C#4:8 D4:16',{every:2,off:1,verb:.7}),
   P('bell',0.05,'D5:8 F#5:8 E5:16 r:32',{every:2,off:0,verb:.95})]},
  // Boss: fast and driving. The Nameless motif on brass every bar; phase 2 (layer 2) adds choir, toms, a high brass line and double-time drums.
- boss:{bpm:152,parts:[
+ boss:{bpm:152,sync:1,root:38,parts:[
   P('taiko',.17,repSeq('X:4 X:2 X:2 X:4 X:4',3)+' X:2 X:2 X:2 X:2 X:1 X:1 X:1 X:1 X:2 X:2'),
   P('snare',.08,repSeq('r:4 X:4 r:4 X:2 X:2',3)+' r:4 X:4 X:1 X:1 X:1 X:1 X:2 X:2'),
   P('hat',.022,repSeq('X:1 X:1 X:2',16)),
@@ -289,15 +291,60 @@ const SCORE={
 };
 for(const k in SCORE)for(const p of SCORE[k].parts){const r=parseSeq(p.seq);p.ev={};p.len=r.len;for(const e of r.ev)(p.ev[e.pos]||(p.ev[e.pos]=[])).push(e)}
 const Music={cur:null,step:0,next:0,gain:null,intensity:1,
- set(n){if(this.cur===n)return;this.cur=n;this.step=0;this.intensity=1;const ac=Snd.ac;if(!ac)return;
-  if(this.gain){const g=this.gain;g.gain.cancelScheduledValues(ac.currentTime);g.gain.setValueAtTime(g.gain.value,ac.currentTime);g.gain.linearRampToValueAtTime(0,ac.currentTime+1.4);setTimeout(()=>{try{g.disconnect()}catch(e){}},6000)}
-  this.gain=ac.createGain();this.gain.gain.setValueAtTime(0,ac.currentTime);this.gain.gain.linearRampToValueAtTime(1,ac.currentTime+1.2);this.gain.connect(Snd.mus);
-  this.next=ac.currentTime+.12},
- mv(){if(!this.mverb){const ac=Snd.ac;this.mverb=ac.createConvolver();this.mverb.buffer=Snd.verb.buffer;const g=ac.createGain();g.gain.value=.55;this.mverb.connect(g);g.connect(Snd.mus)}return this.mverb},
+ set(n,fade){if(this.cur===n)return;this.cur=n;this.step=0;this.intensity=1;this.held=false;this.boostTo=-1;this.hushed=false;const ac=Snd.ac;if(!ac)return;this.killRiser(ac.currentTime);
+  this.chain(fade??1.4,1.2);this.next=ac.currentTime+.12},
+ // a fresh gain and lowpass for the score; the old ones fade (notes already scheduled into them go with them)
+ chain(out,inn){const ac=Snd.ac,now=ac.currentTime;if(this.gain){const g=this.gain,f=this.filt;g.gain.cancelScheduledValues(now);g.gain.setValueAtTime(g.gain.value,now);g.gain.linearRampToValueAtTime(0,now+Math.max(.01,out));setTimeout(()=>{try{g.disconnect();f&&f.disconnect()}catch(e){}},Math.max(out,.3)*1000+5000)}
+  this.gain=ac.createGain();this.filt=ac.createBiquadFilter();this.filt.type='lowpass';this.filt.frequency.value=this.top();this.filt.Q.value=.7;this.gain.connect(this.filt);this.filt.connect(Snd.mus);
+  if(inn>0){this.gain.gain.setValueAtTime(0,now);this.gain.gain.linearRampToValueAtTime(1,now+inn)}else this.gain.gain.value=1},
+ top(){return Math.min(18000,Snd.ac.sampleRate*.45)},
+ fxBus(){const ac=Snd.ac;if(!this.fx||this.fxCtx!==ac){this.fxCtx=ac;this.fx=ac.createGain();this.fx.gain.value=1;this.fx.connect(Snd.mus);this.mverb=null}return this.fx},
+ // ---- the score follows the fight. A guardian's big telegraphed attack empties the music (a lowpass sweep into silence,
+ // a rising swell, a heartbeat); its hit brings everything back on a downbeat with a bass drop, and the first bar after
+ // it plays with a sub octave under the bass. Phase changes do the same on a timer; the killing blow ends the score on a hit.
+ held:false,holdT:0,lastDrop:-99,lastHit:-99,boostTo:-1,
+ syncing(){return !!(Snd.ac&&this.gain&&SCORE[this.cur]&&SCORE[this.cur].sync)},
+ drop(o={}){if(!this.syncing()||this.held)return false;const ac=Snd.ac,now=ac.currentTime;if(!o.force&&now-this.lastDrop<(o.gap??11))return false;
+  this.held=true;this.holdT=now;this.lastDrop=now;this.holdMax=o.max||3;this.autoHit=o.hitIn?now+o.hitIn:0;this.big=!!o.big;
+  const g=this.gain.gain,f=this.filt.frequency;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(0,now+.3);
+  f.cancelScheduledValues(now);f.setValueAtTime(f.value,now);f.exponentialRampToValueAtTime(160,now+.26);this.riser(now);return true},
+ riser(t){const ac=Snd.ac,tr=SCORE[this.cur],root=tr.root||38,g=ac.createGain(),hold=6;g.gain.value=1;g.connect(this.fxBus());this.rz={g,t};
+  const ns=ac.createBufferSource();ns.buffer=Snd.nb;ns.loop=true;const hp=ac.createBiquadFilter();hp.type='bandpass';hp.Q.value=1.3;hp.frequency.setValueAtTime(350,t);hp.frequency.exponentialRampToValueAtTime(5200,t+1.7);
+  const ng=ac.createGain();ng.gain.setValueAtTime(.0001,t);ng.gain.exponentialRampToValueAtTime(.045,t+1.5);ns.connect(hp);hp.connect(ng);ng.connect(g);ns.start(t,Math.random()*.5);ns.stop(t+hold);   /* the swell */
+  const os=ac.createOscillator(),og=ac.createGain();os.type='sine';os.frequency.setValueAtTime(hz(root-12),t);os.frequency.linearRampToValueAtTime(hz(root-10),t+1.8);
+  og.gain.setValueAtTime(.0001,t);og.gain.linearRampToValueAtTime(.12,t+1.2);os.connect(og);og.connect(g);os.start(t);os.stop(t+hold);   /* a low pull, rising a tone */
+  const beat=120/tr.bpm;for(let k=.35;k<hold;k+=beat){const h=INST.heart(0,t+k,.3,.2);h.connect(g)}},   /* a heartbeat at half time */
+ killRiser(t){const z=this.rz;if(!z)return;this.rz=null;z.g.gain.cancelScheduledValues(t);z.g.gain.setValueAtTime(z.g.gain.value,t);z.g.gain.linearRampToValueAtTime(0,t+.015);setTimeout(()=>{try{z.g.disconnect()}catch(e){}},5000)},
+ // the hit: a falling sub, kick and drum, a low brass power chord on the key note, a crash; bigger on phase changes and the last blow
+ hit(t,big,last){const ac=Snd.ac,root=(SCORE[this.cur]||{}).root||38,fx=this.fxBus(),g=ac.createGain();g.gain.value=1;g.connect(fx);const vs=ac.createGain();vs.gain.value=.5;g.connect(vs);vs.connect(this.mv());
+  const os=ac.createOscillator(),o2=ac.createOscillator(),sg=ac.createGain(),s2=ac.createGain();os.type='sine';o2.type='triangle';const f0=hz(root-12);
+  os.frequency.setValueAtTime(f0*2.6,t);os.frequency.exponentialRampToValueAtTime(f0,t+.18);os.frequency.exponentialRampToValueAtTime(f0*.85,t+1.4);o2.frequency.setValueAtTime(f0*5.2,t);o2.frequency.exponentialRampToValueAtTime(f0*2,t+.18);
+  sg.gain.setValueAtTime(.0001,t);sg.gain.linearRampToValueAtTime(.2,t+.012);sg.gain.setTargetAtTime(.0001,t+.25,big?.45:.3);s2.gain.setValueAtTime(.0001,t);s2.gain.linearRampToValueAtTime(.05,t+.006);s2.gain.setTargetAtTime(.0001,t+.1,.2);
+  os.connect(sg);o2.connect(s2);sg.connect(g);s2.connect(g);os.start(t);o2.start(t);os.stop(t+3);o2.stop(t+2);   /* the bass drop */
+  INST.taiko(0,t,.3,.12).connect(g);   /* the score's own downbeat brings the kick */
+  for(const m of[root,root+7,root+12])INST.brass(hz(m),t,big?.9:.45,.035,{}).connect(g);
+  if(big){for(const m of[root+12,root+19,root+24])INST.choir(hz(m),t,1.6,.028,{}).connect(g);INST.bell(hz(root+36),t,1,.05,{}).connect(g)}
+  if(last)INST.taiko(0,t+.42,.3,.15).connect(g);
+  const cs=ac.createBufferSource(),ch=ac.createBiquadFilter(),cg=ac.createGain();cs.buffer=Snd.nb;cs.loop=true;ch.type='highpass';ch.frequency.value=4200;
+  cg.gain.setValueAtTime(.0001,t);cg.gain.linearRampToValueAtTime(.055,t+.004);cg.gain.exponentialRampToValueAtTime(.0001,t+(big?2.2:1.5));cs.connect(ch);ch.connect(cg);cg.connect(g);cs.start(t,Math.random()*.5);cs.stop(t+2.4)},   /* the crash */
+ impact(big){if(!this.held)return;const ac=Snd.ac,t=ac.currentTime+.012;this.held=false;this.lastHit=t;this.killRiser(t);this.hit(t,big||this.big);
+  this.chain(.05,0);const L=16;this.step=Math.ceil(this.step/L)*L;this.next=t;this.boostTo=this.step+L},   /* the next bar starts on the hit */
+ // a drop already held (a phase change) takes over the next telegraphed attack, so the music comes back on that hit instead of a timer
+ adopt(max){if(!this.held)return false;this.autoHit=0;this.holdMax=Math.max(this.holdMax,Snd.ac.currentTime-this.holdT+max);return true},
+ wait(s){if(!this.held||!this.autoHit)return;const now=Snd.ac.currentTime;this.autoHit=Math.max(this.autoHit,now+s);this.holdMax=Math.max(this.holdMax,this.autoHit-this.holdT+.5)},
+ resume(){if(!this.held)return;const ac=Snd.ac,t=ac.currentTime+.012;this.held=false;this.killRiser(t);this.chain(.05,.5);this.step=Math.ceil(this.step/16)*16;this.next=t},
+ phase(n,o={}){this.intensity=Math.max(this.intensity,n);if(this.held&&!this.autoHit){const ac=Snd.ac;this.autoHit=ac.currentTime+(o.hitIn||.6);this.big=true;this.holdMax=Math.max(this.holdMax,(o.hitIn||.6)+.5);return}
+  this.drop({force:true,hitIn:o.hitIn||.6,big:true,max:(o.hitIn||.6)+.5})},
+ finish(){if(this.syncing()){const ac=Snd.ac,t=ac.currentTime+.012;this.killRiser(t);this.hit(t,true,true);this.set(null,.05)}else this.set(null)},
+ hush(on){if(on===!!this.hushed||!this.syncing())return;this.hushed=on;if(this.held)return;const ac=Snd.ac,now=ac.currentTime,g=this.gain.gain,f=this.filt.frequency;
+  g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(on?.45:1,now+(on?.6:.35));f.cancelScheduledValues(now);f.setValueAtTime(f.value,now);f.exponentialRampToValueAtTime(on?700:this.top(),now+(on?.6:.35))},
+ mv(){if(!this.mverb||this.mvCtx!==Snd.ac){const ac=Snd.ac;this.mvCtx=ac;this.mverb=ac.createConvolver();this.mverb.buffer=Snd.verb.buffer;const g=ac.createGain();g.gain.value=.55;this.mverb.connect(g);g.connect(Snd.mus)}return this.mverb},
  update(){const ac=Snd.ac;if(!ac)return;if(this.cur&&!this.gain){const c=this.cur;this.cur=null;this.set(c)}if(!this.cur)return;const tr=SCORE[this.cur];if(!tr)return;
+  if(this.held){const now=ac.currentTime;if(this.autoHit&&now>=this.autoHit)this.impact(true);else if(now-this.holdT>this.holdMax)this.resume();if(this.held)return}
   const sd=60/tr.bpm/4;if(this.next<ac.currentTime-.5)this.next=ac.currentTime+.05;
   while(this.next<ac.currentTime+.3){for(const p of tr.parts){if(p.layer&&this.intensity<p.layer)continue;const loop=Math.floor(this.step/p.len);if(p.every&&loop%p.every!==(p.off||0))continue;
     const evs=p.ev[this.step%p.len];if(!evs)continue;for(const e of evs)for(const m of e.notes){try{const t=Math.max(ac.currentTime,this.next),node=INST[p.inst](hz(m),t,e.len*sd,p.v,p);node.connect(this.gain);
+     if(p.inst==='bass'&&this.step<this.boostTo)INST.sub(hz(m)/2,t,e.len*sd,p.v*.9).connect(this.gain);   /* the heavy bar after a hit */
      if(p.verb){const s=ac.createGain();s.gain.value=p.verb;node.connect(s);s.connect(this.mv())}}catch(err){}}}
    this.next+=sd;this.step++}},
  sting(kind){const ac=Snd.ac;if(!ac)return;const t=ac.currentTime+.02;const seq=kind==='rest'?[74,77,76,74]:[62,65,64,62,57,62];

@@ -52,7 +52,7 @@ function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(SET))}ca
 // ---------- Display ----------
 let lc=null,lg=null,VIG=null;
 // The game's version, shown on the title screen. Keep in step with desktop/package.json and android/app/build.gradle.
-const VERSION='0.10.0';
+const VERSION='0.10.1';
 // Phones and tablets: 'Auto' render quality stops at 4x, since their screens are dense and their GPUs share power with the rest
 const MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer: coarse)').matches);
 function resize(){
@@ -406,6 +406,8 @@ const INST={
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+.3);return g},
  snare(f,t,d,v){const ac=Snd.ac,g=ac.createGain();g.gain.value=1;Snd.noise(.2,{ft:'bandpass',f:1900,q:.7,v,at:t-ac.currentTime,dest:g});Snd.tone(210,.08,{type:'triangle',v:v*.5,at:t-ac.currentTime,dest:g});return g},
  hat(f,t,d,v){const ac=Snd.ac,g=ac.createGain();g.gain.value=1;Snd.noise(.05,{ft:'highpass',f:7500,v,at:t-ac.currentTime,dest:g});return g},
+ sub(f,t,d,v){const ac=Snd.ac,g=ac.createGain();for(const [ty,r,gv] of[['sine',1,1],['triangle',2,.18]]){const os=ac.createOscillator(),og=ac.createGain();os.type=ty;os.frequency.value=f*r;og.gain.value=gv;os.connect(og);og.connect(g);os.start(t);os.stop(t+d+.5)}
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.setTargetAtTime(v*.75,t+.02,.15);g.gain.setTargetAtTime(.0001,t+d,.07);return g},
  heart(f,t,d,v){const ac=Snd.ac,g=ac.createGain(),os=ac.createOscillator();os.type='sine';os.frequency.setValueAtTime(62,t);os.frequency.exponentialRampToValueAtTime(38,t+.2);os.connect(g);os.start(t);os.stop(t+.4);
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.3);return g}
 };
@@ -544,7 +546,7 @@ const SCORE={
  // each loop so it never settles. The Nameless motif sits low in the brass under it. Each phase adds a layer:
  // 2 the wings (choir, toms, the lead doubled), 3 the ring of blades (the coronation bell, strings an octave up),
  // 4 the last stand (everything, and the snare on every eighth).
- finale:{bpm:186,parts:[
+ finale:{bpm:186,sync:1,root:38,parts:[
   P('kick',.27,repSeq('X:3 X:3 X:2 X:3 X:3 X:2',7)+' X:2 X:2 X:2 X:2 X:1 X:1 X:1 X:1 X:1 X:1 X:1 X:1'),
   P('snare',.11,repSeq('r:4 X:4 r:4 X:4',7)+' r:4 X:4 X:1 X:1 X:1 X:1 X:1 X:1 X:1 X:1'),
   P('hat',.026,repSeq('X:1 X:1 X:1 X:1',32)),
@@ -569,7 +571,7 @@ const SCORE={
   P('cello',0.06,'D4:8 F#4:8 E4:16 | D4:8 C#4:8 D4:16',{every:2,off:1,verb:.7}),
   P('bell',0.05,'D5:8 F#5:8 E5:16 r:32',{every:2,off:0,verb:.95})]},
  // Boss: fast and driving. The Nameless motif on brass every bar; phase 2 (layer 2) adds choir, toms, a high brass line and double-time drums.
- boss:{bpm:152,parts:[
+ boss:{bpm:152,sync:1,root:38,parts:[
   P('taiko',.17,repSeq('X:4 X:2 X:2 X:4 X:4',3)+' X:2 X:2 X:2 X:2 X:1 X:1 X:1 X:1 X:2 X:2'),
   P('snare',.08,repSeq('r:4 X:4 r:4 X:2 X:2',3)+' r:4 X:4 X:1 X:1 X:1 X:1 X:2 X:2'),
   P('hat',.022,repSeq('X:1 X:1 X:2',16)),
@@ -589,15 +591,60 @@ const SCORE={
 };
 for(const k in SCORE)for(const p of SCORE[k].parts){const r=parseSeq(p.seq);p.ev={};p.len=r.len;for(const e of r.ev)(p.ev[e.pos]||(p.ev[e.pos]=[])).push(e)}
 const Music={cur:null,step:0,next:0,gain:null,intensity:1,
- set(n){if(this.cur===n)return;this.cur=n;this.step=0;this.intensity=1;const ac=Snd.ac;if(!ac)return;
-  if(this.gain){const g=this.gain;g.gain.cancelScheduledValues(ac.currentTime);g.gain.setValueAtTime(g.gain.value,ac.currentTime);g.gain.linearRampToValueAtTime(0,ac.currentTime+1.4);setTimeout(()=>{try{g.disconnect()}catch(e){}},6000)}
-  this.gain=ac.createGain();this.gain.gain.setValueAtTime(0,ac.currentTime);this.gain.gain.linearRampToValueAtTime(1,ac.currentTime+1.2);this.gain.connect(Snd.mus);
-  this.next=ac.currentTime+.12},
- mv(){if(!this.mverb){const ac=Snd.ac;this.mverb=ac.createConvolver();this.mverb.buffer=Snd.verb.buffer;const g=ac.createGain();g.gain.value=.55;this.mverb.connect(g);g.connect(Snd.mus)}return this.mverb},
+ set(n,fade){if(this.cur===n)return;this.cur=n;this.step=0;this.intensity=1;this.held=false;this.boostTo=-1;this.hushed=false;const ac=Snd.ac;if(!ac)return;this.killRiser(ac.currentTime);
+  this.chain(fade??1.4,1.2);this.next=ac.currentTime+.12},
+ // a fresh gain and lowpass for the score; the old ones fade (notes already scheduled into them go with them)
+ chain(out,inn){const ac=Snd.ac,now=ac.currentTime;if(this.gain){const g=this.gain,f=this.filt;g.gain.cancelScheduledValues(now);g.gain.setValueAtTime(g.gain.value,now);g.gain.linearRampToValueAtTime(0,now+Math.max(.01,out));setTimeout(()=>{try{g.disconnect();f&&f.disconnect()}catch(e){}},Math.max(out,.3)*1000+5000)}
+  this.gain=ac.createGain();this.filt=ac.createBiquadFilter();this.filt.type='lowpass';this.filt.frequency.value=this.top();this.filt.Q.value=.7;this.gain.connect(this.filt);this.filt.connect(Snd.mus);
+  if(inn>0){this.gain.gain.setValueAtTime(0,now);this.gain.gain.linearRampToValueAtTime(1,now+inn)}else this.gain.gain.value=1},
+ top(){return Math.min(18000,Snd.ac.sampleRate*.45)},
+ fxBus(){const ac=Snd.ac;if(!this.fx||this.fxCtx!==ac){this.fxCtx=ac;this.fx=ac.createGain();this.fx.gain.value=1;this.fx.connect(Snd.mus);this.mverb=null}return this.fx},
+ // ---- the score follows the fight. A guardian's big telegraphed attack empties the music (a lowpass sweep into silence,
+ // a rising swell, a heartbeat); its hit brings everything back on a downbeat with a bass drop, and the first bar after
+ // it plays with a sub octave under the bass. Phase changes do the same on a timer; the killing blow ends the score on a hit.
+ held:false,holdT:0,lastDrop:-99,lastHit:-99,boostTo:-1,
+ syncing(){return !!(Snd.ac&&this.gain&&SCORE[this.cur]&&SCORE[this.cur].sync)},
+ drop(o={}){if(!this.syncing()||this.held)return false;const ac=Snd.ac,now=ac.currentTime;if(!o.force&&now-this.lastDrop<(o.gap??11))return false;
+  this.held=true;this.holdT=now;this.lastDrop=now;this.holdMax=o.max||3;this.autoHit=o.hitIn?now+o.hitIn:0;this.big=!!o.big;
+  const g=this.gain.gain,f=this.filt.frequency;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(0,now+.3);
+  f.cancelScheduledValues(now);f.setValueAtTime(f.value,now);f.exponentialRampToValueAtTime(160,now+.26);this.riser(now);return true},
+ riser(t){const ac=Snd.ac,tr=SCORE[this.cur],root=tr.root||38,g=ac.createGain(),hold=6;g.gain.value=1;g.connect(this.fxBus());this.rz={g,t};
+  const ns=ac.createBufferSource();ns.buffer=Snd.nb;ns.loop=true;const hp=ac.createBiquadFilter();hp.type='bandpass';hp.Q.value=1.3;hp.frequency.setValueAtTime(350,t);hp.frequency.exponentialRampToValueAtTime(5200,t+1.7);
+  const ng=ac.createGain();ng.gain.setValueAtTime(.0001,t);ng.gain.exponentialRampToValueAtTime(.045,t+1.5);ns.connect(hp);hp.connect(ng);ng.connect(g);ns.start(t,Math.random()*.5);ns.stop(t+hold);   /* the swell */
+  const os=ac.createOscillator(),og=ac.createGain();os.type='sine';os.frequency.setValueAtTime(hz(root-12),t);os.frequency.linearRampToValueAtTime(hz(root-10),t+1.8);
+  og.gain.setValueAtTime(.0001,t);og.gain.linearRampToValueAtTime(.12,t+1.2);os.connect(og);og.connect(g);os.start(t);os.stop(t+hold);   /* a low pull, rising a tone */
+  const beat=120/tr.bpm;for(let k=.35;k<hold;k+=beat){const h=INST.heart(0,t+k,.3,.2);h.connect(g)}},   /* a heartbeat at half time */
+ killRiser(t){const z=this.rz;if(!z)return;this.rz=null;z.g.gain.cancelScheduledValues(t);z.g.gain.setValueAtTime(z.g.gain.value,t);z.g.gain.linearRampToValueAtTime(0,t+.015);setTimeout(()=>{try{z.g.disconnect()}catch(e){}},5000)},
+ // the hit: a falling sub, kick and drum, a low brass power chord on the key note, a crash; bigger on phase changes and the last blow
+ hit(t,big,last){const ac=Snd.ac,root=(SCORE[this.cur]||{}).root||38,fx=this.fxBus(),g=ac.createGain();g.gain.value=1;g.connect(fx);const vs=ac.createGain();vs.gain.value=.5;g.connect(vs);vs.connect(this.mv());
+  const os=ac.createOscillator(),o2=ac.createOscillator(),sg=ac.createGain(),s2=ac.createGain();os.type='sine';o2.type='triangle';const f0=hz(root-12);
+  os.frequency.setValueAtTime(f0*2.6,t);os.frequency.exponentialRampToValueAtTime(f0,t+.18);os.frequency.exponentialRampToValueAtTime(f0*.85,t+1.4);o2.frequency.setValueAtTime(f0*5.2,t);o2.frequency.exponentialRampToValueAtTime(f0*2,t+.18);
+  sg.gain.setValueAtTime(.0001,t);sg.gain.linearRampToValueAtTime(.2,t+.012);sg.gain.setTargetAtTime(.0001,t+.25,big?.45:.3);s2.gain.setValueAtTime(.0001,t);s2.gain.linearRampToValueAtTime(.05,t+.006);s2.gain.setTargetAtTime(.0001,t+.1,.2);
+  os.connect(sg);o2.connect(s2);sg.connect(g);s2.connect(g);os.start(t);o2.start(t);os.stop(t+3);o2.stop(t+2);   /* the bass drop */
+  INST.taiko(0,t,.3,.12).connect(g);   /* the score's own downbeat brings the kick */
+  for(const m of[root,root+7,root+12])INST.brass(hz(m),t,big?.9:.45,.035,{}).connect(g);
+  if(big){for(const m of[root+12,root+19,root+24])INST.choir(hz(m),t,1.6,.028,{}).connect(g);INST.bell(hz(root+36),t,1,.05,{}).connect(g)}
+  if(last)INST.taiko(0,t+.42,.3,.15).connect(g);
+  const cs=ac.createBufferSource(),ch=ac.createBiquadFilter(),cg=ac.createGain();cs.buffer=Snd.nb;cs.loop=true;ch.type='highpass';ch.frequency.value=4200;
+  cg.gain.setValueAtTime(.0001,t);cg.gain.linearRampToValueAtTime(.055,t+.004);cg.gain.exponentialRampToValueAtTime(.0001,t+(big?2.2:1.5));cs.connect(ch);ch.connect(cg);cg.connect(g);cs.start(t,Math.random()*.5);cs.stop(t+2.4)},   /* the crash */
+ impact(big){if(!this.held)return;const ac=Snd.ac,t=ac.currentTime+.012;this.held=false;this.lastHit=t;this.killRiser(t);this.hit(t,big||this.big);
+  this.chain(.05,0);const L=16;this.step=Math.ceil(this.step/L)*L;this.next=t;this.boostTo=this.step+L},   /* the next bar starts on the hit */
+ // a drop already held (a phase change) takes over the next telegraphed attack, so the music comes back on that hit instead of a timer
+ adopt(max){if(!this.held)return false;this.autoHit=0;this.holdMax=Math.max(this.holdMax,Snd.ac.currentTime-this.holdT+max);return true},
+ wait(s){if(!this.held||!this.autoHit)return;const now=Snd.ac.currentTime;this.autoHit=Math.max(this.autoHit,now+s);this.holdMax=Math.max(this.holdMax,this.autoHit-this.holdT+.5)},
+ resume(){if(!this.held)return;const ac=Snd.ac,t=ac.currentTime+.012;this.held=false;this.killRiser(t);this.chain(.05,.5);this.step=Math.ceil(this.step/16)*16;this.next=t},
+ phase(n,o={}){this.intensity=Math.max(this.intensity,n);if(this.held&&!this.autoHit){const ac=Snd.ac;this.autoHit=ac.currentTime+(o.hitIn||.6);this.big=true;this.holdMax=Math.max(this.holdMax,(o.hitIn||.6)+.5);return}
+  this.drop({force:true,hitIn:o.hitIn||.6,big:true,max:(o.hitIn||.6)+.5})},
+ finish(){if(this.syncing()){const ac=Snd.ac,t=ac.currentTime+.012;this.killRiser(t);this.hit(t,true,true);this.set(null,.05)}else this.set(null)},
+ hush(on){if(on===!!this.hushed||!this.syncing())return;this.hushed=on;if(this.held)return;const ac=Snd.ac,now=ac.currentTime,g=this.gain.gain,f=this.filt.frequency;
+  g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(on?.45:1,now+(on?.6:.35));f.cancelScheduledValues(now);f.setValueAtTime(f.value,now);f.exponentialRampToValueAtTime(on?700:this.top(),now+(on?.6:.35))},
+ mv(){if(!this.mverb||this.mvCtx!==Snd.ac){const ac=Snd.ac;this.mvCtx=ac;this.mverb=ac.createConvolver();this.mverb.buffer=Snd.verb.buffer;const g=ac.createGain();g.gain.value=.55;this.mverb.connect(g);g.connect(Snd.mus)}return this.mverb},
  update(){const ac=Snd.ac;if(!ac)return;if(this.cur&&!this.gain){const c=this.cur;this.cur=null;this.set(c)}if(!this.cur)return;const tr=SCORE[this.cur];if(!tr)return;
+  if(this.held){const now=ac.currentTime;if(this.autoHit&&now>=this.autoHit)this.impact(true);else if(now-this.holdT>this.holdMax)this.resume();if(this.held)return}
   const sd=60/tr.bpm/4;if(this.next<ac.currentTime-.5)this.next=ac.currentTime+.05;
   while(this.next<ac.currentTime+.3){for(const p of tr.parts){if(p.layer&&this.intensity<p.layer)continue;const loop=Math.floor(this.step/p.len);if(p.every&&loop%p.every!==(p.off||0))continue;
     const evs=p.ev[this.step%p.len];if(!evs)continue;for(const e of evs)for(const m of e.notes){try{const t=Math.max(ac.currentTime,this.next),node=INST[p.inst](hz(m),t,e.len*sd,p.v,p);node.connect(this.gain);
+     if(p.inst==='bass'&&this.step<this.boostTo)INST.sub(hz(m)/2,t,e.len*sd,p.v*.9).connect(this.gain);   /* the heavy bar after a hit */
      if(p.verb){const s=ac.createGain();s.gain.value=p.verb;node.connect(s);s.connect(this.mv())}}catch(err){}}}
    this.next+=sd;this.step++}},
  sting(kind){const ac=Snd.ac;if(!ac)return;const t=ac.currentTime+.02;const seq=kind==='rest'?[74,77,76,74]:[62,65,64,62,57,62];
@@ -3593,11 +3640,11 @@ class Boss{
  hurtbox(){return this.alpha<0.5||this.kneel?null:this}
  hurt(dmg,dir,o={}){if(!this.active||this.dead||this.kneel)return 'none';this.hp-=dmg*(this.stunT>0?1.5:1);this.flash=.1;if(!o.noStagger)this.onHurt&&this.onHurt(dmg);
   if(this.hp<=0){this.hp=0;this.toKneel();return 'kill'}
-  if(this.D.phases===3&&this.phase===2&&this.hp<this.maxHp*.33){this.phase=3;this.spd=.72;Music.intensity=2;if(SET.flash)G.white=Math.max(G.white,.55);G.slowT=Math.max(G.slowT,.45);G.addShake(10);this.onPhase3&&this.onPhase3();return 'hit'}
-  if(this.phase===1&&this.hp<this.maxHp*(this.D.phases===3?.66:.5)){this.phase=2;this.spd=0.82;Music.intensity=2;if(SET.flash)G.white=Math.max(G.white,.45);G.slowT=Math.max(G.slowT,.35);G.addShake(8);this.onPhase2&&this.onPhase2()}return 'hit'}
+  if(this.D.phases===3&&this.phase===2&&this.hp<this.maxHp*.33){this.phase=3;this.spd=.72;Music.phase(3);if(SET.flash)G.white=Math.max(G.white,.55);G.slowT=Math.max(G.slowT,.45);G.addShake(10);this.onPhase3&&this.onPhase3();return 'hit'}
+  if(this.phase===1&&this.hp<this.maxHp*(this.D.phases===3?.66:.5)){this.phase=2;this.spd=0.82;Music.phase(2);if(SET.flash)G.white=Math.max(G.white,.45);G.slowT=Math.max(G.slowT,.35);G.addShake(8);this.onPhase2&&this.onPhase2()}return 'hit'}
  parried(){if(this.kneel||this.dead)return;this.end&&this.end();this.stunT=.9;this.flash=.15;this.vx=-this.face*60;G.ftxt.push({x:this.cx,y:this.y-8,text:'STAGGERED',t:0,c:'#ffcf8a'})}
  toKneel(){this.kneel=true;this.state='kneel';this.t=0;this.vx=0;this.stunT=0;this.burn=0;SFX.roar();G.addShake(10);G.slowT=.5;G.haz=[];G.proj=G.proj.filter(q=>q.friendly);
-  for(const e of G.enemies)if(e.summon)e.dead=true;Music.set(null)}
+  for(const e of G.enemies)if(e.summon)e.dead=true;Music.finish()}   /* the score ends on the killing blow */
  take(){this.dead=true;this.deathT=0;SFX.boom()}
  spare(){this.spared=true;this.deathT=0}
  // Heroic: every few seconds an echo of the guardian appears beside you and strikes (more often, and in pairs, later)
@@ -3607,7 +3654,7 @@ class Boss{
   const drop=!!(this.D.fly||this.id==='gullet'||(this.phase>1&&Math.random()<.45));spawnEcho(this,drop);if(this.phase>2&&!this.D.fly&&Math.random()<.5)spawnEcho(this,!drop)}
  go(s){this.state=s;this.t=0;this.hitDone=false;if(this.perilous&&this.perilous(s))G.peril(this)}
  face2(){this.face=G.player.cx<this.cx?-1:1}
- strike(hb,dmg,o){if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this,o))this.hitDone=true}}
+ strike(hb,dmg,o){if(SYNC.b===this&&(this.onGround||this.D.fly||this.noGrav))SYNC.land('strike');if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this,o))this.hitDone=true}}
  fhb(ox,oy,w,h){return{x:this.face>0?this.cx+ox:this.cx-ox-w,y:this.by+oy,w,h}}
  update(dt){this.anim+=dt;this.t+=dt;if(this.flash>0)this.flash-=dt;this.hpGhost=this.hpGhost>this.hp?Math.max(this.hp,this.hpGhost-dt*60):this.hp;
   if(this.dead){this.deathT+=dt;this.alpha=Math.max(0,1-this.deathT/2.2);if(Math.random()<.5)Parts.burst(this.cx+rand(-this.w/2,this.w/2),this.cy+rand(-this.h/2,this.h/2),3,{c:['#ff8a2a','#ffd080','#2a1a1a'],sp0:20,sp1:80,g:-40,l0:.4,l1:1,s:2,keep:1});
@@ -4112,7 +4159,7 @@ class Twins extends Boss{
    switch(o.state){case 'idle':case 'chase':o.vx=oadx>26?o.face*62:0;if(oadx<34&&o.t>.5){go('hookW')}else if(oadx>90&&oadx<170&&o.t>1.2&&Math.random()<dt*.8){go('odoLeap');G.peril(o)}break;
     case 'hookW':o.vx=0;if(o.t>.38){go('hooks');o.n=2;SFX.swing()}break;
     case 'hooks':o.vx=approach(o.vx,0,500*dt);if(!o.hit&&ov({x:o.face>0?o.x+o.w/2:o.x+o.w/2-28,y:o.y+6,w:28,h:18},p)&&p.takeHit(17,o.x+o.w/2,1,this))o.hit=true;if(o.t>.18){if(--o.n>0){o.state='hookW';o.t=.2;o.hit=false}else go('rest')}break;
-    case 'odoLeap':o.vx=0;if(o.t>.5&&!o.jumped){o.jumped=1;o.vx=clamp(odx*1.8,-240,240);o.vy=-300;o.onGround=false;SFX.jump()}if(o.jumped&&o.onGround&&o.t>.6){o.jumped=0;SFX.boom();G.addShake(4);
+    case 'odoLeap':o.vx=0;if(o.t>.5&&!o.jumped){o.jumped=1;o.vx=clamp(odx*1.8,-240,240);o.vy=-300;o.onGround=false;SFX.jump()}if(o.jumped&&o.onGround&&o.t>.6){o.jumped=0;SFX.boom();G.addShake(5);
       if(Math.abs(p.cx-(o.x+o.w/2))<40&&p.by>o.y)p.takeHit(22,o.x+o.w/2,1.2,this,{unblock:true});Parts.burst(o.x+o.w/2,o.y+o.h,14,{c:['#7aa6b8','#cfe6ee'],sp0:30,sp1:110,a0:Math.PI,a1:Math.PI*2,g:300});go('rest')}break;
     case 'rest':o.vx=approach(o.vx,0,700*dt);if(o.t>.8)go('chase');break}}
   this.moveOdo(dt);
@@ -4551,7 +4598,7 @@ class Aldren extends Boss{
   if(!this.last&&this.phase===3){const m=this.stunT>0?1.5:1;if(this.hp-dmg*m<=this.maxHp*.1){const r=super.hurt(Math.max(0,(this.hp-this.maxHp*.1+1)/m),dir,Object.assign({},o,{noStagger:1}));this.lastStand();return r}}
   return super.hurt(dmg,dir,o)}
  lastStand(){this.last=1;this.spd=.6;this.stunT=0;this.noGrav=false;this.dv=0;this.go('laststand');G.slowT=Math.max(G.slowT,.6);G.addShake(12);if(SET.flash)G.white=Math.max(G.white,.7);SFX.roar();SFX.bell();
-  G.ftxt.push({x:this.cx,y:this.y-12,text:'Not yet!',t:0,c:'#fff0c0'});Music.intensity=4;G.haz.push({kind:'ring',col:'g',x:this.cx,y:this.cy,r:6,spd:200,max:360,dmg:20,t:0});this.dbT=4}
+  G.ftxt.push({x:this.cx,y:this.y-12,text:'Not yet!',t:0,c:'#fff0c0'});Music.phase(4,{hitIn:1.15});G.haz.push({kind:'ring',col:'g',x:this.cx,y:this.cy,r:6,spd:200,max:360,dmg:20,t:0});this.dbT=4}
  ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room),fy=floorY();
   if(this.last&&Math.random()<.5)Parts.add(this.cx+rand(-12,12),this.by-rand(0,this.h),{c:pick(['#fff0c0','#ffd080']),vy:-rand(20,60),life:.5,s:1.5});
   switch(this.state){
@@ -4610,9 +4657,10 @@ class Aldren extends Boss{
   case 'laststand':this.vx=0;if(this.t>1.6){this.go('recover');this.rt=.05}break;
   case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
  end(){this.go('walk');this.noGrav=false;this.cool=this.last?rand(0,.14):this.phase>2?rand(.04,.24):this.phase>1?rand(.1,.34):rand(.3,.6)}
- onPhase2(){SFX.bell();G.addShake(8);if(SET.flash)G.white=Math.max(G.white,.6);this.dbT=0;G.ftxt.push({x:this.cx,y:this.y-12,text:'Then I won\'t hold back. I never could, with you.',t:0,c:'#fff0c0'});
+ onPhase2(){SFX.bell();G.addShake(8);if(SET.flash)G.white=Math.max(G.white,.6);this.dbT=0;Music.wait(1.8);   /* Dawnbreak comes next: the silence waits for it */
+ G.ftxt.push({x:this.cx,y:this.y-12,text:'Then I won\'t hold back. I never could, with you.',t:0,c:'#fff0c0'});
   Parts.burst(this.cx,this.cy-10,40,{c:['#fff0c0','#ffd080','#ffffff'],sp0:40,sp1:180,l0:.4,l1:1})}
- onPhase3(){SFX.bell();Music.intensity=3;this.dbT=Math.min(this.dbT,3);G.ftxt.push({x:this.cx,y:this.y-12,text:'I buried you once. Don\'t make me do it twice.',t:0,c:'#fff0c0'})}
+ onPhase3(){SFX.bell();this.dbT=Math.min(this.dbT,3);G.ftxt.push({x:this.cx,y:this.y-12,text:'I buried you once. Don\'t make me do it twice.',t:0,c:'#fff0c0'})}
  draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel,ph2=b.phase>1&&!kn&&b.active||s==='held';
   // the mark on the stones under a dive
   if(s==='dive'&&b.dv===2){const fy=floorY(),q=(b.t-b.d0)/(.8*k);ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,230,160,${.25+q*.5})`;ctx.beginPath();ctx.ellipse(b.mx,fy-1,22-q*10,3,0,0,7);ctx.fill();
@@ -5363,8 +5411,25 @@ const SLOT_KEY=i=>'namelessflame_slot_'+i,META_KEY='namelessflame_meta';
 const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[],objs:[],boss:null,cam:{x:0,y:0,_x:0,_y:0},shake:0,hitstop:0,slowT:0,fade:0,white:0,ui:null,time:0,
  banner:null,card:null,tip:null,shardPop:null,weaponPop:0,soulWarn:0,ftxt:[],perils:[],fx:[],near:null,fps:0,critters:[],lightning:0,hbPulse:0};
 // Red "!" over an attacker: the move it is starting cannot be blocked. Roll.
-G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
-G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
+G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(e===G.boss)SYNC.cue(e);if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
+G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m);if(n>=5&&SYNC.inB)SYNC.land('shake')};
+// The fight score follows the guardian (Music.drop/impact in 00e_music.js). A telegraphed attack (G.peril) empties the music;
+// the moment it lands brings it back on a downbeat. Landing is the first of: its hitbox goes live (Boss.strike), a heavy shake
+// from the guardian's own update, a new projectile or hazard (at the end of its warning, if it has one), or the move giving way
+// to rest; never in its first 0.2 s. A hit taken in the air (a leap) waits for the landing. Dawnbreak always drops; other
+// attacks at most every 9-13 s. Aldren's kneel after Dawnbreak hushes the score while the choice is open.
+const SYNC={b:null,s:'',why:'',inB:0,np:0,nh:0,wait:0,
+ cue(b){if(!b.active||b.kneel||b.state==='riposte'||this.b)return;const big=b.id==='aldren'&&b.state==='dawnbreak';
+  if(Music.held){if(!Music.adopt(big?4.5:3))return}   /* a phase drop still held lands on this attack */
+  else if(!Music.drop({force:big&&Snd.ac&&Snd.ac.currentTime-Music.lastHit>1.5,gap:rand(9,13),max:big?4.5:3,big}))return;this.b=b;this.s=b.state;this.why='';this.wait=0},
+ land(why){const b=this.b;if(!b||b.t<.2)return;this.b=null;this.why=why;Music.impact()},
+ pre(){this.inB=1;this.np=G.proj.length;this.nh=G.haz.length},
+ tick(dt){this.inB=0;const b=this.b,B=G.boss;if(B)Music.hush(B.id==='aldren'&&B.state==='spent'&&!B.kneel);if(!b)return;
+  if(b!==B||b.kneel||b.dead||!G.player||G.player.dead){this.b=null;return}
+  if(b.state!==this.s){if(PZ_REST.includes(b.state)||b.state==='stun'){this.b=null;this.why='next';Music.impact();return}this.s=b.state}   /* a follow-up move: still coming */
+  let d=99;for(const q of G.proj.slice(this.np))if(!q.friendly)d=Math.min(d,q.wait||0);for(const h of G.haz.slice(this.nh))d=Math.min(d,(h.warn||0)+Math.max(0,-(h.t||0)));
+  if(d<.1)this.land('spawn');else if(d<99&&!this.wait)this.wait=d;   /* it lands when its warning ends */
+  if(this.wait>0){this.wait-=dt;if(this.wait<=0)this.land('timed')}}};
 function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,oathEmber:false,hasDJ:false,hasDash:false,hasGrapple:false,hasDive:false,hasClimb:false,hasShield:false,ore:0,wlv:{},flaskPow:0,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
  weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0,ng:0,cleared:0,endings:{},arts:{},artSlots:[null,null,null],heroic:{},armour:'tunic',armours:['tunic']}}
 function readMeta(){try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(e){return{}}}
@@ -5992,7 +6057,7 @@ function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+
  const edt=dt*SET.foeSpeed/100; // assist: enemy speed
  p.update(rdt);if(!s.flags.dropTip&&p.onGround&&p.onOneWay()&&G.room.id==='village'){s.flags.dropTip=1;showTip('drop')}
  for(const e of G.enemies)e.update(edt);G.enemies=G.enemies.filter(e=>!e.gone);
- if(G.boss){G.boss.update(edt);const b=G.boss;
+ if(G.boss){SYNC.pre();G.boss.update(edt);SYNC.tick(edt);const b=G.boss;
   if(b&&!b.active&&!b.kneel&&!G.cine&&!p.dead&&(p.onGround||p.swim)&&G.room.gates.every(g=>Math.abs(g.x*TILE+8-p.cx)>40||Math.abs(g.y*TILE+8-p.cy)>40))startBoss()}
  if(G.ui)return;
  updateProj(edt);updateHaz(edt);Parts.update(dt);ambient(dt);updateCritters(dt);
@@ -6127,7 +6192,7 @@ function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let
  fT+=dt;if(fT>=1){G.fps=fc;fc=0;fT=0}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__G=G;window.__api={SMP,ARMOUR,WEIGHT,startHeroic,BOSSDEF,WEAPONS,view:()=>[VW,VH],touchObj,ShopMenu:()=>ShopMenu(),HeroicMenu:()=>HeroicMenu(),HEROIC_CH,touch:{T:TOUCH,buttons:()=>touchButtons(),ui:()=>[UW,UH]},newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
+window.__G=G;window.__api={SYNC,Music,SMP,ARMOUR,WEIGHT,startHeroic,BOSSDEF,WEAPONS,view:()=>[VW,VH],touchObj,ShopMenu:()=>ShopMenu(),HeroicMenu:()=>HeroicMenu(),HEROIC_CH,touch:{T:TOUCH,buttons:()=>touchButtons(),ui:()=>[UW,UH]},newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
  // drawing hooks for tools/gallery.js
  art:{setCtx(c){const p=ctx;ctx=c;return p},drawEnemy,drawPlayer,drawNPC,updateCape,drawLore,weaponShape,drawOrb,glow},Ach,ACH};
 })();

@@ -36,7 +36,7 @@ function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(SET))}ca
 // ---------- Display ----------
 let lc=null,lg=null,VIG=null;
 // The game's version, shown on the title screen. Keep in step with desktop/package.json and android/app/build.gradle.
-const VERSION='0.10.0';
+const VERSION='0.10.1';
 // Phones and tablets: 'Auto' render quality stops at 4x, since their screens are dense and their GPUs share power with the rest
 const MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer: coarse)').matches);
 function resize(){

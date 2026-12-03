@@ -3,8 +3,25 @@ const SLOT_KEY=i=>'namelessflame_slot_'+i,META_KEY='namelessflame_meta';
 const G={state:'title',save:null,player:null,room:null,enemies:[],proj:[],haz:[],objs:[],boss:null,cam:{x:0,y:0,_x:0,_y:0},shake:0,hitstop:0,slowT:0,fade:0,white:0,ui:null,time:0,
  banner:null,card:null,tip:null,shardPop:null,weaponPop:0,soulWarn:0,ftxt:[],perils:[],fx:[],near:null,fps:0,critters:[],lightning:0,hbPulse:0};
 // Red "!" over an attacker: the move it is starting cannot be blocked. Roll.
-G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
-G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m)};
+G.peril=(e,dy=0)=>{G.perils.push({e,t:0,dy});SFX.peril();if(e===G.boss)SYNC.cue(e);if(!G.save.flags.perilTip){G.save.flags.perilTip=1;showTip('peril')}};
+G.addShake=n=>{const m=SET.shake==='off'?0:SET.shake==='reduced'?.4:1;G.shake=Math.max(G.shake,n*m);if(n>=5&&SYNC.inB)SYNC.land('shake')};
+// The fight score follows the guardian (Music.drop/impact in 00e_music.js). A telegraphed attack (G.peril) empties the music;
+// the moment it lands brings it back on a downbeat. Landing is the first of: its hitbox goes live (Boss.strike), a heavy shake
+// from the guardian's own update, a new projectile or hazard (at the end of its warning, if it has one), or the move giving way
+// to rest; never in its first 0.2 s. A hit taken in the air (a leap) waits for the landing. Dawnbreak always drops; other
+// attacks at most every 9-13 s. Aldren's kneel after Dawnbreak hushes the score while the choice is open.
+const SYNC={b:null,s:'',why:'',inB:0,np:0,nh:0,wait:0,
+ cue(b){if(!b.active||b.kneel||b.state==='riposte'||this.b)return;const big=b.id==='aldren'&&b.state==='dawnbreak';
+  if(Music.held){if(!Music.adopt(big?4.5:3))return}   /* a phase drop still held lands on this attack */
+  else if(!Music.drop({force:big&&Snd.ac&&Snd.ac.currentTime-Music.lastHit>1.5,gap:rand(9,13),max:big?4.5:3,big}))return;this.b=b;this.s=b.state;this.why='';this.wait=0},
+ land(why){const b=this.b;if(!b||b.t<.2)return;this.b=null;this.why=why;Music.impact()},
+ pre(){this.inB=1;this.np=G.proj.length;this.nh=G.haz.length},
+ tick(dt){this.inB=0;const b=this.b,B=G.boss;if(B)Music.hush(B.id==='aldren'&&B.state==='spent'&&!B.kneel);if(!b)return;
+  if(b!==B||b.kneel||b.dead||!G.player||G.player.dead){this.b=null;return}
+  if(b.state!==this.s){if(PZ_REST.includes(b.state)||b.state==='stun'){this.b=null;this.why='next';Music.impact();return}this.s=b.state}   /* a follow-up move: still coming */
+  let d=99;for(const q of G.proj.slice(this.np))if(!q.friendly)d=Math.min(d,q.wait||0);for(const h of G.haz.slice(this.nh))d=Math.min(d,(h.warn||0)+Math.max(0,-(h.t||0)));
+  if(d<.1)this.land('spawn');else if(d<99&&!this.wait)this.wait=d;   /* it lands when its warning ends */
+  if(this.wait>0){this.wait-=dt;if(this.wait<=0)this.land('timed')}}};
 function newSave(){return{v:2,vit:0,end:0,might:0,level:1,shards:0,flasks:3,maxFlasks:3,bonusHp:0,bonusSt:0,bonusDmg:0,oathEmber:false,hasDJ:false,hasDash:false,hasGrapple:false,hasDive:false,hasClimb:false,hasShield:false,ore:0,wlv:{},flaskPow:0,hasBow:false,tp:0,talents:{},mercy:{},lockedHeal:false,
  weapons:['sword'],weapon:'sword',bosses:{},items:{},bought:{},flags:{},visited:{},talk:{},shrine:{room:'crypt'},echo:null,killed:{},time:0,deaths:0,lore:{},met:{},seen:{},roomName:'The Nameless Tomb',savedAt:0,ng:0,cleared:0,endings:{},arts:{},artSlots:[null,null,null],heroic:{},armour:'tunic',armours:['tunic']}}
 function readMeta(){try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(e){return{}}}
@@ -632,7 +649,7 @@ function update(rdt){Input.update(rdt,G.hitstop>0&&!G.ui);Music.update();G.time+
  const edt=dt*SET.foeSpeed/100; // assist: enemy speed
  p.update(rdt);if(!s.flags.dropTip&&p.onGround&&p.onOneWay()&&G.room.id==='village'){s.flags.dropTip=1;showTip('drop')}
  for(const e of G.enemies)e.update(edt);G.enemies=G.enemies.filter(e=>!e.gone);
- if(G.boss){G.boss.update(edt);const b=G.boss;
+ if(G.boss){SYNC.pre();G.boss.update(edt);SYNC.tick(edt);const b=G.boss;
   if(b&&!b.active&&!b.kneel&&!G.cine&&!p.dead&&(p.onGround||p.swim)&&G.room.gates.every(g=>Math.abs(g.x*TILE+8-p.cx)>40||Math.abs(g.y*TILE+8-p.cy)>40))startBoss()}
  if(G.ui)return;
  updateProj(edt);updateHaz(edt);Parts.update(dt);ambient(dt);updateCritters(dt);
@@ -767,6 +784,6 @@ function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let
  fT+=dt;if(fT>=1){G.fps=fc;fc=0;fT=0}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__G=G;window.__api={SMP,ARMOUR,WEIGHT,startHeroic,BOSSDEF,WEAPONS,view:()=>[VW,VH],touchObj,ShopMenu:()=>ShopMenu(),HeroicMenu:()=>HeroicMenu(),HEROIC_CH,touch:{T:TOUCH,buttons:()=>touchButtons(),ui:()=>[UW,UH]},newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
+window.__G=G;window.__api={SYNC,Music,SMP,ARMOUR,WEIGHT,startHeroic,BOSSDEF,WEAPONS,view:()=>[VW,VH],touchObj,ShopMenu:()=>ShopMenu(),HeroicMenu:()=>HeroicMenu(),HEROIC_CH,touch:{T:TOUCH,buttons:()=>touchButtons(),ui:()=>[UW,UH]},newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
  // drawing hooks for tools/gallery.js
  art:{setCtx(c){const p=ctx;ctx=c;return p},drawEnemy,drawPlayer,drawNPC,updateCape,drawLore,weaponShape,drawOrb,glow},Ach,ACH};

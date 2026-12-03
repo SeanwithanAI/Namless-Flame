@@ -35,11 +35,11 @@ class Boss{
  hurtbox(){return this.alpha<0.5||this.kneel?null:this}
  hurt(dmg,dir,o={}){if(!this.active||this.dead||this.kneel)return 'none';this.hp-=dmg*(this.stunT>0?1.5:1);this.flash=.1;if(!o.noStagger)this.onHurt&&this.onHurt(dmg);
   if(this.hp<=0){this.hp=0;this.toKneel();return 'kill'}
-  if(this.D.phases===3&&this.phase===2&&this.hp<this.maxHp*.33){this.phase=3;this.spd=.72;Music.intensity=2;if(SET.flash)G.white=Math.max(G.white,.55);G.slowT=Math.max(G.slowT,.45);G.addShake(10);this.onPhase3&&this.onPhase3();return 'hit'}
-  if(this.phase===1&&this.hp<this.maxHp*(this.D.phases===3?.66:.5)){this.phase=2;this.spd=0.82;Music.intensity=2;if(SET.flash)G.white=Math.max(G.white,.45);G.slowT=Math.max(G.slowT,.35);G.addShake(8);this.onPhase2&&this.onPhase2()}return 'hit'}
+  if(this.D.phases===3&&this.phase===2&&this.hp<this.maxHp*.33){this.phase=3;this.spd=.72;Music.phase(3);if(SET.flash)G.white=Math.max(G.white,.55);G.slowT=Math.max(G.slowT,.45);G.addShake(10);this.onPhase3&&this.onPhase3();return 'hit'}
+  if(this.phase===1&&this.hp<this.maxHp*(this.D.phases===3?.66:.5)){this.phase=2;this.spd=0.82;Music.phase(2);if(SET.flash)G.white=Math.max(G.white,.45);G.slowT=Math.max(G.slowT,.35);G.addShake(8);this.onPhase2&&this.onPhase2()}return 'hit'}
  parried(){if(this.kneel||this.dead)return;this.end&&this.end();this.stunT=.9;this.flash=.15;this.vx=-this.face*60;G.ftxt.push({x:this.cx,y:this.y-8,text:'STAGGERED',t:0,c:'#ffcf8a'})}
  toKneel(){this.kneel=true;this.state='kneel';this.t=0;this.vx=0;this.stunT=0;this.burn=0;SFX.roar();G.addShake(10);G.slowT=.5;G.haz=[];G.proj=G.proj.filter(q=>q.friendly);
-  for(const e of G.enemies)if(e.summon)e.dead=true;Music.set(null)}
+  for(const e of G.enemies)if(e.summon)e.dead=true;Music.finish()}   /* the score ends on the killing blow */
  take(){this.dead=true;this.deathT=0;SFX.boom()}
  spare(){this.spared=true;this.deathT=0}
  // Heroic: every few seconds an echo of the guardian appears beside you and strikes (more often, and in pairs, later)
@@ -49,7 +49,7 @@ class Boss{
   const drop=!!(this.D.fly||this.id==='gullet'||(this.phase>1&&Math.random()<.45));spawnEcho(this,drop);if(this.phase>2&&!this.D.fly&&Math.random()<.5)spawnEcho(this,!drop)}
  go(s){this.state=s;this.t=0;this.hitDone=false;if(this.perilous&&this.perilous(s))G.peril(this)}
  face2(){this.face=G.player.cx<this.cx?-1:1}
- strike(hb,dmg,o){if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this,o))this.hitDone=true}}
+ strike(hb,dmg,o){if(SYNC.b===this&&(this.onGround||this.D.fly||this.noGrav))SYNC.land('strike');if(!this.hitDone&&ov(hb,G.player)){if(G.player.takeHit(dmg,this.cx,1,this,o))this.hitDone=true}}
  fhb(ox,oy,w,h){return{x:this.face>0?this.cx+ox:this.cx-ox-w,y:this.by+oy,w,h}}
  update(dt){this.anim+=dt;this.t+=dt;if(this.flash>0)this.flash-=dt;this.hpGhost=this.hpGhost>this.hp?Math.max(this.hp,this.hpGhost-dt*60):this.hp;
   if(this.dead){this.deathT+=dt;this.alpha=Math.max(0,1-this.deathT/2.2);if(Math.random()<.5)Parts.burst(this.cx+rand(-this.w/2,this.w/2),this.cy+rand(-this.h/2,this.h/2),3,{c:['#ff8a2a','#ffd080','#2a1a1a'],sp0:20,sp1:80,g:-40,l0:.4,l1:1,s:2,keep:1});
@@ -554,7 +554,7 @@ class Twins extends Boss{
    switch(o.state){case 'idle':case 'chase':o.vx=oadx>26?o.face*62:0;if(oadx<34&&o.t>.5){go('hookW')}else if(oadx>90&&oadx<170&&o.t>1.2&&Math.random()<dt*.8){go('odoLeap');G.peril(o)}break;
     case 'hookW':o.vx=0;if(o.t>.38){go('hooks');o.n=2;SFX.swing()}break;
     case 'hooks':o.vx=approach(o.vx,0,500*dt);if(!o.hit&&ov({x:o.face>0?o.x+o.w/2:o.x+o.w/2-28,y:o.y+6,w:28,h:18},p)&&p.takeHit(17,o.x+o.w/2,1,this))o.hit=true;if(o.t>.18){if(--o.n>0){o.state='hookW';o.t=.2;o.hit=false}else go('rest')}break;
-    case 'odoLeap':o.vx=0;if(o.t>.5&&!o.jumped){o.jumped=1;o.vx=clamp(odx*1.8,-240,240);o.vy=-300;o.onGround=false;SFX.jump()}if(o.jumped&&o.onGround&&o.t>.6){o.jumped=0;SFX.boom();G.addShake(4);
+    case 'odoLeap':o.vx=0;if(o.t>.5&&!o.jumped){o.jumped=1;o.vx=clamp(odx*1.8,-240,240);o.vy=-300;o.onGround=false;SFX.jump()}if(o.jumped&&o.onGround&&o.t>.6){o.jumped=0;SFX.boom();G.addShake(5);
       if(Math.abs(p.cx-(o.x+o.w/2))<40&&p.by>o.y)p.takeHit(22,o.x+o.w/2,1.2,this,{unblock:true});Parts.burst(o.x+o.w/2,o.y+o.h,14,{c:['#7aa6b8','#cfe6ee'],sp0:30,sp1:110,a0:Math.PI,a1:Math.PI*2,g:300});go('rest')}break;
     case 'rest':o.vx=approach(o.vx,0,700*dt);if(o.t>.8)go('chase');break}}
   this.moveOdo(dt);
@@ -993,7 +993,7 @@ class Aldren extends Boss{
   if(!this.last&&this.phase===3){const m=this.stunT>0?1.5:1;if(this.hp-dmg*m<=this.maxHp*.1){const r=super.hurt(Math.max(0,(this.hp-this.maxHp*.1+1)/m),dir,Object.assign({},o,{noStagger:1}));this.lastStand();return r}}
   return super.hurt(dmg,dir,o)}
  lastStand(){this.last=1;this.spd=.6;this.stunT=0;this.noGrav=false;this.dv=0;this.go('laststand');G.slowT=Math.max(G.slowT,.6);G.addShake(12);if(SET.flash)G.white=Math.max(G.white,.7);SFX.roar();SFX.bell();
-  G.ftxt.push({x:this.cx,y:this.y-12,text:'Not yet!',t:0,c:'#fff0c0'});Music.intensity=4;G.haz.push({kind:'ring',col:'g',x:this.cx,y:this.cy,r:6,spd:200,max:360,dmg:20,t:0});this.dbT=4}
+  G.ftxt.push({x:this.cx,y:this.y-12,text:'Not yet!',t:0,c:'#fff0c0'});Music.phase(4,{hitIn:1.15});G.haz.push({kind:'ring',col:'g',x:this.cx,y:this.cy,r:6,spd:200,max:360,dmg:20,t:0});this.dbT=4}
  ai(dt){const p=G.player,dx=p.cx-this.cx,adx=Math.abs(dx),k=this.spd,b=roomBounds(G.room),fy=floorY();
   if(this.last&&Math.random()<.5)Parts.add(this.cx+rand(-12,12),this.by-rand(0,this.h),{c:pick(['#fff0c0','#ffd080']),vy:-rand(20,60),life:.5,s:1.5});
   switch(this.state){
@@ -1052,9 +1052,10 @@ class Aldren extends Boss{
   case 'laststand':this.vx=0;if(this.t>1.6){this.go('recover');this.rt=.05}break;
   case 'recover':this.vx=approach(this.vx,0,800*dt);if(this.t>this.rt)this.end();break}}
  end(){this.go('walk');this.noGrav=false;this.cool=this.last?rand(0,.14):this.phase>2?rand(.04,.24):this.phase>1?rand(.1,.34):rand(.3,.6)}
- onPhase2(){SFX.bell();G.addShake(8);if(SET.flash)G.white=Math.max(G.white,.6);this.dbT=0;G.ftxt.push({x:this.cx,y:this.y-12,text:'Then I won\'t hold back. I never could, with you.',t:0,c:'#fff0c0'});
+ onPhase2(){SFX.bell();G.addShake(8);if(SET.flash)G.white=Math.max(G.white,.6);this.dbT=0;Music.wait(1.8);   /* Dawnbreak comes next: the silence waits for it */
+ G.ftxt.push({x:this.cx,y:this.y-12,text:'Then I won\'t hold back. I never could, with you.',t:0,c:'#fff0c0'});
   Parts.burst(this.cx,this.cy-10,40,{c:['#fff0c0','#ffd080','#ffffff'],sp0:40,sp1:180,l0:.4,l1:1})}
- onPhase3(){SFX.bell();Music.intensity=3;this.dbT=Math.min(this.dbT,3);G.ftxt.push({x:this.cx,y:this.y-12,text:'I buried you once. Don\'t make me do it twice.',t:0,c:'#fff0c0'})}
+ onPhase3(){SFX.bell();this.dbT=Math.min(this.dbT,3);G.ftxt.push({x:this.cx,y:this.y-12,text:'I buried you once. Don\'t make me do it twice.',t:0,c:'#fff0c0'})}
  draw(t){const b=this,s=this.state,k=b.spd,kn=b.kneel,ph2=b.phase>1&&!kn&&b.active||s==='held';
   // the mark on the stones under a dive
   if(s==='dive'&&b.dv===2){const fy=floorY(),q=(b.t-b.d0)/(.8*k);ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,230,160,${.25+q*.5})`;ctx.beginPath();ctx.ellipse(b.mx,fy-1,22-q*10,3,0,0,7);ctx.fill();

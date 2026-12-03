@@ -42,7 +42,7 @@ new APK installs over the last one (saves kept); a Play Store release needs its 
 | `00b_audio.js` | WebAudio setup (`Snd`), sound effects (`SFX`). |
 | `00c_parts.js` | Particles. |
 | `00d_font.js` | Built-in 5×7 pixel font (`txt`, `wrapText`, `textW`), panels, button glyphs (`drawGlyph`), rich text with `{action}` tokens (`richTxt`). |
-| `00e_music.js` | Score engine and the soundtrack (`SCORE`, `INST`, `Music`), area ambience (`Amb`). Notation: `"D4:4 F4:4 E4:8"`, chords `"D3+F3+A3:16"`, rests `r:8`, hits `X:4`; lengths in 16th steps. |
+| `00e_music.js` | Score engine and the soundtrack (`SCORE`, `INST`, `Music`), area ambience (`Amb`). Scores with `sync:1` drop to silence on a boss's telegraphed attack and come back with a hit on its impact (`Music.drop/impact/phase`, driven by `SYNC` in 60_game.js). Notation: `"D4:4 F4:4 E4:8"`, chords `"D3+F3+A3:16"`, rests `r:8`, hits `X:4`; lengths in 16th steps. |
 | `10_world.js` | Room maps (ASCII), room parsing, collision (`tileAt`, `moveEntity`). |
 | `20_art.js` | Area palettes, parallax backgrounds, organic terrain prerender, lighting, sprite compositor (`sprite()` draws at 2× and outlines), humanoid rig, all character drawing. |
 | `30_entities.js` | Player (movement, combat, block/parry, talents), weapons, regular enemies, projectiles, hazards. |
