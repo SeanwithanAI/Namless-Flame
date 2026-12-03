@@ -1,5 +1,6 @@
-// Store-page images for itch.io (or anywhere): a 630x500 cover (PNG) and 1920x1080 screenshots (JPEG), rendered from the game.
-// Only Chapters I-III appear, so nothing spoils the castle. Usage: ./build.sh && node tools/itch.js
+// Store-page images for itch.io, Steam or the README: a 630x500 cover (PNG), a 1280x720 banner of the title art (JPEG)
+// and 1920x1080 screenshots (JPEG), rendered from the game. Only Chapters I-III appear, so nothing spoils the castle.
+// Usage: ./build.sh && node tools/itch.js
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'itch');
@@ -11,6 +12,10 @@ const SHOTS = [
   ['4_matron', 'loft', 'boss', `const b=G.boss;b.state='requiem';b.t=.5`, 50],
   ['5_isolde', 'bellchamber', 'boss', `const b=G.boss;b.phase=2;b.state='knell';b.t=.5`, 45],
   ['6_peaks', 'highpass', [21, 8], `G.player.face=1`, 70],
+  ['7_docks', 'docks', [14, 12], `G.player.face=1`, 60],
+  // the field menu: Ember Arts with three slotted, and the map of Chapters I-II zoomed in on the village
+  ['8_arts', 'village', 'shrine', `for(const id of ['wave','shot','kindle','burst','lance','ward','blades'])G.save.arts[id]=true;G.save.artSlots=['wave','lance','ward'];G.fieldTab=3;A.openUI(A.FieldMenu())`, 30],
+  ['9_map', 'village', 'shrine', `for(const r of A.ROOM_LIST.slice(0,36))G.save.visited[r.id]=true;G.mapView={z:2.4};G.fieldTab=1;A.openUI(A.FieldMenu())`, 40],
 ];
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
@@ -42,6 +47,11 @@ const SHOTS = [
     const c = document.createElement('canvas'); c.width = 630; c.height = 500; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
     const sh = 1110, sw = sh * 630 / 500; x.drawImage(im, 0, 0, sw, sh, 0, 0, 630, 500); return c.toDataURL('image/png').split(',')[1] }, full.toString('base64'));
   fs.writeFileSync(path.join(OUT, 'cover.png'), Buffer.from(cover, 'base64'));
-  console.log('wrote', SHOTS.length, 'screenshots and cover.png to itch/', errs.length ? errs : '');
+  // the banner (README header): the whole title art with the game's name, without the prompt or the version line
+  const bp = await b.newPage({ viewport: { width: 1280, height: 720 } });
+  await bp.goto('file://' + path.join(ROOT, 'desktop/app/index.html')); await bp.waitForTimeout(400);
+  await bp.evaluate(() => { window.__manual = true; const A = __api, G = __G; G.state = 'title'; G.ui = null; A.Title.clean = true; for (let i = 0; i < 135; i++) { A.update(1 / 60); A.Input.endFrame() } A.draw(1) });
+  await bp.screenshot({ path: path.join(OUT, 'banner.jpg'), type: 'jpeg', quality: 90 });
+  console.log('wrote', SHOTS.length, 'screenshots, cover.png and banner.jpg to itch/', errs.length ? errs : '');
   await b.close(); process.exit(errs.length ? 1 : 0);
 })();

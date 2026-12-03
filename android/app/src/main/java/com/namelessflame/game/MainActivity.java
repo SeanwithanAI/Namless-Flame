@@ -2,12 +2,15 @@ package com.namelessflame.game;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.hardware.input.InputManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.DisplayCutout;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.RoundedCorner;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -15,6 +18,7 @@ import android.view.WindowManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 
 /**
  * The Nameless Flame on Android: the same single-page game as the desktop build (assets/index.html), full screen
@@ -23,9 +27,12 @@ import android.webkit.WebViewClient;
  * Controllers (a handheld's built-in one, like the AYN Thor's, or a Bluetooth pad) are read here and passed to the
  * game as a standard-layout gamepad, since a WebView does not reliably expose gamepads itself. While one is
  * connected the game hides its touch controls.
+ * The game fits inside what the screen really shows: any system bar that is visible, a camera cutout, and the
+ * screen's rounded corners are kept clear (fitToScreen), so no text is lost under them.
  */
 public class MainActivity extends Activity implements InputManager.InputDeviceListener {
     private WebView web;
+    private FrameLayout root;
     private boolean pageReady = false;
     private final boolean[] keys = new boolean[17];   // standard gamepad button order: A B X Y LB RB LT RT Back Start LS RS Up Down Left Right Home
     private final boolean[] hat = new boolean[4];     // d-pad reported as an axis: up down left right
@@ -53,8 +60,13 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
             public void onPageFinished(WebView v, String url) { pageReady = true; reportControllers(); }
         });
         ((InputManager) getSystemService(INPUT_SERVICE)).registerInputDeviceListener(this, null);
-        setContentView(web);
+        root = new FrameLayout(this);
+        root.setBackgroundColor(Color.rgb(5, 3, 6));
+        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        root.setOnApplyWindowInsetsListener((v, insets) -> { fitToScreen(insets); return insets; });
+        setContentView(root);
         hideSystemBars();
+        root.requestApplyInsets();
         web.loadUrl("file:///android_asset/index.html");
     }
 
@@ -75,10 +87,39 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
         }
     }
 
+    /**
+     * Pads the game in from the edges the screen cannot show: system bars while they are visible (hidden ones take
+     * no room), a display cutout, and rounded corners (inset by 0.3 of the corner radius, where the curve meets
+     * the diagonal). The page fits itself to what is left, keeping its aspect ratio.
+     */
+    @SuppressWarnings("deprecation")
+    private void fitToScreen(WindowInsets in) {
+        int l = 0, t = 0, r = 0, b = 0;
+        if (Build.VERSION.SDK_INT >= 30) {
+            Insets s = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            l = s.left; t = s.top; r = s.right; b = s.bottom;
+        } else if (Build.VERSION.SDK_INT >= 28) {
+            DisplayCutout c = in.getDisplayCutout();
+            if (c != null) { l = c.getSafeInsetLeft(); t = c.getSafeInsetTop(); r = c.getSafeInsetRight(); b = c.getSafeInsetBottom(); }
+        }
+        if (Build.VERSION.SDK_INT >= 31) {
+            int rad = 0;
+            for (int pos : new int[]{RoundedCorner.POSITION_TOP_LEFT, RoundedCorner.POSITION_TOP_RIGHT,
+                    RoundedCorner.POSITION_BOTTOM_LEFT, RoundedCorner.POSITION_BOTTOM_RIGHT}) {
+                RoundedCorner c = in.getRoundedCorner(pos);
+                if (c != null) rad = Math.max(rad, c.getRadius());
+            }
+            int k = (int) Math.ceil(rad * 0.3);
+            l = Math.max(l, k); t = Math.max(t, k); r = Math.max(r, k); b = Math.max(b, k);
+        }
+        if (root.getPaddingLeft() != l || root.getPaddingTop() != t || root.getPaddingRight() != r || root.getPaddingBottom() != b)
+            root.setPadding(l, t, r, b);
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) hideSystemBars();
+        if (hasFocus) { hideSystemBars(); root.requestApplyInsets(); }
     }
 
     // Back opens the pause menu in play, and goes back in menus (the game's own Back).

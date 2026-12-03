@@ -24,7 +24,7 @@ const DEF_KEYS={art:['KeyX','Semicolon'],left:['KeyA','ArrowLeft'],right:['KeyD'
 // The defaults before v0.6. A saved binding that still equals its old default moves to the new layout; changed ones are kept.
 const OLD_KEYS={attack:['KeyJ','Mouse0'],heavy:['KeyH','KeyC'],block:['KeyU','Mouse2'],dodge:['KeyK','ShiftLeft'],skill:['KeyL','KeyV'],bow:['KeyI','KeyB'],heal:['KeyF','KeyR'],swap:['KeyQ','Tab'],grapple:['KeyG','KeyO'],interact:['KeyE',''],map:['KeyM','']};
 const DEF_PAD={jump:0,dodge:1,attack:2,heavy:3,heal:4,art:5,block:6,skill:7,map:8,pause:9,interact:12,grapple:10,bow:11};
-function defSettings(){return{mode:'windowed',win:'1600x900',aspect:'auto',zoom:'close',dmgNums:true,scaling:'smooth',rscale:'auto',fps:'vsync',bright:0,light:'full',parts:'high',shake:'full',flash:true,showFps:false,
+function defSettings(){return{border:0,mode:'windowed',win:'1600x900',aspect:'auto',zoom:'close',dmgNums:true,scaling:'smooth',rscale:'auto',fps:'vsync',bright:0,light:'full',parts:'high',shake:'full',flash:true,showFps:false,
  vol:{master:8,music:6,sfx:8},bgMute:true,textSpeed:'normal',tips:true,dmgTaken:100,foeSpeed:100,parryWide:false,keepAsh:false,keyLayout:2,keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)}}
 let SET=defSettings();
 try{const o=JSON.parse(localStorage.getItem(SET_KEY)||localStorage.getItem('cinderwake_settings_v1')||'null');if(o){const D=defSettings();SET=Object.assign(defSettings(),o);SET.vol=Object.assign(D.vol,o.vol||{});SET.keys=Object.assign(D.keys,o.keys||{});SET.pad=Object.assign(D.pad,o.pad||{}); // fresh defaults, so actions added later get their bindings
@@ -36,16 +36,19 @@ function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(SET))}ca
 // ---------- Display ----------
 let lc=null,lg=null,VIG=null;
 // The game's version, shown on the title screen. Keep in step with desktop/package.json and android/app/build.gradle.
-const VERSION='0.10.3';
+const VERSION='0.10.4';
 // Phones and tablets: 'Auto' render quality stops at 4x, since their screens are dense and their GPUs share power with the rest
 const MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer: coarse)').matches);
 function resize(){
- let ar;if(SET.aspect==='auto')ar=innerWidth/Math.max(1,innerHeight);else ar={'16:9':16/9,'16:10':16/10,'21:9':64/27,'32:9':32/9}[SET.aspect]||16/9;
+ // Screen border (Options > Display): the game fits inside a margin of 1% per step on every side, for screens whose
+ // edges are hidden (rounded corners, a bezel, a TV's overscan). Android also keeps its bars and cutout clear (MainActivity).
+ const bm=1-2*clamp(SET.border||0,0,10)/100,iw=innerWidth*bm,ih=innerHeight*bm;
+ let ar;if(SET.aspect==='auto')ar=iw/Math.max(1,ih);else ar={'16:9':16/9,'16:10':16/10,'21:9':64/27,'32:9':32/9}[SET.aspect]||16/9;
  ar=clamp(ar,4/3,32/9);VH=ZOOMS[SET.zoom]||200;VW=Math.round(VH*ar/2)*2;UW=Math.round(UH*VW/VH);
  if(typeof SKY==='object')for(const k in SKY)delete SKY[k];
- const dpr=window.devicePixelRatio||1,aw=innerWidth*dpr,ah=innerHeight*dpr;let k;
+ const dpr=window.devicePixelRatio||1,aw=iw*dpr,ah=ih*dpr;let k;
  if(SET.scaling==='pixel'){const f=Math.max(1,Math.floor(Math.min(aw/VW,ah/VH)));RS=SET.rscale==='auto'?f:Math.min(f,+SET.rscale);k=f/dpr;cv.style.imageRendering='pixelated'}
- else{RS=SET.rscale==='auto'?clamp(Math.ceil(Math.min(aw/VW,ah/VH)),1,MOBILE?4:8):+SET.rscale;k=Math.min(innerWidth/VW,innerHeight/VH);cv.style.imageRendering='auto'}
+ else{RS=SET.rscale==='auto'?clamp(Math.ceil(Math.min(aw/VW,ah/VH)),1,MOBILE?4:8):+SET.rscale;k=Math.min(iw/VW,ih/VH);cv.style.imageRendering='auto'}
  cv.width=VW*RS;cv.height=VH*RS;ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
  cv.style.width=Math.floor(VW*k)+'px';cv.style.height=Math.floor(VH*k)+'px';
  lc=document.createElement('canvas');lc.width=VW;lc.height=VH;lg=lc.getContext('2d');VIG=null;
@@ -60,11 +63,11 @@ document.addEventListener('fullscreenchange',()=>{if(!DESKTOP){SET.mode=document
 
 // ---------- Input ----------
 const ACTIONS=['left','right','up','down','jump','attack','heavy','block','dodge','skill','art','bow','heal','grapple','interact','map','pause'];  // weapons are equipped from the Inventory
-const ACTION_NAMES={left:'Move left',right:'Move right',up:'Up / Interact',down:'Down / Drop',jump:'Jump',attack:'Light attack',heavy:'Heavy attack',block:'Block / Parry',dodge:'Roll / Air dash',skill:'Weapon skill',art:'Ember Art (hold Up or Down for slots 2 and 3)',bow:'Bow',heal:'Heal',swap:'Swap weapon',grapple:'Grapple',interact:'Interact',map:'Map & journal',pause:'Pause'};
+const ACTION_NAMES={left:'Move left',right:'Move right',up:'Up / Interact',down:'Down / Drop',jump:'Jump',attack:'Light attack',heavy:'Heavy attack',block:'Block / Parry',dodge:'Roll / Air dash',skill:'Weapon skill',art:'Ember Art',bow:'Bow',heal:'Heal',swap:'Swap weapon',grapple:'Grapple',interact:'Interact',map:'Map & journal',pause:'Pause'};
 const MENU_KEYS={up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],ok:['Enter','NumpadEnter','Space','KeyE','KeyJ'],back:['Escape','Backspace','KeyK']};
 const BUF_T=0.2; // how long a press is remembered (s)
 const Input={artSlot:null,down:{},taps:{},pad:{},padRaw:[],padPrevRaw:[],touch:{},touchTap:{},held:{},prev:{},pressed:{},buf:{},usedPad:false,menu:{},mHeld:{},mT:{},
- mouse:{x:0,y:0,moved:false,click:false,rclick:false,wheel:0},capture:null,
+ mouse:{x:0,y:0,moved:false,click:false,rclick:false,wheel:0,dx:0,dy:0,pinch:1,px:0,py:0},capture:null,   // dx/dy: drag this frame (left button or a finger held); pinch: two-finger zoom factor around px,py
  // frozen: true during hit-stop, so a press made on impact is still buffered when play resumes
  update(dt,frozen){this.poll();const K=SET.keys;
   for(const a of ACTIONS){let h=!!(this.pad[a]||this.touch[a]),tap=!!this.touchTap[a];for(const c of (K[a]||[])){if(!c)continue;if(this.down[c])h=true;if(this.taps[c])tap=true}
@@ -75,7 +78,7 @@ const Input={artSlot:null,down:{},taps:{},pad:{},padRaw:[],padPrevRaw:[],touch:{
    let p=(h&&!this.mHeld[m])||tap;if(h&&'updownleftright'.includes(m)){this.mT[m]=(this.mT[m]||0)+dt;if(this.mT[m]>0.4){this.mT[m]-=0.07;p=true}}else this.mT[m]=0;
    this.menu[m]=p;this.mHeld[m]=h}
   this.taps={};this.touchTap={}},
- endFrame(){this.mouse.click=false;this.mouse.rclick=false;this.mouse.moved=false;this.mouse.wheel=0},
+ endFrame(){const M=this.mouse;M.click=false;M.rclick=false;M.moved=false;M.wheel=0;M.dx=0;M.dy=0;M.pinch=1},
  take(a){if(this.buf[a]>0){this.buf[a]=0;return true}return false},
  flush(){this.buf={};for(const a of ACTIONS)this.pressed[a]=false;for(const m in this.menu)this.menu[m]=false;this.mouse.click=false},
  confirm(){return this.menu.ok||this.mouse.click},
@@ -108,7 +111,7 @@ addEventListener('keyup',e=>{Input.down[e.code]=false});
 addEventListener('blur',()=>{Input.down={};Input.touch={};if(SET.bgMute)Snd.applyVol(true)});
 addEventListener('focus',()=>Snd.applyVol());
 function toUI(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*UW,(e.clientY-r.top)/r.height*UH]}
-cv.addEventListener('mousemove',e=>{const[x,y]=toUI(e);Input.mouse.x=x;Input.mouse.y=y;Input.mouse.moved=true;Input.mouseActive=true});
+cv.addEventListener('mousemove',e=>{const[x,y]=toUI(e);if(Input.down.Mouse0){Input.mouse.dx+=x-Input.mouse.x;Input.mouse.dy+=y-Input.mouse.y}Input.mouse.x=x;Input.mouse.y=y;Input.mouse.moved=true;Input.mouseActive=true});
 cv.addEventListener('mousedown',e=>{Snd.init();cv.focus();if(e.button===1)e.preventDefault();const c='Mouse'+e.button;if(Input.capture){e.preventDefault();Input.capture(c);return}
  Input.down[c]=true;Input.taps[c]=true;Input.usedTouch=false;const[x,y]=toUI(e);Input.mouse.x=x;Input.mouse.y=y;if(e.button===0)Input.mouse.click=true;if(e.button===2)Input.mouse.rclick=true;Input.usedPad=false});
 addEventListener('mouseup',e=>{Input.down['Mouse'+e.button]=false});

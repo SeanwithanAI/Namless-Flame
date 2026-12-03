@@ -4,7 +4,7 @@
 // Grapple once you have them, and a context button (Talk, Rest, Read, Lower) when there is something to do.
 // Map and Pause sit top right. In menus, cutscenes and on the title a tap works like a mouse click, and a Back
 // button appears top left (the Android back button does the same).
-const TOUCH={on:false,act:{},pad:null};
+const TOUCH={on:false,act:{},pad:null,menu:{}};   // menu: fingers down on a menu screen, for dragging and pinching the map
 // on narrow screens (4:3 tablets) the cluster shrinks so it never covers more than the right-hand side
 const touchScale=()=>clamp(UW/960,.74,1);
 function touchButtons(){const s=G.save||{},B=[],k=touchScale(),b=(a,dx,dy,r,l)=>B.push({a,x:UW-dx*k,y:UH-dy*k,r:r*k,l});
@@ -24,14 +24,19 @@ function touchStart(e){e.preventDefault();Snd.init();TOUCH.on=true;const pad=Inp
   if(touchMenuMode()||pad){if(!touchMenuMode())continue;   // with a controller, the screen only works as a pointer in menus
    Input.mouse.x=x;Input.mouse.y=y;Input.mouseActive=true;Input.mouse.moved=true;
    if(x<70&&y<70&&G.ui){Input.taps.Escape=true;continue}   // the Back button
-   Input.mouse.click=true;continue}
+   Input.mouse.click=true;TOUCH.menu[t.identifier]=[x,y];continue}
   let hitB=null;for(const b of touchButtons())if(Math.hypot(x-b.x,y-b.y)<b.r*1.2){hitB=b;break}
   if(hitB){TOUCH.act[t.identifier]={a:hitB.a,x,y};Input.touchTap[hitB.a]=true;if(hitB.a==='art')Input.artSlot=hitB.slot}
   else if(x<UW*.42&&y>UH*.3)TOUCH.act[t.identifier]={pad:true,x,y}}
  touchApply()}
-function touchMove(e){e.preventDefault();for(const t of e.changedTouches){const c=TOUCH.act[t.identifier];const[x,y]=toUI(t);if(c){c.x=x;c.y=y}
-  else if(touchMenuMode()){Input.mouse.x=x;Input.mouse.y=y;Input.mouse.moved=true}}touchApply()}
-function touchEnd(e){e.preventDefault();for(const t of e.changedTouches)delete TOUCH.act[t.identifier];touchApply()}
+function touchMove(e){e.preventDefault();const F=TOUCH.menu,ids=Object.keys(F),M=Input.mouse,two=ids.length===2?ids.map(i=>F[i].slice()):null;
+ for(const t of e.changedTouches){const c=TOUCH.act[t.identifier];const[x,y]=toUI(t);if(c){c.x=x;c.y=y;continue}if(!touchMenuMode())continue;
+  const f=F[t.identifier];if(f){if(ids.length===1){M.dx+=x-f[0];M.dy+=y-f[1]}f[0]=x;f[1]=y}
+  if(!two){M.x=x;M.y=y;M.moved=true}}
+ if(two){const a=F[ids[0]],b=F[ids[1]],d0=Math.hypot(two[0][0]-two[1][0],two[0][1]-two[1][1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;   // two fingers: pinch to zoom, move together to pan
+  if(d0>8)M.pinch*=Math.hypot(a[0]-b[0],a[1]-b[1])/d0;M.dx+=mx-(two[0][0]+two[1][0])/2;M.dy+=my-(two[0][1]+two[1][1])/2;M.px=mx;M.py=my}
+ touchApply()}
+function touchEnd(e){e.preventDefault();for(const t of e.changedTouches){delete TOUCH.act[t.identifier];delete TOUCH.menu[t.identifier]}touchApply()}
 for(const [ev,f] of [['touchstart',touchStart],['touchmove',touchMove],['touchend',touchEnd],['touchcancel',touchEnd]])cv.addEventListener(ev,f,{passive:false});
 // the Android shell calls these (android/app/src/main/java/.../MainActivity.java)
 // A controller read natively by the app (a WebView does not reliably expose gamepads): a standard-layout pad that
@@ -39,7 +44,7 @@ for(const [ev,f] of [['touchstart',touchStart],['touchmove',touchMove],['touchen
 window.__androidPad=(b,a,name)=>{Input.vpad={id:name||'Android controller',index:90,connected:true,mapping:'standard',buttons:b.map(v=>({pressed:!!v,value:v?1:0})),axes:a}};
 window.__androidPadConnected=(on,name)=>{Input.nativePad=!!on;if(on){Input.usedPad=true;Input.usedTouch=false;TOUCH.act={};touchApply()}else{Input.vpad=null;Input.usedPad=false}};
 window.__androidBack=()=>{Input.taps.Escape=true};
-window.__androidPause=()=>{try{if(Snd.ac)Snd.ac.suspend()}catch(e){}TOUCH.act={};touchApply();if(G.state==='play'&&!G.ui&&!G.cine&&G.player&&!G.player.dead)openUI(PauseMenu())};
+window.__androidPause=()=>{try{if(Snd.ac)Snd.ac.suspend()}catch(e){}TOUCH.act={};TOUCH.menu={};touchApply();if(G.state==='play'&&!G.ui&&!G.cine&&G.player&&!G.player.dead)openUI(PauseMenu())};
 window.__androidResume=()=>{try{if(Snd.ac)Snd.ac.resume()}catch(e){}};
 function drawTouch(){if(!TOUCH.on||Input.padConnected)return;   // hidden while a controller is connected
 ctx.save();uiT();

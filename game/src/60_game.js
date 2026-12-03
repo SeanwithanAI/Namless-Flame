@@ -309,21 +309,60 @@ function PauseMenu(){const its=()=>{const a=[{label:'Resume',act:()=>closeUI()},
  return Menu('Paused',its,{footer:()=>`Save slot ${G.slot} · saves when you rest or defeat a guardian`,w:660})}
 function DeathScreen(){return{t:0,update(dt){this.t+=dt;if((this.t>1.8&&(Input.confirm()||Input.back()||Input.pressed.attack||Input.pressed.jump))||this.t>5){closeUI();respawn()}},
  draw(){const k=Math.min(1,this.t/1.2);uiRect(0,0,UW,UH,`rgba(6,2,4,${.85*k})`);txt('THE EMBER ENDURES',UW/2,262,{size:48,align:'center',w:900,c:'#c8402a',a:k});txt('You cannot die. Not yet.',UW/2,304,{align:'center',c:'#b8a898',a:Math.max(0,k*1.5-.5)})}}}
-function MapUI(){const s=G.save;return{update(){if(Input.pressed.map||Input.back())closeUI()},draw(){ctx.save();uiT();
-  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const r of ROOM_LIST){x0=Math.min(x0,r.ox);y0=Math.min(y0,r.oy);x1=Math.max(x1,r.ox+r.w);y1=Math.max(y1,r.oy+r.h)}
-  const k=Math.min((Math.min(1000,UW-30)-80)/(x1-x0),330/(y1-y0)),ox=UW/2-(x1-x0)*k/2,oy=300-(y1-y0)*k/2;
-  for(const r of ROOM_LIST){if(!s.visited[r.id])continue;if(!r.mini){const c=mkCanvas(r.w,r.h),g=c.getContext('2d');for(let y=0;y<r.h;y++)for(let x=0;x<r.w;x++){const ch=r.t[y][x];g.fillStyle=ch==='#'?'#2a2224':ch==='^'?'#7a2a1a':ch==='V'?'#5a2a7a':'#6a5648';g.fillRect(x,y,1,1)}r.mini=c}
-   ctx.imageSmoothingEnabled=false;ctx.globalAlpha=r===G.room?1:.75;ctx.drawImage(r.mini,ox+(r.ox-x0)*k,oy+(r.oy-y0)*k,r.w*k,r.h*k);ctx.globalAlpha=1;
-   if(r===G.room){ctx.strokeStyle='#ffcf8a';ctx.lineWidth=1.5;ctx.strokeRect(ox+(r.ox-x0)*k,oy+(r.oy-y0)*k,r.w*k,r.h*k)}}
-  const pt=(wx,wy)=>[ox+(wx/TILE-x0)*k,oy+(wy/TILE-y0)*k];ctx.restore();
-  for(const r of ROOM_LIST){if(!s.visited[r.id])continue;if(r.shrine){const[a,b]=pt(r.shrine.x,r.shrine.y-8);txt('◆',a,b+7,{align:'center',c:'#ffb45e'})}
-   if(r.boss){const[a,b]=pt(r.bossPos.x,r.bossPos.y-10);txt(s.bosses[r.boss]?'✕':'☠',a,b+7,{align:'center',c:s.bosses[r.boss]?'#6a5a4a':'#e0483a'})}}
-  if(s.echo&&s.visited[s.echo.room]){const[a,b]=pt(s.echo.x,s.echo.y-8);txt('◆',a,b+7,{align:'center',c:'#fff0c0'})}
-  const p=G.player,[px,py]=pt(p.cx,p.cy);uiRect(px-3,py-3,6,6,Math.floor(G.time*4)%2?'#fff':'#ffcf8a');
-  txt(`The Cinder March  ·  ${G.room.name}`,UW/2,108,{align:'center',c:'#a89880'});
-  txt('◆ Shrine    ☠ Guardian    ✕ Fallen    ◆ Your lost shards',UW/2,510,{align:'center',c:'#8a7a6a'})}}}
+// Map (v0.10.4): opens fitted to the rooms you have walked, centred on you. Zoom with the mouse wheel, + and -, the triggers,
+// a pinch or the on-screen buttons; pan by dragging or with the stick, d-pad or arrow keys; Confirm centres on you again.
+// The zoom level is kept for the session (G.mapView).
+const MAP_KMAX=12;   // most UI pixels per tile, fully zoomed in
+function MapUI(){const s=G.save,V=G.mapView||(G.mapView={z:1}),P=G.player||{cx:0,cy:0};
+ const view=()=>{const w=Math.min(1000,UW-30)-60;return{x:UW/2-w/2,y:112,w,h:344}};
+ const bounds=()=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const r of ROOM_LIST)if(s.visited[r.id]||r===G.room){x0=Math.min(x0,r.ox);y0=Math.min(y0,r.oy);x1=Math.max(x1,r.ox+r.w);y1=Math.max(y1,r.oy+r.h)}return{x0,y0,x1,y1}};
+ return{z:V.z,cx:P.cx/TILE,cy:P.cy/TILE,piv:null,grab:false,
+ k0(){const v=view(),b=bounds();return Math.min(MAP_KMAX,(v.w-40)/(b.x1-b.x0),(v.h-40)/(b.y1-b.y0))},
+ // keep the walked rooms in view: centred when they fit, otherwise no further than a margin past their edge
+ fit(k){const v=view(),b=bounds(),m=20/k,ax=(lo,hi,c,half)=>hi-lo+2*m<=2*half?(lo+hi)/2:clamp(c,lo-m+half,hi+m-half);this.cx=ax(b.x0,b.x1,this.cx,v.w/2/k);this.cy=ax(b.y0,b.y1,this.cy,v.h/2/k)},
+ zoom(f,sx,sy){const v=view(),z=clamp(V.z*f,1,Math.max(1,MAP_KMAX/this.k0()));if(z===V.z)return;V.z=z;SFX.menu();
+  if(sx==null){const k=this.k0()*this.z;sx=v.x+v.w/2+(P.cx/TILE-this.cx)*k;sy=v.y+v.h/2+(P.cy/TILE-this.cy)*k;if(!(sx>v.x&&sx<v.x+v.w&&sy>v.y&&sy<v.y+v.h)){sx=v.x+v.w/2;sy=v.y+v.h/2}}   // keys, triggers, buttons: zoom on you while you are in view
+  this.piv=[sx,sy]},
+ update(dt){if(Input.pressed.map||Input.back()){closeUI();return}
+  const M=Input.mouse,D=Input.down,pr=Input.padRaw,pp=Input.padPrevRaw,v=view(),h=hover(),inV=M.x>=v.x&&M.x<=v.x+v.w&&M.y>=v.y&&M.y<=v.y+v.h,
+   key=(...c)=>{let p=false;for(const k of c){if(D[k]&&!this['_'+k])p=true;this['_'+k]=!!D[k]}return p};
+  if(M.wheel&&inV)this.zoom(M.wheel<0?1.25:0.8,M.x,M.y);   // wheel up zooms in, towards the pointer
+  if(M.pinch!==1)this.zoom(M.pinch,M.px,M.py);
+  if(key('Equal','NumpadAdd')||pr[7]&&!pp[7])this.zoom(2);if(key('Minus','NumpadSubtract')||pr[6]&&!pp[6])this.zoom(.5);
+  if(M.click&&h&&h.mapz)this.zoom(h.mapz>0?2:.5);else if(M.click&&inV)this.grab=true;
+  if(!D.Mouse0&&!Object.keys(TOUCH.menu).length)this.grab=false;
+  const z0=this.z,t=Math.min(1,dt*14);this.z=Math.exp(lerp(Math.log(this.z),Math.log(V.z),t));if(Math.abs(this.z-V.z)<1e-3)this.z=V.z;
+  const k0=this.k0(),k=k0*this.z;
+  if(this.z!==z0&&this.piv){const qx=this.piv[0]-(v.x+v.w/2),qy=this.piv[1]-(v.y+v.h/2);this.cx+=qx/(k0*z0)-qx/k;this.cy+=qy/(k0*z0)-qy/k}   // the point under the pointer stays put
+  if(this.grab){this.cx-=M.dx/k;this.cy-=M.dy/k}
+  const H=Input.mHeld,sp=420*dt/k;this.cx+=((H.right?1:0)-(H.left?1:0))*sp;this.cy+=((H.down?1:0)-(H.up?1:0))*sp;
+  if(Input.menu.ok){this.cx=P.cx/TILE;this.cy=P.cy/TILE}
+  this.fit(k)},
+ draw(){const v=view(),k=this.k0()*this.z;this.fit(k);const ox=v.x+v.w/2-this.cx*k,oy=v.y+v.h/2-this.cy*k,pt=(wx,wy)=>[ox+wx/TILE*k,oy+wy/TILE*k],
+   seen=(a,b)=>a>v.x-6&&a<v.x+v.w+6&&b>v.y-6&&b<v.y+v.h+6;
+  ctx.save();uiT();ctx.beginPath();ctx.rect(v.x,v.y,v.w,v.h);ctx.clip();ctx.imageSmoothingEnabled=false;
+  for(const r of ROOM_LIST){if(!s.visited[r.id])continue;const rx=ox+r.ox*k,ry=oy+r.oy*k,rw=r.w*k,rh=r.h*k;if(rx>v.x+v.w||ry>v.y+v.h||rx+rw<v.x||ry+rh<v.y)continue;
+   if(!r.mini){const c=mkCanvas(r.w,r.h),g=c.getContext('2d');for(let y=0;y<r.h;y++)for(let x=0;x<r.w;x++){const ch=r.t[y][x];g.fillStyle=ch==='#'?'#2a2224':ch==='^'?'#7a2a1a':ch==='V'?'#5a2a7a':'#6a5648';g.fillRect(x,y,1,1)}r.mini=c}
+   ctx.globalAlpha=r===G.room?1:.75;ctx.drawImage(r.mini,rx,ry,rw,rh);ctx.globalAlpha=1;
+   if(r===G.room){ctx.strokeStyle='#ffcf8a';ctx.lineWidth=1.5;ctx.strokeRect(rx,ry,rw,rh)}}
+  ctx.restore();ctx.save();uiT();ctx.strokeStyle='rgba(200,150,100,.22)';ctx.lineWidth=1;ctx.strokeRect(v.x-.5,v.y-.5,v.w+1,v.h+1);ctx.restore();
+  for(const r of ROOM_LIST){if(!s.visited[r.id])continue;if(r.shrine){const[a,b]=pt(r.shrine.x,r.shrine.y-8);if(seen(a,b))txt('◆',a,b+7,{align:'center',c:'#ffb45e'})}
+   if(r.boss){const[a,b]=pt(r.bossPos.x,r.bossPos.y-10);if(seen(a,b))txt(s.bosses[r.boss]?'✕':'☠',a,b+7,{align:'center',c:s.bosses[r.boss]?'#6a5a4a':'#e0483a'})}}
+  if(s.echo&&s.visited[s.echo.room]){const[a,b]=pt(s.echo.x,s.echo.y-8);if(seen(a,b))txt('◆',a,b+7,{align:'center',c:'#fff0c0'})}
+  {const[a,b]=pt(P.cx,P.cy),px=clamp(a,v.x+4,v.x+v.w-4),py=clamp(b,v.y+4,v.y+v.h-4);uiRect(px-3,py-3,6,6,Math.floor(G.time*4)%2?'#fff':'#ffcf8a')}   // held at the edge when you are off the map's view
+  txt(`The Cinder March  ·  ${G.room.name}`,UW/2,98,{align:'center',c:'#a89880'});
+  // zoom buttons, bottom right of the map
+  const bs=30,by=v.y+v.h-bs-8;[[-1,'−',v.x+v.w-2*bs-14],[1,'+',v.x+v.w-bs-8]].forEach(([d,l,bx])=>{const on=d<0?V.z>1:V.z<Math.max(1,MAP_KMAX/this.k0()),hv=hover();
+   uiRect(bx,by,bs,bs,hv&&hv.mapz===d?'rgba(60,44,36,.95)':'rgba(20,14,16,.88)');ctx.save();uiT();ctx.strokeStyle='rgba(200,150,100,.45)';ctx.strokeRect(bx+.5,by+.5,bs-1,bs-1);ctx.restore();
+   txt(l,bx+bs/2,by+bs/2,{align:'center',base:'middle',size:24,c:on?'#ffcf8a':'#5a4a3a'});hit(bx,by,bs,bs,{mapz:d})});
+  txt(`${(Math.round(this.z*10)/10)}×`,v.x+v.w-2*bs-22,by+bs/2,{align:'right',base:'middle',c:'#8a7a6a'});
+  txt('◆ Shrine    ☠ Guardian    ✕ Fallen    ◆ Your lost shards',UW/2,478,{align:'center',c:'#8a7a6a'});
+  const pt2=Input.padType,T=pt2==='ps'||pt2==='steam'?['L2','R2']:pt2==='nin'?['ZL','ZR']:['LT','RT'],A=(pt2==='ps'?PS_FACE:pt2==='nin'?NIN_FACE:XB_FACE)[0][0];
+  const H=Input.usedPad?[`${T[0]} / ${T[1]} zoom    Stick pan    ${A} centre on you`,`${T[0]}/${T[1]} zoom  ${A} centre`]:Input.usedTouch?['Pinch or + / − to zoom    Drag to move','Pinch to zoom  Drag to move']:['Wheel or + / − zoom    Drag or arrows move    Enter centre on you','Wheel zoom  Drag move  Enter centre'];
+  txt(textW(H[0],16)>v.w-20?H[1]:H[0],UW/2,502,{align:'center',c:'#6a5a4a'})}}}
 
 // ---------- Field menu: Map, Talents and Journal in one screen. Q/E or the shoulder buttons switch sections. ----------
+const FIELD_SHORT=['Items','Map','Talents','Arts','Journal','Feats'];   // tab names when the screen is too narrow for the full ones
 const FIELD_TABS=[['Inventory',()=>InventoryUI()],['Map',()=>MapUI()],['Talents',()=>TalentUI(null,true)],['Arts',()=>ArtsUI()],['Journal',()=>JournalUI(null)],['Achievements',()=>AchUI(null)]];
 // ---------- Inventory: equip weapons, and see every tool, ember, keepsake and supply you carry ----------
 function invEntries(){const s=G.save,L=[];for(const cat of INV_ORDER)for(const a of ARMS){if(INV_CAT[a.id]!==cat||!a.have(s))continue;const W=WEAPONS[a.id],Ar=ARMOUR[a.id];
@@ -366,12 +405,13 @@ function ArtsUI(){const s=G.save;s.arts=s.arts||{};s.artSlots=s.artSlots||[null,
   ARTS.forEach((a,i)=>{const cx=gx+(i%3)*(cw+8),cy=gy+Math.floor(i/3)*(ch+8),own=!!s.arts[a.id],sel=i===this.sel,sl=s.artSlots.indexOf(a.id);hit(cx,cy,cw,ch,{art:i});
    uiRect(cx,cy,cw,ch,own?'rgba(232,168,96,.18)':sel?'rgba(255,255,255,.07)':'rgba(255,255,255,.03)');if(sel){ctx.save();uiT();ctx.strokeStyle='#ffcf8a';ctx.lineWidth=2;ctx.strokeRect(cx,cy,cw,ch);ctx.restore()}
    ctx.save();uiT();ctx.translate(cx+cw/2,cy+26);ctx.scale(1.7,1.7);artIcon(a.id,own||s.tp>=a.cost);ctx.restore();
-   txt(a.name,cx+cw/2,cy+58,{align:'center',size:cw<130?13:16,c:own?'#ffe0b0':s.tp>=a.cost?'#eadfcf':'#6a5f58'});
+   {const nc=own?'#ffe0b0':s.tp>=a.cost?'#eadfcf':'#6a5f58';if(textW(a.name,16)<=cw-8)txt(a.name,cx+cw/2,cy+58,{align:'center',c:nc});
+    else{const sp=a.name.indexOf(' ');txt(a.name.slice(0,sp),cx+cw/2,cy+52,{align:'center',c:nc});txt(a.name.slice(sp+1),cx+cw/2,cy+68,{align:'center',c:nc})}}
    if(sl>=0)txt(['A','↑','↓'][sl],cx+cw-12,cy+18,{align:'center',c:'#ffcf8a'});else if(!own)txt('◆'.repeat(a.cost),cx+8,cy+18,{c:s.tp>=a.cost?'#9ab4e0':'#4a4450'})});
   const a=ARTS[this.sel],own=!!s.arts[a.id],bx=gx+3*(cw+8)+24,bw=x+w-30-bx,sl=s.artSlots.indexOf(a.id);uiRect(bx-14,96,1,390,'rgba(200,150,100,.25)');
-  ctx.save();uiT();ctx.translate(bx+22,140);ctx.scale(2.6,2.6);artIcon(a.id,true);ctx.restore();txt(a.name,bx+54,148,{size:24,c:'#ffcf8a',w:700});
-  txt(`${a.cd}s cooldown`+(a.dmg?`  ·  ${a.dmg} damage`:'')+`  ·  ${a.cost} pt`,bx,184,{c:'#a89880'});
-  let y=214;for(const l of wrapText(a.desc,bw,16)){txt(l,bx,y,{c:'#e0d4c4'});y+=22}y+=12;
+  ctx.save();uiT();ctx.translate(bx+22,140);ctx.scale(2.6,2.6);artIcon(a.id,true);ctx.restore();txt(a.name,bx+54,148,{size:textW(a.name,24)>bw-54?16:24,c:'#ffcf8a',w:700});
+  const stat=`${a.cd}s cooldown`+(a.dmg?`  ·  ${a.dmg} damage`:'')+`  ·  ${a.cost} pt`;let y=184;for(const l of wrapText(stat,bw,16)){txt(l,bx,y,{c:'#a89880'});y+=22}
+  y+=8;for(const l of wrapText(a.desc,bw,16)){txt(l,bx,y,{c:'#e0d4c4'});y+=22}y+=12;
   for(const l of wrapText(own?(sl>=0?`Learned. Equipped: ${ART_SLOT_NAMES[sl]}. Confirm to move it.`:'Learned. Confirm to equip it.'):s.tp>=a.cost?`Confirm to learn (${a.cost} point${a.cost>1?'s':''}).`:`Needs ${a.cost} point${a.cost>1?'s':''}. Ember Sigils hidden in the world grant them.`,bw,16)){if(y>380)break;txt(l,bx,y,{c:own?'#9ad08a':'#8a7a6a'});y+=22}
   // the three slots and how to cast each
   for(let i=0;i<3;i++){const id=s.artSlots[i],yy=400+i*30;richTxt(['{art}','{up} + {art}','{down} + {art}'][i],bx,yy,{c:'#a89880'});txt(id?ART_BY[id].name:'empty',bx+150,yy,{c:id?'#eadfcf':'#5a504a'})}
@@ -418,7 +458,7 @@ function AchUI(back){return{sel:0,scroll:0,
    if(sel)uiRect(x+28,yy-21,lw,rowH-3,'rgba(232,168,96,.14)');achBadge(x+44,yy-6,a,on,7);txt(a.hidden&&!on?'???':a.name,x+62,yy,{c:on?(sel?'#fff0d8':'#cfc2b0'):'#6a5f58'})}
   if(this.scroll>0)txt('▲',x+28+lw/2,96,{align:'center',c:'#6a5a4a'});if(this.scroll+vis<ACH.length)txt('▼',x+28+lw/2,478,{align:'center',c:'#6a5a4a'});
   const a=ACH[this.sel],on=!!Ach.got[a.id],bx=x+lw+70,bw=w-lw-110;uiRect(bx-24,96,1,390,'rgba(200,150,100,.25)');
-  achBadge(bx+22,150,a,on,20);const hid=a.hidden&&!on;txt(hid?'Hidden achievement':a.name,bx+60,148,{size:24,c:on?'#ffcf8a':'#8a7a6a',w:700});
+  achBadge(bx+22,150,a,on,20);const hid=a.hidden&&!on;{const nm=hid?'Hidden achievement':a.name;txt(nm,bx+60,148,{size:textW(nm,24)>bw-60?16:24,c:on?'#ffcf8a':'#8a7a6a',w:700})}
   let y=196;for(const l of wrapText(hid?'Keep going. This one stays a secret until it happens.':a.desc,bw,16)){txt(l,bx,y,{c:on?'#e0d4c4':'#8a7f76'});y+=22}
   txt(on?'Unlocked '+new Date(Ach.got[a.id]).toLocaleDateString([], {year:'numeric',month:'short',day:'numeric'}):'Locked',bx,y+14,{c:on?'#9ad08a':'#6a5f58'});
   if(a.id==='PARRY_50'&&!on)txt(`${Ach.stats.parries} / 50`,bx,y+40,{c:'#8a7a6a'});
@@ -435,9 +475,11 @@ function FieldMenu(){const m={tab:G.fieldTab||0,kid:null,
   if(Input.pressed.map){closeUI();return}
   this.kid.update(dt)},
  draw(){uiRect(0,0,UW,UH,'rgba(4,3,6,.78)');const w=Math.min(1000,UW-30),x=UW/2-w/2;panel(x,18,w,504,.97);
-  const n=FIELD_TABS.length,tw=Math.min(170,(w-120)/n),bx=UW/2-n*tw/2,fs=Math.max(16,Math.min(26,Math.floor(tw/8.4)));
-  FIELD_TABS.forEach(([name],i)=>{const tx=bx+i*tw,on=i===this.tab;hit(tx+8,34,tw-16,38,{ftab:i});txt(name,tx+tw/2,62,{size:fs,align:'center',w:700,c:on?'#ffcf8a':'#6e6052'});
-   if(on){uiRect(tx+36,72,tw-72,2,'#e8a860');uiRect(tx+tw/2-3,70,6,6,'#e8a860')}});
+  // tab widths follow their labels, so they never run together on a narrow screen (4:3, a handheld's second screen)
+  const n=FIELD_TABS.length,room=Math.min(n*170,w-120);let fs=26,names=FIELD_TABS.map(t=>t[0]);const lw=()=>names.map(s=>textW(s,fs)),fits=()=>lw().reduce((a,b)=>a+b,0)+n*20<=room;
+  if(!fits())fs=18;if(!fits())names=FIELD_SHORT;const ws=lw(),gap=(room-ws.reduce((a,b)=>a+b,0))/n,bx=UW/2-room/2;let tx=bx;
+  FIELD_TABS.forEach((t,i)=>{const tw=ws[i]+gap,on=i===this.tab;hit(tx+4,34,tw-8,38,{ftab:i});txt(names[i],tx+tw/2,62,{size:fs,align:'center',w:700,c:on?'#ffcf8a':'#6e6052'});
+   if(on){uiRect(tx+tw/2-ws[i]/2+8,72,Math.max(8,ws[i]-16),2,'#e8a860');uiRect(tx+tw/2-3,70,6,6,'#e8a860')}tx+=tw});const tw=room/n;
   const [L,Rt]=Input.usedPad?({ps:['L1','R1'],nin:['L','R']}[Input.padType]||['LB','RB']):['Q','E'];
   if(!(Input.usedTouch&&!Input.usedPad)){txt('◀ '+L,bx-10,62,{align:'right',c:'#8a7a6a'});txt(Rt+' ▶',bx+n*tw+10,62,{c:'#8a7a6a'})}   // with touch, tap the tabs
   this.kid.draw()}};
@@ -459,6 +501,7 @@ function OptionsUI(back){const tabs=['Display','Audio','Controls','Gameplay'];
   opt('Scaling',()=>SET.scaling==='pixel'?'Pixel-perfect':'Smooth',v=>{SET.scaling=v==='Pixel-perfect'?'pixel':'smooth';resize()},['Smooth','Pixel-perfect']),
   opt('Render quality',()=>SET.rscale==='auto'?'Auto':SET.rscale+'x',v=>{SET.rscale=v==='Auto'?'auto':v.replace('x','');resize()},['Auto','1x','2x','3x','4x','6x']),
   opt('Frame limit',()=>SET.fps==='vsync'?'V-Sync':SET.fps+' fps',v=>{SET.fps=v==='V-Sync'?'vsync':v.split(' ')[0]},['V-Sync','30 fps','60 fps','120 fps','144 fps','240 fps']),
+  slider('Screen border',()=>SET.border||0,v=>{SET.border=v;resize()},0,10),
   slider('Brightness',()=>SET.bright,v=>SET.bright=v,-5,5),
   opt('Lighting',()=>SET.light==='full'?'Full':'Simple',v=>SET.light=v==='Full'?'full':'simple',['Full','Simple']),
   opt('Particles',()=>({high:'High',low:'Low',off:'Off'})[SET.parts],v=>SET.parts=v.toLowerCase(),['High','Low','Off']),
@@ -470,7 +513,7 @@ function OptionsUI(back){const tabs=['Display','Audio','Controls','Gameplay'];
  const GAMEPLAY=()=>[opt('Text speed',()=>({slow:'Slow',normal:'Normal',fast:'Fast',instant:'Instant'})[SET.textSpeed],v=>SET.textSpeed=v.toLowerCase(),['Slow','Normal','Fast','Instant']),
   opt('Tutorial tips',()=>SET.tips?'On':'Off',v=>SET.tips=v==='On',['On','Off']),
   opt('Damage numbers',()=>SET.dmgNums?'On':'Off',v=>SET.dmgNums=v==='On',['On','Off']),
-  {label:'Assists: optional, and they never change the story or endings.',dis:1,get:()=>''},
+  {label:'Assists never change the story or the endings.',dis:1,get:()=>''},
   opt('Damage taken',()=>SET.dmgTaken+'%',v=>SET.dmgTaken=parseInt(v),['100%','75%','50%']),
   opt('Enemy speed',()=>SET.foeSpeed+'%',v=>SET.foeSpeed=parseInt(v),['100%','85%','70%']),
   opt('Parry window',()=>SET.parryWide?'Wide':'Normal',v=>SET.parryWide=v==='Wide',['Normal','Wide']),
@@ -503,17 +546,18 @@ function OptionsUI(back){const tabs=['Display','Audio','Controls','Gameplay'];
   if(Input.menu.back&&!Input.down.KeyK){closeUI();back&&back()}},
  draw(){uiRect(0,0,UW,UH,'rgba(0,0,0,.7)');const w=Math.min(940,UW-40),x=UW/2-w/2,y=24,h=492;panel(x,y,w,h,.97);txt('Options',UW/2,66,{size:26,align:'center',w:700,c:'#ffcf8a'});
   const tw=(w-80)/4;tabs.forEach((t,i)=>{const tx=x+40+i*tw;hit(tx,80,tw-8,32,{tab:i});uiRect(tx,80,tw-8,32,i===this.tab?'rgba(232,168,96,.25)':'rgba(255,255,255,.04)');txt(t,tx+tw/2-4,103,{align:'center',c:i===this.tab?'#fff0d8':'#a89880'})});
-  txt(Input.usedPad?'LB / RB: switch tab':'Q / E: switch tab',x+40,138,{c:'#6a5a4a'});
-  const rows=this.rows(),rowH=30,vis=Math.floor(300/rowH);if(this.sel<this.scroll)this.scroll=this.sel;if(this.sel>=this.scroll+vis)this.scroll=this.sel-vis+1;
-  if(this.tab===2){txt('Keyboard / Mouse',x+w-440,138,{c:'#a89880'});txt('Controller',x+w-150,138,{c:'#a89880'})}
+  const rows=this.rows(),kx=this.tab===2?Math.max(x+w-470,x+52+Math.max(...rows.filter(r=>r.bind).map(r=>textW(r.label,16)))+14):0,narrow=kx>x+w-470,cs=(x+w-20-kx)/3,cx=!kx?[]:narrow?[kx,kx+cs,kx+2*cs]:[x+w-470,x+w-330,x+w-170];   /* on a narrow screen the key columns share what the labels leave */
+  {const hint=Input.usedPad?'LB / RB: switch tab':'Q / E: switch tab';if(!kx||x+40+textW(hint,16)<cx[0]-12)txt(hint,x+40,138,{c:'#6a5a4a'})}
+  const rowH=30,vis=Math.floor(300/rowH);if(this.sel<this.scroll)this.scroll=this.sel;if(this.sel>=this.scroll+vis)this.scroll=this.sel-vis+1;
+  if(this.tab===2){txt(narrow?'Keyboard':'Keyboard / Mouse',narrow?cx[0]:x+w-440,138,{c:'#a89880'});txt(narrow?'Pad':'Controller',narrow?cx[2]:x+w-150,138,{c:'#a89880'})}
   for(let i=this.scroll;i<Math.min(rows.length,this.scroll+vis);i++){const r=rows[i],yy=166+(i-this.scroll)*rowH,s=i===this.sel;hit(x+30,yy-20,w-60,rowH-2,{row:i});
    if(s)uiRect(x+30,yy-21,w-60,rowH-3,'rgba(232,168,96,.12)');txt(r.label,x+52,yy,{c:r.dis?'#6a5f58':s?'#fff0d8':'#cfc2b0'});
-   if(r.bind){const mv=['left','right','up','down'].includes(r.bind);const cells=[keyLabel(SET.keys[r.bind][0]),keyLabel(SET.keys[r.bind][1]),mv?'Stick / D-pad':padLabel(SET.pad[r.bind])];const cx=[x+w-470,x+w-330,x+w-170];
-    cells.forEach((c,ci)=>{const on=s&&this.col===ci,capt=this.cap&&this.cap.a===r.bind&&this.cap.col===ci;hit(cx[ci]-6,yy-20,130,rowH-2,{row:i,col:ci});
-     if(on||capt)uiRect(cx[ci]-6,yy-20,130,rowH-4,capt?'rgba(255,180,90,.35)':'rgba(255,255,255,.1)');txt(capt?'Press…':c,cx[ci],yy,{c:capt?'#ffb45e':'#ffcf8a'})})}
+   if(r.bind){const mv=['left','right','up','down'].includes(r.bind);const cells=[keyLabel(SET.keys[r.bind][0]),keyLabel(SET.keys[r.bind][1]),mv?(narrow?'Stick/D-pad':'Stick / D-pad'):padLabel(SET.pad[r.bind])];
+    cells.forEach((c,ci)=>{const on=s&&this.col===ci,capt=this.cap&&this.cap.a===r.bind&&this.cap.col===ci;const cw=Math.min(130,(ci<2?cx[ci+1]:x+w-14)-cx[ci]);hit(cx[ci]-6,yy-20,cw,rowH-2,{row:i,col:ci});
+     if(on||capt)uiRect(cx[ci]-6,yy-20,cw,rowH-4,capt?'rgba(255,180,90,.35)':'rgba(255,255,255,.1)');txt(capt?'Press…':c,cx[ci],yy,{c:capt?'#ffb45e':'#ffcf8a'})})}
    else if(r.get){const v=r.get();txt(v,x+w-60,yy,{align:'right',c:r.dis?'#6a5f58':'#ffcf8a'});if(s&&!r.dis){const vw=textW(v,16);hit(x+w-90-vw,yy-20,24,rowH-2,{row:i,arrow:'left'});hit(x+w-50,yy-20,24,rowH-2,{row:i,arrow:'right'});txt('◀',x+w-84-vw,yy,{c:'#e8a860'});txt('▶',x+w-48,yy,{c:'#e8a860'})}}}
   if(rows.length>vis)txt(`${this.scroll+1}-${Math.min(rows.length,this.scroll+vis)} of ${rows.length}`,x+w-40,476,{align:'right',c:'#6a5a4a'});
-  const help=this.cap?(this.cap.col===2?'Press a controller button. Esc cancels.':'Press a key or mouse button. Esc cancels, Backspace clears.'):this.tab===2?'Select a slot and confirm to remap it.':'◀ ▶ to change. Changes save automatically.';
+  const help=this.cap?(this.cap.col===2?'Press a controller button. Esc cancels.':'Press a key or mouse button. Esc cancels, Backspace clears.'):this.tab===2?((rows[this.sel]||{}).bind==='art'?'Hold Up or Down with it for Art slots 2 and 3.':'Select a slot and confirm to remap it.'):'◀ ▶ to change. Changes save automatically.';
   txt(this.msgT>0?this.msg:help,x+40,476,{c:this.msgT>0?'#ffb45e':'#8a7a6a'});hit(UW/2-60,484,120,28,{back:1});txt('Back',UW/2,504,{align:'center',c:'#a89880'})}}}
 
 // ---------- Journal ----------
@@ -622,6 +666,7 @@ const Title={sel:0,started:false,t:0,pre:0,
   const v=ctx.createRadialGradient(A.W/2,A.H/2,A.H*.3,A.W/2,A.H/2,A.W*.7);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.6)');ctx.fillStyle=v;ctx.fillRect(0,0,A.W,A.H);
   const a=Math.min(1,t/1.5),L=Math.max(40,UW*.05);txt('THE NAMELESS',L,96,{size:60,w:900,c:'#f0d0a0',shc:'#2a0a04',a});txt('FLAME',L,160,{size:60,w:900,c:'#f0d0a0',shc:'#2a0a04',a});
   txt('What does the ash remember?',L+4,200,{c:'#c88a5a',a:a*.9});
+  if(this.clean)return;   // tools/itch.js: the title art alone, for the store banner
   if(!this.started){if(Math.floor(t*2)%2)txt(MOBILE?'Tap to start':'Press any key or button',L+4,300,{c:'#eadfcf'})}
   else this.items().forEach((it,i)=>{const s=i===this.sel,yy=266+i*34;hit(L-10,yy-24,300,30,i);txt((s?'◆ ':'')+it.l,L+4,yy,{size:22,c:s?'#ffcf8a':'#b8a090'})});
   txt('v'+VERSION,20,UH-14,{c:'#5a4a3a'});if(!MOBILE)txt('F11 / Alt+Enter: fullscreen',UW-20,UH-14,{align:'right',c:'#5a4a3a'})}};
@@ -790,6 +835,6 @@ function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let
  fT+=dt;if(fT>=1){G.fps=fc;fc=0;fT=0}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__G=G;window.__api={SYNC,Music,SMP,ARMOUR,WEIGHT,startHeroic,BOSSDEF,WEAPONS,view:()=>[VW,VH],touchObj,ShopMenu:()=>ShopMenu(),HeroicMenu:()=>HeroicMenu(),HEROIC_CH,touch:{T:TOUCH,buttons:()=>touchButtons(),ui:()=>[UW,UH]},newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
+window.__G=G;window.__api={Title,PauseMenu:()=>PauseMenu(),OptionsUI:b=>OptionsUI(b),SlotsUI:m=>SlotsUI(m),Dialog:(l,f)=>Dialog(l,f),SYNC,Music,SMP,ARMOUR,WEIGHT,startHeroic,BOSSDEF,WEAPONS,view:()=>[VW,VH],touchObj,ShopMenu:()=>ShopMenu(),HeroicMenu:()=>HeroicMenu(),HEROIC_CH,touch:{T:TOUCH,buttons:()=>touchButtons(),ui:()=>[UW,UH]},newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
  // drawing hooks for tools/gallery.js
  art:{setCtx(c){const p=ctx;ctx=c;return p},drawEnemy,drawPlayer,drawNPC,updateCape,drawLore,weaponShape,drawOrb,glow},Ach,ACH};

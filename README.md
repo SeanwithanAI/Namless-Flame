@@ -1,19 +1,70 @@
-# The Nameless Flame
+<p align="center"><img src="itch/banner.jpg" alt="The Nameless Flame: a castle under a red moon, and an ash-haired figure on the hill" width="100%"></p>
 
-A 2D soulslike metroidvania in the spirit of Death's Gambit, by SCreativeStudio. You wake in a nameless tomb,
-believing you are the fallen hero returning to finish the war. The March remembers otherwise.
+<p align="center"><b>A dark 2D soulslike metroidvania by SCreativeStudio</b><br>
+Windows · Android · any modern browser &nbsp;|&nbsp; keyboard and mouse, any controller, or touch</p>
 
-Repository: [SeanwithanAI/Namless-Flame](https://github.com/SeanwithanAI/Namless-Flame) (formerly *CinderWake*).
+<p align="center"><a href="https://github.com/SeanwithanAI/Namless-Flame/releases/latest"><b>Download the latest build</b></a></p>
 
-**Status:** the whole story is playable, from the Nameless Tomb to Castle Varek:
-- four chapters, 60 rooms and 18 bosses (seven optional);
-- mercy choices that decide between three endings, and New Game+;
-- a talent tree, twelve Ember Arts (active skills on cooldowns), six weapons with their own movesets, armour in three
-  weight classes and weapon reinforcement;
-- Heroic rematches of every guardian;
-- 83 pieces of lore, 42 achievements (also on Steam) and three save slots;
-- a synthesised score with no audio files. Each chapter's guardians have their own fight theme, and the music cuts out
+<p align="center"><img src="itch/2_brann.jpg" alt="Fighting Brann, the Burned Shepherd, among burning trees" width="100%"></p>
+
+### You wake in a nameless tomb with ash-white hair and the hero's name. The March remembers otherwise.
+
+Prince Varek's war burned the March of Elmorra for three years, until Aldren the Dawnblade met him on the castle wall
+and both fell into the smoke. Now someone has come back.
+
+Each guardian you defeat holds a flame that answers to you. **Take it** for its full power, or **spare** them and let
+them live. The March will remember which.
+
+<p align="center">
+<img src="itch/1_wenhollow.jpg" alt="Wenhollow, the burned village, at a shrine" width="49%">
+<img src="itch/7_docks.jpg" alt="The Drowned Coast: a shrine and a travelling merchant by the pier" width="49%">
+<img src="itch/3_elda.jpg" alt="Saint Elda, Keeper of the Light, calls down a beam" width="49%">
+<img src="itch/4_matron.jpg" alt="The Choir Matron in the flooded nave" width="49%">
+<img src="itch/5_isolde.jpg" alt="Lady Isolde, the White Widow, rings the bell" width="49%">
+<img src="itch/6_peaks.jpg" alt="The Frost Peaks: a white wolf on the high pass" width="49%">
+<img src="itch/8_arts.jpg" alt="The Ember Arts menu: twelve active skills" width="49%">
+<img src="itch/9_map.jpg" alt="The map, zoomed in on the rooms you have walked" width="49%">
+</p>
+
+## About the game
+
+- **Four chapters:** the burning Cinder March, the Drowned Coast, the Frost Peaks and Castle Varek.
+- **18 guardians**, seven of them optional: a burned shepherd, a witch who sings lullabies, a drowned admiral, a white
+  widow in a bell-tower, and whatever waits in the castle.
+- **Committed, readable combat:** light and heavy attacks, parries and rolls through danger. Six weapons (longsword,
+  greatsword, spear, twin daggers, scythe and ember gauntlets) each have their own moves and skill, and armour ranges
+  from light to heavy.
+- **A world that opens up:** double jump, shadow dash, grapple, swim and climb, and old paths open as your power returns.
+- **Mercy shapes the story:** three endings, then New Game+.
+- **Grow your way:** a talent tree, twelve Ember Arts (active skills on cooldowns) and weapon reinforcement.
+- **Heroic rematches:** once a chapter is done, wake its guardians again at any shrine, fiercer than before.
+- **83 pieces of lore** to find, **42 achievements** (also on Steam) and three save slots.
+- **An original score, made in code:** each chapter's guardians have their own fight theme, and the music cuts out
   when a guardian winds up a big attack, then crashes back in on the hit.
+- **Play it your way:** every control can be remapped; Xbox, PlayStation, Nintendo and Steam Deck layouts are
+  recognised; on-screen touch controls on phones and tablets; assist options for damage taken, enemy speed and parry
+  timing.
+
+*What does the ash remember?*
+
+### Requirements
+
+| | |
+|---|---|
+| **Windows** | Windows 10 or 11, 64-bit |
+| **Android** | Android 7.0 or newer: phones, tablets and handhelds such as the AYN Thor |
+| **Browser** | any current Chrome, Edge, Firefox or Safari |
+
+Everything runs offline: no account, no downloads after install, and no audio or image files (the art and music are
+drawn and played by the game itself).
+
+---
+
+# For players and developers
+
+The rest of this page is the usual project README: how to install, where saves live, and how to build the game
+yourself. Repository: [SeanwithanAI/Namless-Flame](https://github.com/SeanwithanAI/Namless-Flame) (formerly
+*CinderWake*). The game is inspired by Death's Gambit; all of its art, music and story are original.
 
 ## Download and play (Windows and Android)
 
@@ -23,7 +74,8 @@ Download the **[latest build](https://github.com/SeanwithanAI/Namless-Flame/rele
 - `NamelessFlame-<version>-portable.exe`: a single file you can run directly.
 - `NamelessFlame-android.apk`: open it on an Android phone or tablet (allow installs from your browser or files app
   when asked). It has on-screen touch controls, which hide themselves whenever a controller is connected (a handheld's
-  built-in one, such as the AYN Thor's, or a Bluetooth pad).
+  built-in one, such as the AYN Thor's, or a Bluetooth pad). If the edges of the picture are hidden on your screen,
+  Options → Display → *Screen border* shrinks the game inside them.
 
 **Saves:** installing a newer build over an older one keeps your saves (Windows keeps them in
 `%APPDATA%\The Nameless Flame`, whichever folder you run the game from). Saves stay on the device they were made on.
@@ -63,6 +115,9 @@ The AppImage needs FUSE 2 on Arch (`sudo pacman -S fuse2`), or extract the `.tar
 
 **Android:** `android/build-apk.sh` builds the APK locally (JDK 17+, Gradle 8.9+, Android SDK).
 
+**Screenshots:** the images on this page and the itch.io store images come from the game itself:
+`./build.sh && node tools/itch.js` renders them into `itch/`.
+
 ## Project layout
 
 | Path | What it is |
@@ -75,4 +130,4 @@ The AppImage needs FUSE 2 on Arch (`sudo pacman -S fuse2`), or extract the `.tar
 | `docs/DESIGN.md` | Design bible: story, twist, endings, regions, bosses. |
 | `docs/NEXT_SESSION.md` | Current state, the decisions behind it, and what comes next. |
 | `docs/ITCH.md`, `docs/STEAM_ACHIEVEMENTS.md` | Putting the game on itch.io; the Steam achievement list. |
-| `itch/`, `steam/` | Store images and achievement icons. |
+| `itch/`, `steam/` | Store images (also used on this page) and achievement icons. |

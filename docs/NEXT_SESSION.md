@@ -1,4 +1,4 @@
-# Handoff: where The Nameless Flame stands (v0.10.3, 2026-12-03): the whole story is playable
+# Handoff: where The Nameless Flame stands (v0.10.4, 2026-12-03): the whole story is playable
 
 Read this, `CLAUDE.md` and `docs/DESIGN.md` before changing anything.
 
@@ -225,6 +225,28 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
 - **Testing.** Tested by measurement and logs (`__api.SYNC`, `__api.Music`). In a 45 s real-time run against each of the
   18 guardians, every drop came back on a hit, with no timed fade-ins. The Brine Twins only drop on Odo's leap: Ness has no
   telegraphed attack, so after Odo falls only the phase escalation follows that fight.
+
+## v0.10.4 (menus on handhelds; map zoom; a store-style README)
+- **Missing glyphs.** The volume sliders' bar (■ □), the PlayStation face buttons (○ □ △), − × … and ✦ were missing from
+  the pixel font and drew as "?". Any new character must be added to `GLYPHS` in 00d_font.js.
+- **Fitting the screen (the owner's AYN Thor cut text off at the edges).**
+  - Android: MainActivity pads the WebView by the system bars, the display cutout and about a third of the screen's
+    rounded-corner radius (`fitToScreen`, from window insets; API 28+ for cutouts, 31+ for rounded corners), on a
+    dark background. Built by CI only; not yet checked on a device.
+  - Options → Display → **Screen border** (`SET.border`, 0–10): shrinks the game by 1% per step on every side, for any
+    screen whose edges are hidden (overscan TVs, handheld bezels).
+  - Narrow screens (4:3, the Thor's second screen): the field-menu tabs shrink or switch to short names
+    (`FIELD_SHORT`), Ember Arts names and stats wrap, long titles in the Arts and Achievements tabs drop a size, and
+    Options → Controls narrows its columns. A check rendered every screen at the Thor's 16:9 (731x411 @2.625) and at
+    4:3, in touch and controller modes, and at 1080x1240 with a controller: no text is drawn off-screen.
+- **Map zoom.** The map now opens fitted to the rooms you have walked (not the whole world), centred on you. Zoom
+  with the mouse wheel (towards the pointer), + and −, LT/RT (L2/R2, ZL/ZR), a pinch, or the on-screen − + buttons;
+  pan by dragging (mouse or finger) or with the stick, d-pad or arrow keys; Confirm centres on you again. The zoom
+  level is kept for the session (`G.mapView`). Input: `Input.mouse.dx/dy` (drag this frame), `Input.mouse.pinch`
+  (two-finger factor around `px/py`); touch fingers on menu screens are tracked in `TOUCH.menu`.
+- **README.** A store-page top (banner, pitch, screenshots, features, requirements), then the usual README.
+  `node tools/itch.js` now also renders `itch/banner.jpg` (the title art without the prompt, via `Title.clean`) and
+  three more screenshots: the coast docks, the Ember Arts tab and the zoomed map.
 
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,

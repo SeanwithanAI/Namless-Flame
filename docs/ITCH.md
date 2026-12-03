@@ -9,8 +9,9 @@ Everything comes from the GitHub **Releases → latest** build, which the workfl
 | `NamelessFlame-<version>-portable.exe` | Windows (optional) | one file, nothing to extract |
 | `NamelessFlame-android.apk` | Android | players download and open it |
 
-Store images are in `itch/` (made by `node tools/itch.js`): `cover.png` (630x500) and six 1920x1080 screenshots
-from Chapters I–III. None of them show the castle.
+Store images are in `itch/` (made by `node tools/itch.js`): `cover.png` (630x500), `banner.jpg` (1280x720, the title art,
+also the README header) and nine 1920x1080 screenshots from Chapters I–III (six in play, the Drowned Coast docks, the
+Ember Arts menu and the map). None of them show the castle.
 
 ## Upload, step by step
 1. itch.io → **Upload new project**. Title *The Nameless Flame*. **Kind of project: HTML.**

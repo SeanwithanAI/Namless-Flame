@@ -24,7 +24,7 @@ Prince Varek, not the hero) must stay hidden until the castle; hints escalate sl
     python3 tools/gen_ch4.py                     # regenerate the Chapter IV (Castle Varek) room maps; the bell-chamber's east gate is drawn in gen_ch3.py
     node tools/economy.js [--json out.json]      # progression budget along the route; expected saves for agent.js bosses (EXPECT=)
     node tools/achievements.js                   # Steam achievement icons (steam/achievements/, 256px) and docs/STEAM_ACHIEVEMENTS.md
-    node tools/itch.js                           # store images for itch.io (itch/: 630x500 cover, 1920x1080 screenshots); see docs/ITCH.md
+    node tools/itch.js                           # store images (itch/: 630x500 cover, 1280x720 banner, 1920x1080 screenshots), also used by README.md; see docs/ITCH.md
 
 `window.__api` and `window.__G` expose internals for the playtest; keep them.
 
