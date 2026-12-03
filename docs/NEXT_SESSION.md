@@ -302,8 +302,14 @@ off with Options → Lighting: Simple (`atmoOn()`), for slow phones.
     a fringed shawl, and an apron with a pocket, a stain, stitching and ties. Tobin has tunic patches, a slingshot in his belt and a
     plaster on his cheek. Dace has ribbon bars, buttons, faulds and a wrapped spear. Pell has mismatched buttons, a patched coat,
     belt pouches with a coin and a feather in his hat. Agna has wax drips on her candle and an ember-thread hem. Wynn's dented helm and
-    broken spear lie beside him. The kneeling castle Loyalists wear the Loyalist plate (`plateChest`). **Next:** Chapter IV (Corvin,
-    the Crowned Shadow, Aldren; keep them spoiler-safe; the owner keeps the original character size; a 1.5x mock-up was rejected).
+    broken spear lie beside him. The kneeling castle Loyalists wear the Loyalist plate (`plateChest`).
+  - **Chapter IV guardians** (same sizes and moves): Seneschal Corvin has a steward's coat with gold frogging and buttons, crimson
+    cuffs, coat skirts, the castle's ring of keys, and the cloth he sweeps the throne room with. The Crowned Shadow has ember veins
+    that pulse through its chest (brighter in phase 2), smoke rising from its shoulders, and dark cuffs and skirts. It deliberately
+    gets none of the player's own gear (strap, pouch), only what the design already gives it. Aldren has a white-and-gold cuirass
+    with a ridge, lames, rivets and engraving, faulds and knee cops, a riveted and engraved helm with breathing holes, a wrapped grip,
+    a sun pommel and a fuller, and a small wooden token on a cord at his belt (the cooper's son). This finishes the character
+    detail pass for every boss and NPC (the owner keeps the original character size; a 1.5x mock-up was rejected).
 
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
