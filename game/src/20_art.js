@@ -78,8 +78,13 @@ function castleSil(g,x,base,k,col,win){g.fillStyle=col;const T=(tx,w,h,roof)=>{g
 function rays(g,W,H,col,n,seed){g.save();g.globalCompositeOperation='lighter';for(let i=0;i<n;i++){const x=hash2(i,seed)*W,w=20+hash2(i,seed+1)*50,sk=60+hash2(i,2)*60;
  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,col);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.moveTo(x,0);g.lineTo(x+w,0);g.lineTo(x+w+sk,H);g.lineTo(x+sk,H);g.fill()}g.restore()}
 const BG={};
+// each far layer: a rim of horizon light on its upper edges, haze rising from its foot, a painterly grain
+function bgFinish(c,g,A,depth){const W=c.width,H=c.height,e=mkCanvas(W,H),eg=e.getContext('2d');eg.drawImage(c,0,0);eg.globalCompositeOperation='destination-out';eg.drawImage(c,-1,3);
+ eg.globalCompositeOperation='source-in';eg.fillStyle=mixC(A.sky[1],'#ffffff',.3);eg.fillRect(0,0,W,H);g.save();g.globalAlpha=.22+.25*(1-depth);g.drawImage(e,0,0);
+ g.globalAlpha=1;g.globalCompositeOperation='source-atop';const hz=g.createLinearGradient(0,H*.3,0,H);hz.addColorStop(0,A.fog+'00');hz.addColorStop(1,A.fog+Math.round((.2+.35*(1-depth))*255).toString(16).padStart(2,'0'));g.fillStyle=hz;g.fillRect(0,0,W,H);
+ const sd=Math.round(depth*97);for(let i=0;i<1800;i++){const x=hash2(i,sd)*W,y=hash2(sd,i)*H;g.fillStyle=i%3?'rgba(0,0,0,.07)':'rgba(255,255,255,.04)';g.fillRect(x,y,2+hash2(i,sd+1)*5,1)}g.restore()}
 function buildBG(area){if(BG[area])return BG[area];const A=AREAS[area],W=1024,H=340;const L=[];
- const layer=(f,depth,draw)=>{const c=mkCanvas(W,H),g=c.getContext('2d');const col=mixC(A.sil,A.fog,depth);draw(g,col,depth);L.push({c,f})};
+ const layer=(f,depth,draw)=>{const c=mkCanvas(W,H),g=c.getContext('2d');const col=mixC(A.sil,A.fog,depth);draw(g,col,depth);bgFinish(c,g,A,depth);L.push({c,f})};
  const S=A.sil,F=A.fog;
  if(area==='crypt'){
   layer(.1,.78,(g,c)=>{g.fillStyle=c;for(let i=0;i<8;i++){const x=i*128;g.fillRect(x+8,60,18,H);g.beginPath();g.arc(x+64,140,56,Math.PI,0);g.lineTo(x+120,H);g.lineTo(x+110,H);g.lineTo(x+110,140);g.arc(x+64,140,46,0,Math.PI,true);g.lineTo(x+18,H);g.lineTo(x+8,H);g.fill()}});
@@ -290,9 +295,13 @@ function sprite(ex,ey,bw,bh,fn,o={}){const W=bw*SPR_R,H=bh*SPR_R,ax=bw/2,ay=bh-(
  if(G.ghost){const g=G.ghost,dx=ex-ax,dy=ey-ay;scx2.setTransform(1,0,0,1,0,0);scx2.globalCompositeOperation='copy';scx2.drawImage(SC,0,0,W,H,0,0,W,H);scx2.globalCompositeOperation='source-in';scx2.fillStyle=g.c;scx2.fillRect(0,0,W,H);scx2.globalCompositeOperation='source-over';
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=g.a;ctx.drawImage(SC2,0,0,W,H,dx,dy,bw,bh);ctx.globalAlpha=g.a*.5;ctx.drawImage(SC,0,0,W,H,dx,dy,bw,bh);ctx.restore();return}   /* a Heroic echo: the shape in light, no outline */
  // Lighting pass: a pale rim on every upward-facing edge and a little shade toward the feet give the flat shapes volume.
- if(o.rim!==false){scx.setTransform(1,0,0,1,0,0);scx3.globalCompositeOperation='copy';scx3.drawImage(SC,0,0,W,H,0,0,W,H);scx3.globalCompositeOperation='source-in';scx3.fillStyle=o.rimC||'#fff0dc';scx3.fillRect(0,0,W,H);
+ if(o.rim!==false){scx.setTransform(1,0,0,1,0,0);scx3.globalCompositeOperation='copy';scx3.drawImage(SC,0,0,W,H,0,0,W,H);scx3.globalCompositeOperation='source-in';scx3.fillStyle=o.rimC||areaRim();scx3.fillRect(0,0,W,H);
   scx3.globalCompositeOperation='destination-out';scx3.drawImage(SC,0,0,W,H,0,2,W,H);scx3.globalCompositeOperation='source-over';
   scx.globalCompositeOperation='source-atop';scx.globalAlpha=o.rimA??.42;scx.drawImage(SC3,0,0,W,H,0,0,W,H);scx.globalAlpha=1;
+  const L=ctx===SCREEN_CTX&&atmoOn()?rimLight(ex,ey-bh*.4):null;
+  if(L){scx3.globalCompositeOperation='copy';scx3.drawImage(SC,0,0,W,H,0,0,W,H);scx3.globalCompositeOperation='source-in';scx3.fillStyle=L.c;scx3.fillRect(0,0,W,H);
+   scx3.globalCompositeOperation='destination-out';scx3.drawImage(SC,0,0,W,H,-L.dx*3,-L.dy*3,W,H);scx3.globalCompositeOperation='source-over';
+   scx.globalCompositeOperation='source-atop';scx.globalAlpha=L.a;scx.drawImage(SC3,0,0,W,H,0,0,W,H);scx.globalAlpha=1}
   const sg=scx.createLinearGradient(0,H*.35,0,H);sg.addColorStop(0,'rgba(8,4,14,0)');sg.addColorStop(1,'rgba(8,4,14,.24)');scx.fillStyle=sg;scx.fillRect(0,0,W,H);scx.globalCompositeOperation='source-over'}
  // the outline: the silhouette shifted one world pixel each way, built small here so the screen gets two draws, not five
  scx2.setTransform(1,0,0,1,0,0);scx2.globalCompositeOperation='source-over';scx2.clearRect(0,0,W+SPR_R,H+SPR_R);
@@ -865,3 +874,86 @@ function drawFire(d,t){R(d.x-9,d.y-3,18,3,'#2a1a10');R(d.x-7,d.y-5,6,2,'#4a3020'
 function drawGate(gt,t){const x=gt.x*TILE,y=gt.y*TILE;R(x+1,y,14,16,'rgba(10,8,12,.55)');for(let i=0;i<4;i++){R(x+1+i*4,y,2,16,'#4a4552');R(x+1+i*4,y,1,16,'#6a6476')}R(x,y+5,16,2,'#5a5462');R(x,y+12,16,1,'#3a3540')}
 function drawVeil(tx,ty,t){const x=tx*TILE,y=ty*TILE;for(let i=0;i<5;i++){const h=hash2(tx*5+i,ty),w=Math.sin(t*3+h*9+ty)*2;R(x+2+i*3+w,y,2,16,i%2?'#2a0e3a':'#160820');if(h<.4)R(x+i*3+w,y+h*14,4,1,'#6a2a8a')}
  ctx.globalAlpha=.25+.15*Math.sin(t*4+tx);R(x,y,16,16,'#7a3aaa');ctx.globalAlpha=1}
+
+// ---------- Atmosphere: drifting mist, light shafts, out-of-focus foreground, floating motes, contact shadows, grading ----------
+// Per area: [hanging foreground, ground foreground, mist strength, light shafts]. Drawing only; off with Lighting: Simple.
+const ATMO_K={crypt:['chains','rubble',.12,2],village:['leaves','grass',.16,4],fields:['leaves','grass',.2,4],tower:['banners','rubble',.12,3],
+ well:['stalac','rocks',.2,2],mill:['leaves','grass',.16,3],chapel:['chains','rubble',.1,4],camp:['banners','grass',.18,3],bridge:['ropes','reeds',.26,3],
+ road:['leaves','grass',.24,3],coast:['ropes','reeds',.26,4],deep:['stalac','rocks',.2,2],tide:['stalac','rocks',.22,3],snow:['pines','snowrock',.22,3],
+ abbey:['chains','rubble',.12,4],glacier:['icicles','snowrock',.2,3],castle:['banners','rubble',.18,2],keep:['banners','rubble',.08,4],wall:['banners','rubble',.2,2],
+ light:['ropes','reeds',.26,0]};
+const atmoK=a=>ATMO_K[a]||[null,null,.12,2];
+const atmoOn=()=>SET.light!=='simple';
+function roomProg(cy,room){const ry=room.oy*TILE,rh=room.h*TILE;return rh>VH?clamp((cy-ry)/(rh-VH),0,1):.5}
+const MIST={};
+function mistTex(area){if(MIST[area])return MIST[area];const A=AREAS[area],W=512,H=72,c=mkCanvas(W,H),g=c.getContext('2d'),im=g.createImageData(W,H),d=im.data,[r,gg,b]=hexRGB(mixC(A.fog,'#ffffff',.22));
+ const n=(x,y)=>vnoise(x/70,y/22,7)*.7+vnoise(x/26,y/12,8)*.3;
+ for(let y=0;y<H;y++){const env=Math.pow(Math.sin(Math.PI*y/H),1.6);for(let x=0;x<W;x++){const k=x/W,v=n(x,y)*(1-k)+n(x-W,y)*k,a=clamp((v-.22)*1.4,0,1)*env,j=(y*W+x)*4;d[j]=r;d[j+1]=gg;d[j+2]=b;d[j+3]=a*255}}
+ g.putImageData(im,0,0);return MIST[area]=c}
+function drawMist(area,cx,cy,room,t,front){const s=atmoK(area)[2];if(!s||!atmoOn())return;const m=mistTex(area),pr=roomProg(cy,room);ctx.save();ctx.imageSmoothingEnabled=true;
+ const bands=front?[[1.3,.86,.55,10,1.1]]:[[.45,.6,1.1,5,1.5]];
+ for(const [f,y,a,sp,sc] of bands){const w=512*sc,h=72*sc;ctx.globalAlpha=s*a*2.2;let ox=-((cx*f+t*sp)%w);if(ox>0)ox-=w;const yy=VH*y-h/2+(.5-pr)*50*f;for(let x=ox;x<VW;x+=w)ctx.drawImage(m,x,yy,w+1,h)}
+ ctx.restore()}
+function rayRGB(A){const m=/rgba\((\d+),(\d+),(\d+),([\d.]+)\)/.exec(A.ray||'');return m?[m[1]+','+m[2]+','+m[3],+m[4]]:['255,220,180',.05]}
+function drawShafts(area,cx,t){const n=atmoK(area)[3];if(!n||!atmoOn())return;const [rgb,a0]=rayRGB(AREAS[area]);ctx.save();ctx.globalCompositeOperation='lighter';
+ for(let i=0;i<n;i++){const span=VW*1.7,x=(((hash2(i,91)*span-cx*.22+t*1.5*(hash2(i,92)-.5))%span)+span)%span-VW*.35,w=8+hash2(i,93)*22,sk=VH*(.25+hash2(i,94)*.35),
+  p=.5+.5*Math.sin(t*(.25+hash2(i,95)*.35)+i*2.3),al=a0*(.7+p*1.1),gr=ctx.createLinearGradient(0,0,0,VH*.95);
+  gr.addColorStop(0,`rgba(${rgb},${al})`);gr.addColorStop(.6,`rgba(${rgb},${al*.4})`);gr.addColorStop(1,`rgba(${rgb},0)`);ctx.fillStyle=gr;
+  ctx.beginPath();ctx.moveTo(x,-2);ctx.lineTo(x+w,-2);ctx.lineTo(x+w+sk,VH);ctx.lineTo(x+sk-w*.4,VH);ctx.closePath();ctx.fill()}
+ ctx.restore()}
+const MOTE_C={embers:'255,140,60',ash:'210,196,180',snow:'235,242,255',dust:'255,226,190',motes:'220,170,255',drip:'150,230,220',mist:'220,230,240',rain:'190,205,230'};
+function drawMotes(area,cx,cy,t){if(!atmoOn()||SET.parts==='low')return;const c=MOTE_C[AREAS[area].parts]||MOTE_C.dust;ctx.save();ctx.globalCompositeOperation='lighter';
+ for(let i=0;i<7;i++){const f=1.5+hash2(i,71)*.6,sw=VW+80,sh=VH+80,x=((hash2(i,72)*sw-cx*f+t*(6+hash2(i,73)*10)*(hash2(i,77)<.5?-1:1))%sw+sw)%sw-40,
+  y=((hash2(i,74)*sh-cy*f*.5+t*(hash2(i,75)*8-3)+Math.sin(t*.7+i)*6)%sh+sh)%sh-40,r=3+hash2(i,76)*6,a=.05+.05*Math.sin(t*1.3+i*1.7);
+  const gr=ctx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(${c},${a+.04})`);gr.addColorStop(.5,`rgba(${c},${a})`);gr.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=gr;ctx.fillRect(x-r,y-r,r*2,r*2)}
+ ctx.restore()}
+// out-of-focus silhouettes that pass in front of the scene at the top and bottom edges
+const FGC={};
+function fgTex(area){if(FGC[area])return FGC[area];const A=AREAS[area],[tk,bk]=atmoK(area),W=1024,S=2,col=mixC(A.sil,'#000000',.45),lit=mixC(A.fog,A.sil,.35),snowC=mixC(A.fog,'#ffffff',.55);
+ const mk=(h,fn)=>{if(!fn)return null;const a=mkCanvas(W*S,h*S),g=a.getContext('2d');g.scale(S,S);g.fillStyle=col;g.strokeStyle=col;g.lineCap='round';fn(g,h);
+  const b=mkCanvas(W*S,h*S),bg=b.getContext('2d');bg.filter='blur(2.5px)';bg.drawImage(a,0,0);bg.filter='none';return b};
+ const E=(g,x,y,rx,ry)=>{g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()};
+ const TOP={
+  leaves:(g)=>{for(let i=0;i<7;i++){const x=hash2(i,201)*W,l=18+hash2(i,202)*36,bend=(hash2(i,203)-.5)*30;g.lineWidth=2.5;g.beginPath();g.moveTo(x,-4);g.quadraticCurveTo(x+bend,l*.5,x+bend*.6,l);g.stroke();
+    for(let j=0;j<9;j++){const k=j/8,px=x+bend*k*.9+(hash2(i*9+j,204)-.5)*16,py=k*l+(hash2(i*9+j,205)-.5)*6;E(g,px,py,4+hash2(j,i)*5,3+hash2(i,j)*4)}
+    g.lineWidth=1;for(let j=0;j<3;j++){const vx=x+(hash2(i,206+j)-.5)*30,vl=l+10+hash2(j,i+7)*30;g.beginPath();g.moveTo(vx,0);g.quadraticCurveTo(vx+4,vl*.6,vx-2,vl);g.stroke()}}},
+  chains:(g)=>{g.lineWidth=1.4;for(let i=0;i<6;i++){const x=hash2(i,211)*W,l=16+hash2(i,212)*48;for(let y=-2;y<l;y+=4){g.beginPath();i%2?g.ellipse(x,y,1.3,2.4,0,0,7):g.ellipse(x,y,.6,2.4,0,0,7);g.stroke()}
+    if(hash2(i,213)<.5){g.beginPath();g.moveTo(x-1,l);g.quadraticCurveTo(x+5,l+4,x+3,l+9);g.stroke()}else{g.fillRect(x-4,l,8,9);g.fillRect(x-5,l-1,10,2)}}
+   for(let i=0;i<3;i++){const x=hash2(i,214)*W;g.beginPath();g.moveTo(x-30,0);g.lineTo(x+30,0);g.lineTo(x+22,14+hash2(i,215)*10);g.lineTo(x+8,8);g.lineTo(x-4,22);g.lineTo(x-16,9);g.lineTo(x-26,16);g.fill()}},
+  stalac:(g)=>{g.beginPath();g.moveTo(0,0);for(let x=0;x<=W;x+=8)g.lineTo(x,3+vnoise(x/30,0,9)*8);g.lineTo(W,0);g.fill();
+   for(let i=0;i<14;i++){const x=hash2(i,221)*W,w=3+hash2(i,222)*7,l=10+hash2(i,223)*34;g.beginPath();g.moveTo(x-w,4);g.quadraticCurveTo(x-w*.2,l*.6,x,l);g.quadraticCurveTo(x+w*.3,l*.6,x+w,4);g.fill()}},
+  icicles:(g)=>{TOP.stalac(g);g.fillStyle=snowC;g.globalAlpha=.35;for(let i=0;i<14;i++){const x=hash2(i,221)*W,l=10+hash2(i,223)*34;g.fillRect(x-.5,6,1,l*.7)}g.globalAlpha=1},
+  pines:(g)=>{for(let i=0;i<5;i++){const x=hash2(i,231)*W,dir=hash2(i,232)<.5?-1:1,l=60+hash2(i,233)*60,y0=4+hash2(i,234)*14;g.fillStyle=col;g.lineWidth=2;g.beginPath();g.moveTo(x,y0-6);g.lineTo(x+dir*l,y0+6);g.stroke();
+    for(let j=0;j<12;j++){const k=j/11,px=x+dir*l*k,py=y0-6+12*k;g.beginPath();g.moveTo(px-5,py);g.lineTo(px+dir*3,py+8+hash2(j,i)*6);g.lineTo(px+5,py);g.fill()}
+    g.fillStyle=snowC;g.globalAlpha=.7;for(let j=0;j<10;j++){const k=j/9,px=x+dir*l*k,py=y0-7+12*k;E(g,px,py,5,1.6)}g.globalAlpha=1;g.fillStyle=col}},
+  ropes:(g)=>{g.lineWidth=1.6;for(let i=0;i<4;i++){const x=hash2(i,241)*W,w=90+hash2(i,242)*120,sag=14+hash2(i,243)*18;g.beginPath();g.moveTo(x,-2);g.quadraticCurveTo(x+w/2,sag*2,x+w,-2);g.stroke();
+    for(let j=0;j<3;j++){const hx=x+w*(.25+j*.25),hy=sag*(1-Math.pow((j*.25+.25)*2-1,2))*.95,l=8+hash2(i,j+244)*20;g.lineWidth=1;g.beginPath();g.moveTo(hx,hy);g.lineTo(hx+1,hy+l);g.stroke();g.lineWidth=1.6}}},
+  banners:(g)=>{for(let i=0;i<4;i++){const x=hash2(i,251)*W,w=12+hash2(i,252)*8,l=26+hash2(i,253)*30;g.fillRect(x-w/2-3,0,w+6,2);g.beginPath();g.moveTo(x-w/2,0);g.lineTo(x+w/2,0);g.lineTo(x+w/2,l);g.lineTo(x+w*.15,l-6);g.lineTo(x-w*.1,l+3);g.lineTo(x-w/2,l-4);g.fill()}
+   TOP.chains(g)}};
+ const BOT={
+  grass:(g,h)=>{g.lineWidth=1.4;for(let i=0;i<9;i++){const x=hash2(i,301)*W,n=8+Math.floor(hash2(i,302)*10);for(let j=0;j<n;j++){const bx=x+(hash2(i*20+j,303)-.5)*34,bh=8+hash2(j,i+304)*22,lean=(hash2(j,i+305)-.5)*16;
+    g.beginPath();g.moveTo(bx,h+2);g.quadraticCurveTo(bx+lean*.3,h-bh*.6,bx+lean,h-bh);g.stroke()}E(g,x,h+2,22,5)}},
+  rubble:(g,h)=>{for(let i=0;i<7;i++){const x=hash2(i,311)*W;for(let j=0;j<4;j++)E(g,x+(hash2(i,j+312)-.5)*40,h-2-hash2(j,i+313)*4,5+hash2(i,j+314)*9,4+hash2(j,i+315)*5);
+    if(hash2(i,316)<.3){g.fillRect(x+14,h-26,10,26);g.beginPath();g.moveTo(x+14,h-26);g.lineTo(x+18,h-31);g.lineTo(x+21,h-27);g.lineTo(x+24,h-29);g.lineTo(x+24,h-26);g.fill()}}},
+  rocks:(g,h)=>{BOT.rubble(g,h);g.lineWidth=1.3;for(let i=0;i<6;i++){const x=hash2(i,321)*W;for(let j=0;j<4;j++){const bx=x+j*4,bh=12+hash2(i,j+322)*18;g.beginPath();g.moveTo(bx,h);for(let k=1;k<=6;k++)g.lineTo(bx+Math.sin(k+j)*2.5,h-bh*k/6);g.stroke()}}},
+  reeds:(g,h)=>{g.lineWidth=1;for(let i=0;i<8;i++){const x=hash2(i,331)*W;for(let j=0;j<7;j++){const bx=x+(hash2(i*9+j,332)-.5)*24,bh=14+hash2(j,i+333)*24,lean=(hash2(j,i+334)-.5)*8;g.beginPath();g.moveTo(bx,h+2);g.lineTo(bx+lean,h-bh);g.stroke();
+    if(j%3===0)E(g,bx+lean,h-bh+3,1.4,3.5)}E(g,x,h+2,16,4)}},
+  snowrock:(g,h)=>{BOT.rubble(g,h);g.fillStyle=snowC;g.globalAlpha=.6;for(let i=0;i<7;i++){const x=hash2(i,311)*W;for(let j=0;j<4;j++)E(g,x+(hash2(i,j+312)-.5)*40,h-5-hash2(j,i+313)*4-(3+hash2(j,i+315)*4),4+hash2(i,j+314)*6,1.6)}g.globalAlpha=1;g.fillStyle=col}};
+ return FGC[area]={top:mk(64,TOP[tk]),bot:mk(36,BOT[bk&&BOT[bk]?bk:''] ),lit}}
+function drawFG(area,cx,cy,room){if(!atmoOn())return;const T=fgTex(area),pr=roomProg(cy,room),f=1.45;ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalAlpha=.92;
+ const strip=(c,y,h,shift)=>{if(!c)return;let ox=-(((cx+shift)*f)%1024);if(ox>0)ox-=1024;for(let x=ox;x<VW;x+=1024)ctx.drawImage(c,x,y,1024,h)};
+ strip(T.top,-6-pr*14,64,0);strip(T.bot,VH-30+(1-pr)*10,36,377);ctx.restore()}
+// a soft shadow under a body standing or hovering over the floor
+function contactShadow(cx,by,w){const tx=Math.floor(cx/TILE);let ty=Math.floor(by/TILE),fy=null;for(let i=0;i<5;i++,ty++){const c=rawTile(tx,ty);if(c==='#'||c==='-'){fy=ty*TILE;break}}
+ if(fy===null)return;const d=fy-by;if(d<-2||d>70)return;const k=1-Math.max(0,d)/70;ctx.fillStyle=`rgba(0,0,0,${.32*k})`;ctx.beginPath();ctx.ellipse(cx,fy+.5,Math.max(3,w*.65*(.5+k*.5)),1.8+k*.8,0,0,7);ctx.fill()}
+function drawShadows(p){if(!atmoOn())return;for(const e of G.enemies)if(!e.dead)contactShadow(e.cx,e.by,e.w);if(G.boss&&!G.boss.dead)contactShadow(G.boss.cx,G.boss.by,G.boss.w);if(!p.dead)contactShadow(p.cx,p.by,p.w+2)}
+// colour grade: deepen shadows toward the area's fog colour, and a warm/cool lift at the horizon
+const GRADE={};function drawGrade(area,dark=0){if(!atmoOn())return;const A=AREAS[area];const gk=area+VH;let g=GRADE[gk];
+ if(!g){g=ctx.createLinearGradient(0,0,0,VH);const mid=mixC(A.fog,'#ffffff',.72);g.addColorStop(0,mixC(A.sky[0],'#ffffff',.5));g.addColorStop(.45,mid);g.addColorStop(1,mixC(A.sil,'#ffffff',.62));GRADE[gk]=g}
+ ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=1-dark*.75;ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);ctx.restore()}
+// the light that touches a character: the strongest coloured light near it gives a coloured edge on the side facing it
+const _rimC={};function areaRim(){const a=G.room&&G.room.area;if(!a||!atmoOn())return'#fff0dc';return _rimC[a]||(_rimC[a]=mixC(mixC(AREAS[a].sky[1],'#ffffff',.6),'#fff0dc',.5))}
+const _lc={};function lightRGB(c){return _lc[c]||(_lc[c]=(m=>m?`rgb(${Math.min(255,+m[1]+60)},${Math.min(255,+m[2]+60)},${Math.min(255,+m[3]+60)})`:'#ffd8a0')(/rgba?\((\d+),(\d+),(\d+)/.exec(c)))}
+function rimLight(x,y){const Ls=G.rimLights;if(!Ls)return null;let best=null,bk=.12;
+ for(const L of Ls){if(!L.c)continue;const dx=L.x-x,dy=L.y-y,d=Math.hypot(dx,dy);if(d>L.r*1.1||d<3)continue;const al=+(/,([\d.]+)\)$/.exec(L.c)||[0,.3])[1],k=(1-d/(L.r*1.1))*Math.min(1,al*3);if(k>bk){bk=k;best={c:lightRGB(L.c),dx:Math.abs(dx)>4?Math.sign(dx):0,dy:dy<-6?-1:dy>6?1:0,a:Math.min(.75,k*.9)}}}
+ if(best&&!best.dx&&!best.dy)best.dy=-1;return best}

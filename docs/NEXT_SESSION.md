@@ -1,4 +1,4 @@
-# Handoff: where The Nameless Flame stands (v0.10.4, 2026-12-03): the whole story is playable
+# Handoff: where The Nameless Flame stands (v0.10.5, 2026-12-03): the whole story is playable
 
 Read this, `CLAUDE.md` and `docs/DESIGN.md` before changing anything.
 
@@ -247,6 +247,24 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
 - **README.** A store-page top (banner, pitch, screenshots, features, requirements), then the usual README.
   `node tools/itch.js` now also renders `itch/banner.jpg` (the title art without the prompt, via `Title.clean`) and
   three more screenshots: the coast docks, the Ember Arts tab and the zoomed map.
+
+## v0.10.5 (atmosphere: depth and light, after Death's Gambit's feel)
+All drawing only (20_art.js, the "Atmosphere" section at the end; hooked into `drawWorld` in 60_game.js). Every new pass is
+off with Options → Lighting: Simple (`atmoOn()`), for slow phones.
+- **Far layers** (`bgFinish`, baked once per area): a rim of horizon light on each silhouette's upper edges, haze rising from
+  its foot toward the fog colour, and a painterly grain, so flat mountains and walls read as lit, distant shapes.
+- **Mist** (`drawMist`): a soft drifting band behind the terrain and a thin ground mist in front, per-area strength in `ATMO_K`.
+- **Light shafts** (`drawShafts`): slow, swaying god rays in the area's `ray` colour, over the scene after the lighting.
+- **Foreground** (`drawFG`, `fgTex`): out-of-focus near-black silhouettes at the top and bottom edges on a faster parallax
+  (leaves, chains, stalactites, icicles, snowy pine boughs, ropes, banners; grass, rubble, rocks, reeds, snowy rocks).
+- **Motes** (`drawMotes`): a few large, soft, out-of-focus specks drifting in front (embers, ash, snow, dust) by the area's `parts`.
+- **Characters**: the top rim light takes the area's horizon colour (`areaRim`), and the strongest coloured light nearby
+  (torch, fire, shrine, boss glow; last frame's `G.rimLights`) adds a coloured edge on the side facing it (`rimLight`).
+  Soft contact shadows under the player, enemies and bosses fade with height (`drawShadows`).
+- **Grade** (`drawGrade`): one multiply gradient per area (cool or warm top, fog-tinted middle, darker foot), weaker in dark areas.
+- Cost: about one extra full-screen fill per pass. In headless software rendering a frame took about 45% longer; a GPU canvas
+  should barely notice, but **check on the Android build and the AYN Thor** and use Lighting: Simple there if needed.
+- Not done: the characters themselves were not redrawn in this pass (`tools/gallery.js` for that).
 
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
