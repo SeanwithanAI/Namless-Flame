@@ -297,8 +297,13 @@ off with Options → Lighting: Simple (`atmoOn()`), for slow phones.
     pleats with a lace hem, and a swept-hilt rapier. Hroth has a fur pelt with snow over his back shoulder, a bronze torc from the old
     king's war-band, woad runes and scars, icicles in his beard, and leather wraps. The Hollow Sentinel has faulds, gold knee cops, a
     crown on its breastplate, rust streaks, a hole where the ember shows through, ember light at the gorget, a riveted and cracked helm,
-    and a halberd with langets, wraps, a back hook and a red tassel. **Next:** the NPCs, then Chapter IV (the owner keeps the original
-    character size; a 1.5x mock-up was rejected).
+    and a halberd with langets, wraps, a back hook and a red tassel.
+  - **NPCs** (same sizes): Halvard has robe folds, a darned patch, a dark hem, wooden beads and a flame stitched on his stole. Maren has
+    a fringed shawl, and an apron with a pocket, a stain, stitching and ties. Tobin has tunic patches, a slingshot in his belt and a
+    plaster on his cheek. Dace has ribbon bars, buttons, faulds and a wrapped spear. Pell has mismatched buttons, a patched coat,
+    belt pouches with a coin and a feather in his hat. Agna has wax drips on her candle and an ember-thread hem. Wynn's dented helm and
+    broken spear lie beside him. The kneeling castle Loyalists wear the Loyalist plate (`plateChest`). **Next:** Chapter IV (Corvin,
+    the Crowned Shadow, Aldren; keep them spoiler-safe; the owner keeps the original character size; a 1.5x mock-up was rejected).
 
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
