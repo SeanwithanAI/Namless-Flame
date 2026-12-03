@@ -264,7 +264,19 @@ off with Options → Lighting: Simple (`atmoOn()`), for slow phones.
 - **Grade** (`drawGrade`): one multiply gradient per area (cool or warm top, fog-tinted middle, darker foot), weaker in dark areas.
 - Cost: about one extra full-screen fill per pass. In headless software rendering a frame took about 45% longer; a GPU canvas
   should barely notice, but **check on the Android build and the AYN Thor** and use Lighting: Simple there if needed.
-- Not done: the characters themselves were not redrawn in this pass (`tools/gallery.js` for that).
+- **Character detail** (same sizes and hitboxes; drawn in the 2x sprite space):
+  - The humanoid rig (`humanoid`) now adds, for every humanoid foe and boss:
+    - knee guards and boot shafts with cuffs;
+    - a bracer on each forearm and a shoulder cap;
+    - two fabric folds and a chest highlight;
+    - front and back flaps (tunic tails or faulds) that swing with the legs;
+    - layered shoulder lames with a trim when `C.pauldron` is set.
+  - Each part can be switched off per character with `C.knee`, `C.bracer`, `C.folds` or `C.skirt` set to `false`, or recoloured
+    with `knee`, `bracer`, `skirt`, `skirtDk` and `trim`. Robed figures skip the flaps.
+  - The player: a leather baldric with a brass buckle, a belt pouch and a stitched collar (`playerStrap`; armour chests replace it),
+    and a sword with a fuller, wrapped grip, pommel and knobbed guard.
+  - Foes: the Husk has ribs and rag flaps; the Hound has fur texture and a belly fringe; the Loyalist has steel faulds, a ridged
+    cuirass with gold rivets and a gilt gorget.
 
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
