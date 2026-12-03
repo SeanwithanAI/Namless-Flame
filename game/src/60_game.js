@@ -98,7 +98,9 @@ function updateCine(dt){const c=G.cine,b=c.b;c.t+=dt;if(c.scene){c.scene(dt,c);r
  if(c.t>1.7&&!c.carded){c.carded=1;G.card={name:b.D.name,title:b.heroic?'Heroic Echo':b.D.title,t:0};SFX.roar();G.addShake(5)}
  if(c.t>3.6||(c.t>.4&&(Input.confirm()||Input.pressed.attack))){Input.flush();if(!c.carded)G.card={name:b.D.name,title:b.heroic?'Heroic Echo':b.D.title,t:0};
   openUI(Dialog(b.heroic?[HEROIC_INTRO(b.D)]:BOSSLINES[b.id].intro,()=>{G.cine=null;b.state=b.D.fly?'float':'walk';if(b.id==='gullet')b.state='swim';b.t=0;b.hitDone=false;b.active=true;b.cool=1;Music.set(BOSS_MUSIC[b.id]||'boss')}))}}
-const BOSS_MUSIC={aldren:'finale'};
+// each chapter's guardians have their own fight theme; Chapter I's use 'boss'
+const BOSS_MUSIC={morrow:'boss2',matron:'boss2',twins:'boss2',gullet:'boss2',elda:'boss2',
+ kerrin:'boss3',stag:'boss3',sentinel:'boss3',hroth:'boss3',isolde:'boss3',corvin:'boss4',shadow:'boss4',aldren:'finale'};
 function startBossNow(){const b=G.boss;G.cine=null;b.active=true;b.cool=1}
 G.onBossKneel=b=>{if(b.heroic)return b.take();const L=BOSSLINES[b.id].kneel;if(b.D.nomercy)return openUI(Dialog(L,()=>b.take()));   // the Shadow: no choice, it comes home
  if(b.id==='aldren')return openUI(Dialog(L,()=>openUI(FinalMenu(b))));openUI(Dialog(L,()=>openUI(MercyMenu(b))))};

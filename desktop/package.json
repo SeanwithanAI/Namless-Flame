@@ -1,7 +1,7 @@
 {
   "name": "the-nameless-flame",
   "productName": "The Nameless Flame",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "description": "The Nameless Flame: a 2D soulslike metroidvania.",
   "main": "main.js",
   "private": true,

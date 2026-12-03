@@ -1,9 +1,10 @@
-# Handoff: where The Nameless Flame stands (v0.10.2, 2026-12-03): the whole story is playable
+# Handoff: where The Nameless Flame stands (v0.10.3, 2026-12-03): the whole story is playable
 
 Read this, `CLAUDE.md` and `docs/DESIGN.md` before changing anything.
 
 ## Where things are
-- **Repo:** `SeanwithanAI/CinderWake`. All v0.5 work is on the branch **`claude/bold-mendel-vwumte`**.
+- **Repo:** `SeanwithanAI/Namless-Flame` (renamed from `CinderWake` on 2026-12-03; GitHub redirects the old address).
+  All work since v0.5 is on the branch **`claude/bold-mendel-vwumte`**.
   `main` has v0.4 plus the first v0.5 commit (PR #1 and PR #2 were merged); everything after that is
   only on the branch until it is merged.
 - **Play it:** GitHub → Releases → **latest** (Windows): extract the `.zip` and run `The Nameless Flame.exe`,
@@ -210,6 +211,17 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
   - While Aldren kneels spent after a Dawnbreak, the score is muffled (`Music.hush`).
   - The 'boss' score has three layers: phase 2 adds choir, toms, high brass and double-time drums; phase 3 adds a bell,
     a low choir and kick pickups.
+- **A theme for each chapter** (v0.10.3; `BOSS_MUSIC` in 60_game.js picks the theme). All four have the same three phase
+  layers, the same sync, and loudness within about 1 dB of each other. Each score's `bar` is its bar length in steps,
+  so the hit always lands on a downbeat.
+  - Chapter I, 'boss': D minor, 4/4 at 152, the Nameless motif on brass.
+  - Chapter II, 'boss2' (the Drowned Coast): a sea-fight jig in 12/8 at 116, G minor, fiddle and cello lead, harp triplets.
+    Phase 2 adds a drowned choir and a whistle; phase 3, Saint Elda's, adds the lighthouse bell.
+  - Chapter III, 'boss3' (the Frost Peaks): an uneven march in 7/8 (2+2+3) at 144, E minor, a horn over a glass music box.
+    Phase 2 adds the abbey monks' chant; phase 3, Lady Isolde's, adds the abbey bell and women's voices.
+  - Chapter IV, 'boss4' (Castle Varek: Corvin and the Crowned Shadow): a royal march in C minor at 132, a brass fanfare
+    over a military snare and organ. Phase 2 adds the court choir and the Nameless motif low in the brass.
+  - Aldren keeps 'finale'.
 - **Testing.** Tested by measurement and logs (`__api.SYNC`, `__api.Music`). In a 45 s real-time run against each of the
   18 guardians, every drop came back on a hit, with no timed fade-ins. The Brine Twins only drop on Odo's leap: Ness has no
   telegraphed attack, so after Odo falls only the phase escalation follows that fight.

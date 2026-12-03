@@ -52,7 +52,7 @@ function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(SET))}ca
 // ---------- Display ----------
 let lc=null,lg=null,VIG=null;
 // The game's version, shown on the title screen. Keep in step with desktop/package.json and android/app/build.gradle.
-const VERSION='0.10.2';
+const VERSION='0.10.3';
 // Phones and tablets: 'Auto' render quality stops at 4x, since their screens are dense and their GPUs share power with the rest
 const MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer: coarse)').matches);
 function resize(){
@@ -426,6 +426,14 @@ const FIN_STAB=FIN_CH.map(c=>repSeq('r:2 '+c.slice(0,3).map(m=>FIN_NM(m+12)).joi
 const FIN_LEAD='D5:2 D5:1 E5:1 F5:2 A5:2 G5:2 F5:2 E5:2 D5:2 | F5:6 D5:2 Bb4:4 D5:4 | E5:2 E5:1 F5:1 G5:2 C6:2 Bb5:2 A5:2 G5:2 E5:2 | A5:6 G5:2 E5:4 C#5:4 | '+
  'D5:2 D5:1 E5:1 F5:2 A5:2 G5:2 F5:2 E5:2 D5:2 | Bb5:6 A5:2 G5:4 D5:4 | F5:2 G5:2 A5:2 Bb5:2 A5:2 G5:2 F5:2 E5:2 | E5:4 F5:4 G#5:4 A5:4';
 const FIN_DOWN=str=>str.replace(/([A-G][#b]?)(\d)/g,(m,n,o)=>n+(o-1));
+// Chapter II's jig (8 bars of 12/8: Gm F Eb D twice), Chapter III's horn (8 bars of 7/8: Em C D B twice),
+// Chapter IV's fanfare (8 bars of 4/4: Cm Ab Fm G twice)
+const B2_LEAD='G4:2 G4:1 Bb4:2 C5:1 D5:3 G5:3 | F5:2 Eb5:1 D5:2 C5:1 A4:3 F4:3 | G4:2 Bb4:1 Eb5:2 D5:1 C5:2 Bb4:1 G4:3 | F#4:2 A4:1 D5:2 C5:1 Bb4:2 A4:1 F#4:3 | '+
+ 'D5:2 D5:1 D5:2 Eb5:1 D5:2 C5:1 Bb4:3 | C5:2 C5:1 C5:2 D5:1 C5:2 Bb4:1 A4:3 | Bb4:2 C5:1 D5:2 Eb5:1 G5:3 F5:2 Eb5:1 | D5:3 C5:2 Bb4:1 A4:6';
+const B3_LEAD='E4:6 G4:4 F#4:4 | E4:4 D4:4 C4:6 | D4:4 F#4:4 A4:6 | B4:8 A4:2 G4:2 F#4:2 | '+
+ 'G4:4 A4:4 B4:6 | C5:4 B4:4 G4:6 | A4:4 B4:4 D5:6 | D#5:6 F#5:4 B4:4';
+const B4_LEAD='C4:3 C4:1 Eb4:4 G4:4 C5:4 | C5:3 Bb4:1 Ab4:4 Eb4:8 | F4:3 G4:1 Ab4:4 C5:4 F5:4 | D5:6 B4:2 G4:8 | '+
+ 'G4:3 G4:1 C5:4 Eb5:4 D5:4 | C5:3 Bb4:1 Ab4:4 C5:4 Eb5:4 | F5:3 Eb5:1 D5:4 C5:4 Ab4:4 | B4:6 C5:2 D5:8';
 const SCORE={
  title:{bpm:58,parts:[
   P('drone',.05,'D2:128'),
@@ -589,6 +597,68 @@ const SCORE={
   P('bell',.06,'D5:16 Bb4:16 C5:16 A4:16',{layer:3,verb:.9}),
   P('choir',.03,'D2+D3+A3:16 Bb1+Bb2+F3:16 C2+C3+G3:16 A1+A2+E3:16',{layer:3,verb:.6}),
   P('kick',.18,repSeq('r:14 X:1 X:1',4),{layer:3})]},
+
+ // ---- each chapter's guardians have their own fight theme (Chapter I uses 'boss' above, Aldren 'finale').
+ // Every one is sync:1 (it drops out for a big attack and comes back on its hit); `bar` is the bar length in steps,
+ // so the hit lands on a downbeat in 12/8 and 7/8 too. Layer 2 comes in at phase 2, layer 3 at phase 3.
+
+ // Chapter II, the Drowned Coast: a sea-fight jig in 12/8, G minor (Gm F Eb D), a fiddle lead doubled by cello,
+ // a harp in triplets, drums like waves breaking. Phase 2: drowned choir, a whistle on the tune, rolling toms.
+ // Phase 3 (Saint Elda): the lighthouse bell, high strings, kick pickups.
+ boss2:{bpm:116,bar:12,sync:1,root:43,parts:[
+  P('taiko',.17,repSeq('X:6 X:6',3)+' X:6 X:3 X:3'),
+  P('snare',.075,repSeq('r:3 X:3 r:3 X:3',3)+' r:3 X:3 r:3 X:1 X:1 X:1'),
+  P('hat',.02,repSeq('X:2 X:1',16)),
+  P('bass',.1,['G','F','Eb','D'].map(n=>repSeq(n+'2:2 '+n+'3:1',4)).join(' ')),
+  P('pluck',.03,arpSeq([[55,58,62,67],[53,57,60,65],[51,55,58,63],[50,54,57,62]],[0,1,2,3,2,1,0,1,2,3,2,1],1),{verb:.4}),
+  P('strings',.045,B2_LEAD,{a:.01,r:.08,lp:3400,verb:.3}),
+  P('cello',.045,FIN_DOWN(B2_LEAD),{verb:.3}),
+  P('choir',.026,'G3+Bb3+D4:12 F3+A3+C4:12 Eb3+G3+Bb3:12 D3+F#3+A3:12',{layer:2,verb:.6}),
+  P('flute',.03,B2_LEAD,{layer:2,verb:.4}),
+  P('tom',.1,repSeq('r:9 X:1 X:1 X:1',4),{layer:2}),
+  P('taiko',.1,repSeq('X:3',16),{layer:2}),
+  P('bell',.055,'G5:12 F5:12 Eb5:12 D5:12',{layer:3,verb:.9}),
+  P('strings',.016,arpSeq([[67,70,74],[65,69,72],[63,67,70],[62,66,69]],[0,1,2,1,0,1,2,1,0,1,2,1],1),{layer:3,a:.01,r:.05,lp:3400}),
+  P('kick',.18,repSeq('r:10 X:1 X:1',4),{layer:3})]},
+
+ // Chapter III, the Frost Peaks: an uneven march in 7/8 (2+2+3), E minor (Em C D B), a horn over a pulsing bass and
+ // a glass music box, strings swelling like wind. Phase 2: the abbey's monks chanting, toms, frozen tremolo.
+ // Phase 3 (Lady Isolde): the abbey bell, women's voices above, kick pickups.
+ boss3:{bpm:144,bar:14,sync:1,root:40,parts:[
+  P('taiko',.17,repSeq('X:4 X:4 X:6',3)+' X:4 X:4 X:2 X:2 X:2'),
+  P('snare',.075,repSeq('r:4 X:4 r:6',3)+' r:4 X:4 X:2 X:2 X:2'),
+  P('hat',.02,repSeq('X:2',28)),
+  P('bass',.1,['E','C','D','B'].map(n=>{const lo=n==='B'?'B1':n+'2',hi=n==='B'?'B2':n+'3';return `${lo}:2 ${lo}:2 ${hi}:2 ${lo}:2 ${lo}:2 ${hi}:2 ${lo}:2`}).join(' ')),
+  P('musicbox',.028,arpSeq([[76,79,83],[72,76,79],[74,78,81],[71,75,78]],[0,1,2,1,0,1,2,0,1,2,1,2,1,0],1),{verb:.6}),
+  P('strings',.02,'E3+B3+G4:14 C3+G3+E4:14 D3+A3+F#4:14 B2+F#3+D#4:14',{a:.3,verb:.5}),
+  P('brass',.05,B3_LEAD,{verb:.4}),
+  P('brass',.032,FIN_DOWN(B3_LEAD),{verb:.4}),
+  P('choir',.035,'E3:4 F#3:4 G3:6 | E3:4 D3:4 C3:6 | D3:4 E3:4 F#3:6 | B2:8 C#3:2 D3:2 D#3:2',{layer:2,verb:.7}),
+  P('tom',.1,repSeq('r:8 X:2 X:2 X:2',4),{layer:2}),
+  P('strings',.014,arpSeq([[76,79,83],[72,76,79],[74,78,81],[71,75,78]],[0,2,1,2,0,2,1,2,0,2,1,2,0,2],1),{layer:2,a:.01,r:.05,lp:3400}),
+  P('taiko',.09,repSeq('X:2',28),{layer:2}),
+  P('bell',.06,'E5:14 C5:14 D5:14 B4:14',{layer:3,verb:.9}),
+  P('choir',.02,'B4+E5:14 G4+C5:14 A4+D5:14 F#4+B4:14',{layer:3,verb:.7}),
+  P('kick',.18,repSeq('r:12 X:1 X:1',4),{layer:3})]},
+
+ // Chapter IV, Castle Varek: a royal march in C minor (Cm Ab Fm G), a brass fanfare in dotted rhythms over a military
+ // snare, organ and timpani. Phase 2: the court choir, the Nameless motif low in the brass, toms and double drums.
+ // Phase 3: the coronation bell and kick pickups (no castle guardian before Aldren has three phases; kept for symmetry).
+ boss4:{bpm:132,sync:1,root:36,parts:[
+  P('taiko',.17,repSeq('X:8 X:8',3)+' X:8 X:4 X:2 X:2'),
+  P('snare',.07,repSeq('X:2 X:1 X:1 X:2 X:2 X:2 X:1 X:1 X:2 X:2',3)+' X:2 X:1 X:1 X:2 X:2 '+repSeq('X:1',8)),
+  P('hat',.018,repSeq('X:2',32)),
+  P('bass',.1,['C2','Ab1','F2','G1'].map(n=>{const hi=n.replace(/\d/,d=>+d+1);return repSeq(`${n}:2 ${n}:2 ${hi}:2 ${n}:2`,2)}).join(' ')),
+  P('organ',.03,'C3+Eb3+G3:16 Ab2+C3+Eb3:16 F2+Ab2+C3:16 G2+B2+D3:16',{lp:1800,verb:.5}),
+  P('strings',.02,arpSeq([[60,63,67,72],[56,60,63,68],[53,56,60,65],[55,59,62,67]],[0,1,2,3,2,1,2,3,0,1,2,3,2,3,2,1],1),{a:.01,r:.06,lp:2600}),
+  P('brass',.05,B4_LEAD,{verb:.35}),
+  P('brass',.034,FIN_DOWN(B4_LEAD),{verb:.35}),
+  P('choir',.028,'C3+G3+Eb4:16 Ab2+Eb3+C4:16 F2+C3+Ab3:16 G2+D3+B3:16',{layer:2,verb:.6}),
+  P('brass',.04,'C3:4 Eb3:4 D3:8 | C3:4 Bb2:4 C3:8 | Ab2:4 C3:4 Bb2:4 D3:4 | G2:8 B2:8',{layer:2,verb:.4}),
+  P('tom',.11,repSeq('r:8 X:2 X:2 X:1 X:1 X:1 X:1',4),{layer:2}),
+  P('taiko',.1,repSeq('X:2',32),{layer:2}),
+  P('bell',.06,'C5:16 Ab4:16 F4:16 G4:16',{layer:3,verb:.9}),
+  P('kick',.18,repSeq('r:14 X:1 X:1',4),{layer:3})]},
  vision:{bpm:46,parts:[
   P('choir',0.034,'D3+A3+F4:32 Bb2+F3+D4:32 G2+D3+Bb3:32 A2+E3+C#4:32',{verb:.9}),
   P('bell',0.065,'D5:8 F5:8 E5:16 D5:8 C5:8 D5:16 r:64',{verb:.95}),
@@ -633,11 +703,11 @@ const Music={cur:null,step:0,next:0,gain:null,intensity:1,
   const cs=ac.createBufferSource(),ch=ac.createBiquadFilter(),cg=ac.createGain();cs.buffer=Snd.nb;cs.loop=true;ch.type='highpass';ch.frequency.value=4200;
   cg.gain.setValueAtTime(.0001,t);cg.gain.linearRampToValueAtTime(.055,t+.004);cg.gain.exponentialRampToValueAtTime(.0001,t+(big?2.2:1.5));cs.connect(ch);ch.connect(cg);cg.connect(g);cs.start(t,Math.random()*.5);cs.stop(t+2.4)},   /* the crash */
  impact(big){if(!this.held)return;const ac=Snd.ac,t=ac.currentTime+.012;this.held=false;this.lastHit=t;this.killRiser(t);this.hit(t,big||this.big);
-  this.chain(.05,0);const L=16;this.step=Math.ceil(this.step/L)*L;this.next=t;this.boostTo=this.step+L},   /* the next bar starts on the hit */
+  this.chain(.05,0);const L=(SCORE[this.cur]||{}).bar||16;this.step=Math.ceil(this.step/L)*L;this.next=t;this.boostTo=this.step+L},   /* the next bar starts on the hit */
  // a drop already held (a phase change) takes over the next telegraphed attack, so the music comes back on that hit instead of a timer
  adopt(max){if(!this.held)return false;this.autoHit=0;this.holdMax=Math.max(this.holdMax,Snd.ac.currentTime-this.holdT+max);return true},
  wait(s){if(!this.held||!this.autoHit)return;const now=Snd.ac.currentTime;this.autoHit=Math.max(this.autoHit,now+s);this.holdMax=Math.max(this.holdMax,this.autoHit-this.holdT+.5)},
- resume(){if(!this.held)return;const ac=Snd.ac,t=ac.currentTime+.012;this.held=false;this.killRiser(t);this.chain(.05,.5);this.step=Math.ceil(this.step/16)*16;this.next=t},
+ resume(){if(!this.held)return;const ac=Snd.ac,t=ac.currentTime+.012;this.held=false;this.killRiser(t);this.chain(.05,.5);const L=(SCORE[this.cur]||{}).bar||16;this.step=Math.ceil(this.step/L)*L;this.next=t},
  phase(n,o={}){this.intensity=Math.max(this.intensity,n);if(this.held&&!this.autoHit){const now=Snd.ac.currentTime;this.big=true;   /* mid-attack: its own landing brings the phase hit; a timer only as a safety */
    this.autoHit=Math.max(now+(o.hitIn||.6),this.holdT+this.holdMax-.05);this.holdMax=Math.max(this.holdMax,this.autoHit-this.holdT+.5);return}
   this.drop({force:true,hitIn:o.hitIn||.6,big:true,max:(o.hitIn||.6)+.5})},
@@ -5512,7 +5582,9 @@ function updateCine(dt){const c=G.cine,b=c.b;c.t+=dt;if(c.scene){c.scene(dt,c);r
  if(c.t>1.7&&!c.carded){c.carded=1;G.card={name:b.D.name,title:b.heroic?'Heroic Echo':b.D.title,t:0};SFX.roar();G.addShake(5)}
  if(c.t>3.6||(c.t>.4&&(Input.confirm()||Input.pressed.attack))){Input.flush();if(!c.carded)G.card={name:b.D.name,title:b.heroic?'Heroic Echo':b.D.title,t:0};
   openUI(Dialog(b.heroic?[HEROIC_INTRO(b.D)]:BOSSLINES[b.id].intro,()=>{G.cine=null;b.state=b.D.fly?'float':'walk';if(b.id==='gullet')b.state='swim';b.t=0;b.hitDone=false;b.active=true;b.cool=1;Music.set(BOSS_MUSIC[b.id]||'boss')}))}}
-const BOSS_MUSIC={aldren:'finale'};
+// each chapter's guardians have their own fight theme; Chapter I's use 'boss'
+const BOSS_MUSIC={morrow:'boss2',matron:'boss2',twins:'boss2',gullet:'boss2',elda:'boss2',
+ kerrin:'boss3',stag:'boss3',sentinel:'boss3',hroth:'boss3',isolde:'boss3',corvin:'boss4',shadow:'boss4',aldren:'finale'};
 function startBossNow(){const b=G.boss;G.cine=null;b.active=true;b.cool=1}
 G.onBossKneel=b=>{if(b.heroic)return b.take();const L=BOSSLINES[b.id].kneel;if(b.D.nomercy)return openUI(Dialog(L,()=>b.take()));   // the Shadow: no choice, it comes home
  if(b.id==='aldren')return openUI(Dialog(L,()=>openUI(FinalMenu(b))));openUI(Dialog(L,()=>openUI(MercyMenu(b))))};
