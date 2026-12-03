@@ -1,22 +1,58 @@
-name: Build desktop apps
+name: Build Windows and Android apps
+
+# First runs the game's checks (map, reachability, lore placement, combat timing and a headless playtest of
+# every room and boss). Only if they all pass does it build the Windows game (a portable .exe and a .zip) and the
+# Android app (.apk), and, for pushes, publish them together as the "latest" GitHub Release on the Releases page.
+# Pull requests are checked and built too (download from the run's artifacts), but do not publish a release.
 
 on:
   workflow_dispatch:
   pull_request:
   push:
+    branches: [main, 'claude/**']
     tags: ['v*']
 
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            cmd: npm run dist:linux
-          - os: windows-latest
-            cmd: npm run dist:win
-    runs-on: ${{ matrix.os }}
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the game file
+        run: ./build.sh
+      - name: Map rows and room edges
+        run: node tools/validate.js
+      - name: Everything reachable
+        run: node tools/reach.js
+      - name: Lore placement
+        run: node tools/lorepos.js
+      - name: Install headless Chromium
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Combat timing
+        run: node tools/feel.js
+      - name: Playtest every room and boss
+        run: node tools/playtest.js shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playtest-screenshots
+          path: shots/
+          if-no-files-found: ignore
+
+  windows:
+    needs: checks
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,14 +64,63 @@ jobs:
       - name: Install Electron
         working-directory: desktop
         run: npm install
-      - name: Package
+      - name: Package (portable .exe and .zip)
         working-directory: desktop
-        run: ${{ matrix.cmd }}
+        run: npm run dist:win
       - uses: actions/upload-artifact@v4
         with:
-          name: nameless-flame-${{ matrix.os }}
+          name: nameless-flame-windows
           path: |
             desktop/release/*.exe
             desktop/release/*.zip
-            desktop/release/*.AppImage
-            desktop/release/*.tar.gz
+
+  android:
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - name: Build the game file
+        run: ./build.sh
+      - name: Build the APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp desktop/app/index.html android/app/src/main/assets/index.html
+          gradle -p android assembleRelease --no-daemon
+          mkdir -p release && cp android/app/build/outputs/apk/release/app-release.apk release/NamelessFlame-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nameless-flame-android
+          path: release/NamelessFlame-android.apk
+
+  publish:
+    if: github.event_name != 'pull_request'
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Browser build for itch.io (a zip with index.html at its root)
+        run: ./build.sh && (cd desktop/app && zip -9 ../../dist/NamelessFlame-web.zip index.html)
+      - name: Publish the "latest" release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l dist
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest dist/*.zip dist/*.exe dist/*.apk \
+            --title "The Nameless Flame: latest build" \
+            --notes "Built from ${GITHUB_REF_NAME} at ${GITHUB_SHA::7}. Windows: download the .zip, extract it and run The Nameless Flame.exe, or run the single portable .exe (Windows may warn that the app is unrecognised because it is not code-signed: choose More info, then Run anyway). Android: download NamelessFlame-android.apk on the phone and open it (allow installing from your browser or files app when asked). Browser (and itch.io): NamelessFlame-web.zip holds index.html; open it in a browser, or upload the zip to itch.io as an HTML game. Saves carry over when you install a newer build over an older one." \
+            --prerelease --target "$GITHUB_SHA"

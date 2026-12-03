@@ -19,3 +19,4 @@ for(const r of RL){
   }
 }
 console.log('rooms',RL.length,'bad',bad);
+process.exit(bad?1:0);
