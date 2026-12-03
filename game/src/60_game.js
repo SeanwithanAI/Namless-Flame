@@ -742,7 +742,7 @@ function draw(alpha){HITS=[];ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx
 function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  const sh=G.shake>.3?G.shake:0,camx=lerp(G.cam._x,G.cam.x,alpha),camy=lerp(G.cam._y,G.cam.y,alpha);
  const cx=camx+(sh?rand(-sh,sh)*.6:0),cy=camy+(sh?rand(-sh,sh)*.6:0);G.cull={x:cx-24,y:cy-24,x2:cx+VW+24,y2:cy+VH+24};
- vT();drawSky(r.area);drawBG(r.area,cx,cy,r);
+ vT();drawSky(r.area);drawBG(r.area,cx,cy,r);drawMist(r.area,cx,cy,r,t,false);
  if(r.area==='tower'){ctx.strokeStyle='rgba(170,190,235,.28)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<90;i++){const x=(hash2(i,1)*VW*1.3+t*120-cx*.3)%(VW*1.3)-VW*.15,y=(hash2(i,2)*VH+t*(380+hash2(i,3)*120))%(VH+30)-20;ctx.moveTo(x,y);ctx.lineTo(x-3,y+9)}ctx.stroke();
   if(G.lightning>0){ctx.fillStyle=`rgba(220,230,255,${G.lightning*.5})`;ctx.fillRect(0,0,VW,VH)}}
  if(r.area==='light'){const a=Math.sin(t*.6)*.9,bx=VW*.5+Math.sin(t*.6)*VW*.6;ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createLinearGradient(VW*.5,0,bx,VH*.2);gr.addColorStop(0,'rgba(255,230,170,.0)');gr.addColorStop(1,'rgba(255,230,170,.14)');ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(VW*.5,-10);ctx.lineTo(bx-60*(1-Math.abs(a)),VH*.45);ctx.lineTo(bx+60*(1-Math.abs(a)),VH*.45);ctx.fill();ctx.restore();
@@ -760,7 +760,7 @@ function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
   else if(o.kind==='lore'){drawLore(o,t);lights.push({x:o.x,y:o.y-24,r:30,i:.6})}
   else if(o.kind==='item'){const g3=o.type==='sigil3';drawOrb(o.x,o.y,t,o.type==='bow'||o.type==='weapon'||o.type==='armour'?'#e8dcb0':o.type==='ashes'?'#d8c8a0':g3?'#fff0c0':o.type==='sigil'?'#cfe0ff':o.type==='ore'?'#c8a0a0':'#ff9a4a',o.type==='ashes'?'#8a7a60':g3?'#d8a040':o.type==='sigil'?'#5a7ad0':o.type==='ore'?'#7a2a2a':'#ff6a1a',g3?6:4);lights.push({x:o.x,y:o.y-10,r:g3?70:50,c:g3?'rgba(255,210,120,.4)':'rgba(255,150,70,.3)'})}
   else if(o.kind==='echo'){drawOrb(o.x,o.y,t,'#ffd080','#c86a2a',3);lights.push({x:o.x,y:o.y-10,r:40,c:'rgba(255,200,120,.25)'})}}
- drawCritters(t,lights);drawTufts(r,t,cx);
+ drawCritters(t,lights);drawTufts(r,t,cx);drawShadows(p);
  for(const e of G.enemies)drawEnemy(e);
  if(G.boss){heroicAura(G.boss,t);G.boss.draw(t);lights.push(G.boss.light?G.boss.light():G.boss.id==='brann'&&G.boss.phase>1?{x:G.boss.cx,y:G.boss.cy,r:110,c:'rgba(255,100,30,.3)'}:{x:G.boss.cx,y:G.boss.cy,r:G.boss.id==='gnasher'?110:75,i:.8})}
  if(p.state==='grapple'){const a=p.gp,k=Math.min(1,p.t/.1),hx=p.cx+p.face*4,hy=p.cy-6;ctx.strokeStyle='#5a544a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+(a.x-hx)*k,hy+(a.y-hy)*k);ctx.stroke();ctx.strokeStyle='#a89e8a';ctx.lineWidth=.6;ctx.stroke()}
@@ -768,7 +768,7 @@ function drawWorld(alpha){const r=G.room,A=AREAS[r.area],t=G.time,p=G.player;
  drawPlayer(p);drawProj(t);drawHaz(t);Parts.draw();if(r.water)drawWater(r,t,cx,cy);if(r.ice||r.cold)drawIce(r,t,cx,cy);
  for(const q of G.proj)if(q.kind!=='arrow')lights.push({x:q.x+q.w/2,y:q.y+q.h/2,r:28,c:q.kind==='thorn'?'rgba(170,90,255,.3)':q.kind==='note'?'rgba(120,190,240,.3)':'rgba(255,120,40,.3)'});
  for(const h of G.haz)if(h.kind==='fire'||h.kind==='ember')lights.push({x:h.x+h.w/2,y:h.y+h.h/2,r:36,c:'rgba(255,110,30,.25)'});
- vT();drawLighting(lights,A.dark,cx,cy);
+ vT();drawMist(r.area,cx,cy,r,t,true);drawLighting(lights,A.dark,cx,cy);G.rimLights=lights;drawGrade(r.area,A.dark);drawShafts(r.area,cx,t);drawMotes(r.area,cx,cy,t);drawFG(r.area,cx,cy,r);
  if(G.perils.length||G.fx.length){wT(cx,cy);drawFx();drawPerils();vT()}
  if(SET.bright){ctx.globalCompositeOperation=SET.bright>0?'screen':'source-over';ctx.fillStyle=SET.bright>0?`rgba(255,255,255,${SET.bright*.045})`:`rgba(0,0,0,${-SET.bright*.08})`;ctx.fillRect(0,0,VW,VH);ctx.globalCompositeOperation='source-over'}
  if(!VIG){VIG=ctx.createRadialGradient(VW/2,VH/2,VH*.4,VW/2,VH/2,Math.max(VW,VH)*.75);VIG.addColorStop(0,'rgba(0,0,0,0)');VIG.addColorStop(1,'rgba(0,0,0,.55)')}ctx.fillStyle=VIG;ctx.fillRect(0,0,VW,VH);
@@ -835,6 +835,6 @@ function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;acc+=dt;let
  fT+=dt;if(fT>=1){G.fps=fc;fc=0;fT=0}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__G=G;window.__api={Title,PauseMenu:()=>PauseMenu(),OptionsUI:b=>OptionsUI(b),SlotsUI:m=>SlotsUI(m),Dialog:(l,f)=>Dialog(l,f),SYNC,Music,SMP,ARMOUR,WEIGHT,startHeroic,BOSSDEF,WEAPONS,view:()=>[VW,VH],touchObj,ShopMenu:()=>ShopMenu(),HeroicMenu:()=>HeroicMenu(),HEROIC_CH,touch:{T:TOUCH,buttons:()=>touchButtons(),ui:()=>[UW,UH]},newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
+window.__G=G;window.__api={Title,renderRoom,PauseMenu:()=>PauseMenu(),OptionsUI:b=>OptionsUI(b),SlotsUI:m=>SlotsUI(m),Dialog:(l,f)=>Dialog(l,f),SYNC,Music,SMP,ARMOUR,WEIGHT,startHeroic,BOSSDEF,WEAPONS,view:()=>[VW,VH],touchObj,ShopMenu:()=>ShopMenu(),HeroicMenu:()=>HeroicMenu(),HEROIC_CH,touch:{T:TOUCH,buttons:()=>touchButtons(),ui:()=>[UW,UH]},newGamePlus,mercyMet,FieldMenu:()=>FieldMenu(),ForgeMenu:()=>ForgeMenu(),Snd,Music,INST,SCORE,Amb,ROOMS,newSave,saveGame,openUI,closeUI,ROOM_LIST,Enemy,makeBoss,enterRoom,startPlay,newGame,continueGame,Input,update,draw,camUpdate,Player,SET,resize,saveSettings,
  // drawing hooks for tools/gallery.js
  art:{setCtx(c){const p=ctx;ctx=c;return p},drawEnemy,drawPlayer,drawNPC,updateCape,drawLore,weaponShape,drawOrb,glow},Ach,ACH};

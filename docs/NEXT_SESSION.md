@@ -1,4 +1,4 @@
-# Handoff: where The Nameless Flame stands (v0.10.4, 2026-12-03): the whole story is playable
+# Handoff: where The Nameless Flame stands (v0.10.5, 2026-12-03): the whole story is playable
 
 Read this, `CLAUDE.md` and `docs/DESIGN.md` before changing anything.
 
@@ -247,6 +247,91 @@ bot run for Chapter II (rooms need grapple/swim pathing); ship hull art in the S
 - **README.** A store-page top (banner, pitch, screenshots, features, requirements), then the usual README.
   `node tools/itch.js` now also renders `itch/banner.jpg` (the title art without the prompt, via `Title.clean`) and
   three more screenshots: the coast docks, the Ember Arts tab and the zoomed map.
+
+## v0.10.5 (atmosphere: depth and light, after Death's Gambit's feel)
+All drawing only (20_art.js, the "Atmosphere" section at the end; hooked into `drawWorld` in 60_game.js). Every new pass is
+off with Options → Lighting: Simple (`atmoOn()`), for slow phones.
+- **Far layers** (`bgFinish`, baked once per area): a rim of horizon light on each silhouette's upper edges, haze rising from
+  its foot toward the fog colour, and a painterly grain, so flat mountains and walls read as lit, distant shapes.
+- **Mist** (`drawMist`): a soft drifting band behind the terrain and a thin ground mist in front, per-area strength in `ATMO_K`.
+- **Light shafts** (`drawShafts`): slow, swaying god rays in the area's `ray` colour, over the scene after the lighting.
+- **Foreground** (`drawFG`, `fgTex`): out-of-focus near-black silhouettes at the top and bottom edges on a faster parallax
+  (leaves, chains, stalactites, icicles, snowy pine boughs, ropes, banners; grass, rubble, rocks, reeds, snowy rocks).
+- **Motes** (`drawMotes`): a few large, soft, out-of-focus specks drifting in front (embers, ash, snow, dust) by the area's `parts`.
+- **Characters**: the top rim light takes the area's horizon colour (`areaRim`), and the strongest coloured light nearby
+  (torch, fire, shrine, boss glow; last frame's `G.rimLights`) adds a coloured edge on the side facing it (`rimLight`).
+  Soft contact shadows under the player, enemies and bosses fade with height (`drawShadows`).
+- **Grade** (`drawGrade`): one multiply gradient per area (cool or warm top, fog-tinted middle, darker foot), weaker in dark areas.
+- Cost: about one extra full-screen fill per pass. In headless software rendering a frame took about 45% longer; a GPU canvas
+  should barely notice, but **check on the Android build and the AYN Thor** and use Lighting: Simple there if needed.
+- **Character detail** (same sizes and hitboxes; drawn in the 2x sprite space):
+  - The humanoid rig (`humanoid`) now adds, for every humanoid foe and boss:
+    - knee guards and boot shafts with cuffs;
+    - a bracer on each forearm and a shoulder cap;
+    - two fabric folds and a chest highlight;
+    - front and back flaps (tunic tails or faulds) that swing with the legs;
+    - layered shoulder lames with a trim when `C.pauldron` is set.
+  - Each part can be switched off per character with `C.knee`, `C.bracer`, `C.folds` or `C.skirt` set to `false`, or recoloured
+    with `knee`, `bracer`, `skirt`, `skirtDk` and `trim`. Robed figures skip the flaps.
+  - The player: a leather baldric with a brass buckle, a belt pouch and a stitched collar (`playerStrap`; armour chests replace it),
+    and a sword with a fuller, wrapped grip, pommel and knobbed guard.
+  - Foes: the Husk has ribs and rag flaps; the Hound has fur texture and a belly fringe; the Loyalist has steel faulds, a ridged
+    cuirass with gold rivets and a gilt gorget.
+  - **Chapter I guardians** (same sizes and moves): Brann has soot-blackened sockets and cracks in the skull mask (they glow in
+    phase 2), fleece curls on the mantle, a rope bandolier of shepherd's bells, and a rope-wrapped crook with a red rag. Sallow has a
+    fringed shawl, a patch and robe folds, a violet embroidered hem (glowing in phase 2), charms and a twig doll on her girdle, and age
+    lines. Ossian has a riveted and scratched helm with breathing holes, steel faulds, gold knee guards, gold bells on his cape, and a
+    wrapped grip. Gnasher's barding has rivets (`C.rivets` in `quad`), and he has scars on his muzzle and flank (`C.scars`). Captain Garran
+    shares the Loyalist cuirass (`plateChest`) and adds an officer's chain and medallion.
+  - **Chapter II guardians** (same sizes and moves): Admiral Morrow has a double row of brass buttons, braid, gold epaulette fringe,
+    coat skirts, and barnacles and kelp on his coat, hat and cape. The Choir Matron has gown pleats, a gold embroidered collar, a sheet
+    of music stuck to her gown, barnacles at the hem, and lace on her veil. Saint Elda has an apron with a pocket and a red-thread cross,
+    a key ring at her belt, and a ring handle on her lamp. Each Brine Twin has a strap and a satchel with a red-sealed letter, and Ness
+    also has a coil of rope. Old Gullet has scales and barnacles on his segments, two old harpoons with frayed rope in his back, barbels,
+    and scars on his head.
+  - **Chapter III guardians** (same sizes and moves): Abbot Kerrin has frost on his habit and hood, icicles in his beard, a rosary
+    with an ice pendant, a faint ember glowing in his chest (the Prince's ember that keeps him alive; frost cracks glow over it in
+    phase 2), rope cords, and a pierced, domed censer. The Rimehart Stag has fur strokes, a belly fringe, snow on its back, gold hoof
+    bands, gold sacred markings on its flank (they burn in phase 2), and a faded red ribbon from the old royal hunt tied at its antler.
+    Lady Isolde has pearls on her diadem, a lace edge on her veil, an embroidered bodice, a pearl necklace, a dried wedding rose, gown
+    pleats with a lace hem, and a swept-hilt rapier. Hroth has a fur pelt with snow over his back shoulder, a bronze torc from the old
+    king's war-band, woad runes and scars, icicles in his beard, and leather wraps. The Hollow Sentinel has faulds, gold knee cops, a
+    crown on its breastplate, rust streaks, a hole where the ember shows through, ember light at the gorget, a riveted and cracked helm,
+    and a halberd with langets, wraps, a back hook and a red tassel.
+  - **NPCs** (same sizes): Halvard has robe folds, a darned patch, a dark hem, wooden beads and a flame stitched on his stole. Maren has
+    a fringed shawl, and an apron with a pocket, a stain, stitching and ties. Tobin has tunic patches, a slingshot in his belt and a
+    plaster on his cheek. Dace has ribbon bars, buttons, faulds and a wrapped spear. Pell has mismatched buttons, a patched coat,
+    belt pouches with a coin and a feather in his hat. Agna has wax drips on her candle and an ember-thread hem. Wynn's dented helm and
+    broken spear lie beside him. The kneeling castle Loyalists wear the Loyalist plate (`plateChest`).
+  - **Chapter IV guardians** (same sizes and moves): Seneschal Corvin has a steward's coat with gold frogging and buttons, crimson
+    cuffs, coat skirts, the castle's ring of keys, and the cloth he sweeps the throne room with. The Crowned Shadow has ember veins
+    that pulse through its chest (brighter in phase 2), smoke rising from its shoulders, and dark cuffs and skirts. It deliberately
+    gets none of the player's own gear (strap, pouch), only what the design already gives it. Aldren has a white-and-gold cuirass
+    with a ridge, lames, rivets and engraving, faulds and knee cops, a riveted and engraved helm with breathing holes, a wrapped grip,
+    a sun pommel and a fuller, and a small wooden token on a cord at his belt (the cooper's son). This finishes the character
+    detail pass for every boss and NPC (the owner keeps the original character size; a 1.5x mock-up was rejected).
+  - **Regular foes** (same sizes and moves; the Husk, Hound and Loyalist were done earlier):
+    - Archer: a quiver strap and patch. Crow: a ragged ruff. Fallen Dawnguard: mail, faulds, rust and a broken arrow in the chest.
+    - Toll-Warden: a chain of office with a toll token and a coin purse. Ember Wisp: circling sparks.
+    - Drowned Deckhand: a striped sailor's shirt, rope wraps and barnacles. Choir Acolyte: a stole, a lace hem and weed.
+    - Lamprey: a dorsal fin and spots. Sentry: a mail coif, a sun badge and a dispatch pouch.
+    - Paladin: a ridged cuirass and a purity seal (red wax and parchment) on the chest and shield.
+    - Penitent: iron manacles, a padlock where the chains cross and a knotted cord. White Wolf: scars.
+    - Rime Wraith: a cracked ice mask and frost crystals. Pathfinder: a fur collar, a bolt bandolier, a sun badge and the
+      crossbow slung on the back.
+  - **Rooms** (`renderRoom`, `terrainShade` and `buildBG` in 20_art.js). The checker-dithered fill is gone; each area has a material
+    (`TERRAIN_MAT`), with tones chosen per block, cell or band and light from the upper left:
+    - masonry for crypt, tower, chapel, abbey, well, lighthouse and castle (`MASONRY` sets block sizes): mortar, bevels, chipped
+      corners, cracks and moss near the top;
+    - boulders for coast, deep, tide, bridge, snow and glacier (larger ice blocks with streaks), with a weed crust on the coast;
+    - earth strata for village, fields, camp, road and mill, with embedded stones, pebbles and roots hanging from ceilings.
+    Ground tops have a ragged lip with drips and a cast shadow line under it; snowy areas get a thicker cap with icicle drips.
+    Floors get pebbles and rubble. Backgrounds:
+    - jagged snow-capped mountains (`peak`) and firs with snow on the boughs (`pine`) in the Frost Peaks;
+    - a castle skyline (`castleSil`) with conical roofs, pennants, crenels, slit windows and a lit gate;
+    - timber-framed cottages with smoke (`cottage`) in Wenhollow and on the coast.
+    The pixel loops live in small top-level functions (`terField`, `terrainShade`, `terVor`): closures over the big arrays inside
+    `renderRoom` made V8 run them about 5x slower. All 60 rooms now prerender in about 1.5 s headless (1.1 s before).
 
 ## Controls (v0.6)
 - Keyboard and mouse, left hand around WASD: jump Space, roll Shift, light attack left click, heavy right click,
